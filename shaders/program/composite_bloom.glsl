@@ -19,27 +19,24 @@ in vec2 texcoord;
 layout(location = 0) out vec4 outBloom;
 layout(location = 1) out vec4 outExposure;
 
+// 5 échantillons bilinéaires décalés en diagonale = filtre en tente 4x4 texels
 vec3 tentLod(vec2 uv, float lod) {
     vec2 t = exp2(lod) / vec2(viewWidth, viewHeight);
-    vec3 c = textureLod(colortex0, uv, lod).rgb * 4.0;
-    c += textureLod(colortex0, uv + vec2( t.x, 0.0), lod).rgb * 2.0;
-    c += textureLod(colortex0, uv + vec2(-t.x, 0.0), lod).rgb * 2.0;
-    c += textureLod(colortex0, uv + vec2(0.0,  t.y), lod).rgb * 2.0;
-    c += textureLod(colortex0, uv + vec2(0.0, -t.y), lod).rgb * 2.0;
-    c += textureLod(colortex0, uv + t, lod).rgb;
-    c += textureLod(colortex0, uv - t, lod).rgb;
-    c += textureLod(colortex0, uv + vec2(t.x, -t.y), lod).rgb;
-    c += textureLod(colortex0, uv + vec2(-t.x, t.y), lod).rgb;
-    return c / 16.0;
+    vec3 c = textureLod(colortex0, uv, lod).rgb * 0.5;
+    c += textureLod(colortex0, uv + t * vec2( 1.0,  1.0), lod).rgb * 0.125;
+    c += textureLod(colortex0, uv + t * vec2(-1.0,  1.0), lod).rgb * 0.125;
+    c += textureLod(colortex0, uv + t * vec2( 1.0, -1.0), lod).rgb * 0.125;
+    c += textureLod(colortex0, uv + t * vec2(-1.0, -1.0), lod).rgb * 0.125;
+    return c;
 }
 
 void main() {
     vec3 bloom = vec3(0.0);
 #ifdef BLOOM
     float wsum = 0.0;
-    for (int i = 1; i <= 7; i++) {
+    for (int i = 2; i <= 7; i++) {
         float lod = float(i);
-        float w = 1.0 / (1.0 + lod * 0.35);
+        float w = 1.0 / (1.0 + lod * 0.3);
         bloom += tentLod(texcoord, lod) * w;
         wsum += w;
     }
