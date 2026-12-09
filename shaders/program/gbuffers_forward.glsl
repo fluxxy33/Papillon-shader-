@@ -89,6 +89,12 @@ void main() {
     outColor = vec4(col, c.a);
 #endif
 #endif
+#if defined PARTICLES || defined WEATHER
+    // marqueur proportionnel à l'opacité : une particule très transparente dessinée
+    // avant l'éclairage différé laisse le terrain en dessous être éclairé normalement
+    outMaterial = vec4(0.0, 0.0, 0.0, c.a);
+#else
     outMaterial = vec4(0.0, 0.0, 0.0, 1.0);
+#endif
 }
 #endif

@@ -130,8 +130,9 @@ void main() {
 #endif
 
     outAlbedo = vec4(albedo.rgb, 1.0);
-    outNormal = vec4(encodeNormal(N), lmcoord);
-    outMaterial = vec4(sss, saturate(emission / 3.0), 1.0, vao);
-    outSpecular = vec4(spec.rg, 0.0, 1.0);
+    // tous les tampons de données ont alpha = 1 : un mélange éventuel ne peut pas les corrompre
+    outNormal = vec4(encodeNormal(N), packLightmap(lmcoord), 1.0);
+    outMaterial = vec4(sss, saturate(emission / 3.0), 1.0, 1.0);
+    outSpecular = vec4(spec.rg, vao, 1.0);
 }
 #endif

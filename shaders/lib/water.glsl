@@ -24,6 +24,7 @@ float waterHeight(vec2 p) {
 // normale monde de la surface
 vec3 waterNormal(vec2 p) {
     const float e = 0.06;
+    p = wrapWorld(p);
     float h0 = waterHeight(p);
     float hx = waterHeight(p + vec2(e, 0.0));
     float hz = waterHeight(p + vec2(0.0, e));
@@ -32,6 +33,7 @@ vec3 waterNormal(vec2 p) {
 
 // ronds de pluie : anneaux qui s'étendent (perturbation de la normale en xz)
 vec2 rainRipples(vec2 p) {
+    p = wrapWorld(p);
     vec2 n = vec2(0.0);
     for (int i = 0; i < 3; i++) {
         vec2 q = p * (1.3 + float(i) * 0.55) + float(i) * 3.71;
@@ -53,6 +55,7 @@ vec2 rainRipples(vec2 p) {
 // caustiques via le laplacien de la hauteur (focalisation de la lumière)
 float waterCaustics(vec2 p) {
     const float e = 0.12;
+    p = wrapWorld(p);
     float h0 = waterHeight(p);
     float lap = waterHeight(p + vec2(e, 0.0)) + waterHeight(p - vec2(e, 0.0))
               + waterHeight(p + vec2(0.0, e)) + waterHeight(p - vec2(0.0, e)) - 4.0 * h0;

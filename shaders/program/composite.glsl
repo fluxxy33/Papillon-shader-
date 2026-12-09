@@ -113,7 +113,7 @@ void main() {
             fog = max(fog, border);
 #endif
             // dans les grottes, le brouillard s'assombrit (lumière du ciel du pixel)
-            float pixelSky = texelFetch(colortex1, px, 0).w;
+            float pixelSky = unpackLightmap(texelFetch(colortex1, px, 0).z).y;
             fogCol *= mix(0.06, 1.0, smoothstep(0.0, 0.7, pixelSky));
             col = mix(col, fogCol, fog);
         }

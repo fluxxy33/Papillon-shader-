@@ -98,10 +98,13 @@ void main() {
     if (depth >= 1.0) {
         // ---------------- CIEL ----------------
         vec3 dirW = normalize(mat3(gbufferModelViewInverse) * viewPos);
-        col = renderSkyBase(dirW) + c0.rgb; // + lune
+        // la lune n'est ajoutée que si elle a réellement été dessinée (marqueur)
+        float skyMark = texelFetch(colortex2, px, 0).b;
+        vec3 moon = abs(skyMark - 0.25) < 0.1 ? max(c0.rgb, vec3(0.0)) : vec3(0.0);
+        col = renderSkyBase(dirW) + moon;
 #if defined VOLUMETRIC_CLOUDS && !defined NETHER && !defined END
         if (dirW.y > 0.0 || cameraPosition.y > CLOUD_HEIGHT) {
-            vec4 cl = renderClouds(dirW, lightDirWorld(), skyLightColor(), skyAmbientColor(), dither, CLOUD_STEPS);
+            vec4 cl = renderClouds(dirW, lightDirWorld(), skyLightColor(), skyAmbientColor(), dither, CLOUD_STEPS, 1e9);
             col = col * cl.a + cl.rgb;
         }
 #endif
@@ -117,12 +120,12 @@ void main() {
             s.albedo = toLinear(c0.rgb);
             s.viewPos = viewPos;
             s.normal = decodeNormal(c1.xy);
-            s.lightmap = c1.zw;
+            s.lightmap = unpackLightmap(c1.z);
             s.sss = mat.r;
             s.emission = mat.g * 3.0;
             s.smoothness = c3.r;
             s.f0 = c3.g;
-            float vao = mix(1.0, mat.a, 0.85);
+            float vao = mix(1.0, c3.b, 0.85);
             s.ao = vao * (depth < HAND_DEPTH ? 1.0 : computeSSAO(viewPos, s.normal, dither));
 
 #ifdef RAIN_PUDDLES
@@ -131,7 +134,8 @@ void main() {
             if (wet > 0.001) {
                 vec3 worldN = mat3(gbufferModelViewInverse) * s.normal;
                 vec3 wp = viewToPlayer(viewPos) + cameraPosition;
-                float puddle = smoothstep(0.42, 0.62, valueNoise(wp.xz * 0.28) * 0.7 + valueNoise(wp.xz * 1.1) * 0.3);
+                vec2 pw = wrapWorld(wp.xz);
+                float puddle = smoothstep(0.42, 0.62, valueNoise(pw * 0.28) * 0.7 + valueNoise(pw * 1.1) * 0.3);
                 float up = saturate(worldN.y * 1.5 - 0.3);
                 puddle *= up;
                 s.albedo *= mix(1.0, 0.62, wet * (1.0 - puddle * 0.5));
@@ -144,6 +148,17 @@ void main() {
 #endif
             col = shadeSurface(s, dither);
         }
+#if defined VOLUMETRIC_CLOUDS && !defined NETHER && !defined END
+        // nuages devant le terrain (vol au-dessus des nuages, sommets dans la couche)
+        if (depth >= HAND_DEPTH) {
+            vec3 dirW = normalize(mat3(gbufferModelViewInverse) * viewPos);
+            float wy = viewToPlayer(viewPos).y + cameraPosition.y;
+            if (max(wy, cameraPosition.y) > CLOUD_HEIGHT) {
+                vec4 cl = renderClouds(dirW, lightDirWorld(), skyLightColor(), skyAmbientColor(), dither, CLOUD_STEPS, length(viewPos));
+                col = col * cl.a + cl.rgb;
+            }
+        }
+#endif
     }
     col = max(col, vec3(0.0));
     outColor = vec4(col, 1.0);

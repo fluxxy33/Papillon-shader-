@@ -33,7 +33,7 @@ float cloudDensity(vec3 wp, bool detail) {
 
 const float CLOUD_SIGMA = 0.055;
 
-vec4 renderClouds(vec3 dirW, vec3 Lw, vec3 lightCol, vec3 skyAmb, float dither, const int steps) {
+vec4 renderClouds(vec3 dirW, vec3 Lw, vec3 lightCol, vec3 skyAmb, float dither, const int steps, float maxDist) {
     vec3 ro = cameraPosition;
     if (abs(dirW.y) < 1e-4) return vec4(0.0, 0.0, 0.0, 1.0);
     float tA = (CLOUD_HEIGHT - ro.y) / dirW.y;
@@ -41,7 +41,8 @@ vec4 renderClouds(vec3 dirW, vec3 Lw, vec3 lightCol, vec3 skyAmb, float dither, 
     float tmin = max(min(tA, tB), 0.0);
     float tmax = max(tA, tB);
     if (tmax <= 0.0 || tmin > 12000.0) return vec4(0.0, 0.0, 0.0, 1.0);
-    tmax = min(tmax, tmin + CLOUD_THICKNESS * 5.0);
+    tmax = min(min(tmax, tmin + CLOUD_THICKNESS * 5.0), maxDist);
+    if (tmin >= tmax) return vec4(0.0, 0.0, 0.0, 1.0);
 
     float stepLen = (tmax - tmin) / float(steps);
     float mu = dot(dirW, Lw);

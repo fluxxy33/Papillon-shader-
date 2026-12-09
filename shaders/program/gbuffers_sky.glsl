@@ -38,7 +38,7 @@ void main() {
     float moonBoost = 2.5;
     outColor = vec4(toLinear(c.rgb) * moonBoost * (1.0 - rainStrength * 0.8), c.a);
 #endif
-    outMaterial = vec4(0.0, 0.0, 0.0, 1.0);
+    outMaterial = vec4(0.0, 0.0, 0.25, 1.0); // marqueur "astre" lu par deferred
 #endif
 }
 #endif

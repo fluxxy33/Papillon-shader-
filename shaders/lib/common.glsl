@@ -76,6 +76,11 @@ vec3 decodeNormal(vec2 e) {
     return normalize(n);
 }
 
+// Coordonnées monde ramenées dans une plage précise (évite tremblements et
+// motifs pixelisés à des milliers de blocs du spawn)
+vec2 wrapWorld(vec2 p) { return mod(p, 16384.0); }
+vec3 wrapWorld(vec3 p) { return vec3(mod(p.x, 16384.0), p.y, mod(p.z, 16384.0)); }
+
 // Bruit "interleaved gradient" (dithering)
 float ign(vec2 p) {
     return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715))));
@@ -104,6 +109,16 @@ float phaseHG(float mu, float g) {
     return (1.0 - g2) / (4.0 * PI * pow(max(1.0 + g2 - 2.0 * g * mu, 1e-4), 1.5));
 }
 float phaseRayleigh(float mu) { return 3.0 / (16.0 * PI) * (1.0 + mu * mu); }
+
+// Lightmap compactée dans un canal 16 bits (alpha des tampons toujours = 1)
+float packLightmap(vec2 lm) {
+    vec2 q = floor(clamp(lm, 0.0, 1.0) * 255.0 + 0.5);
+    return (q.x * 256.0 + q.y) / 65535.0;
+}
+vec2 unpackLightmap(float v) {
+    float q = floor(v * 65535.0 + 0.5);
+    return vec2(floor(q / 256.0), mod(q, 256.0)) / 255.0;
+}
 
 // Lightmap vanilla -> [0,1]
 vec2 cleanLightmap(vec2 lm) { return clamp((lm - 0.03125) * 1.06667, 0.0, 1.0); }

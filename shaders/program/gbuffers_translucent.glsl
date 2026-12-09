@@ -163,7 +163,7 @@ void main() {
 #endif
         }
         outColor = vec4(col, 1.0);
-        outLight = vec4(encodeNormal(N), lmcoord);
+        outLight = vec4(encodeNormal(N), packLightmap(lmcoord), 1.0);
     } else {
         // ---------------- VERRE & AUTRES TRANSLUCIDES ----------------
         vec4 albedo = texture(gtexture, texcoord) * vec4(glcolor.rgb, 1.0); // alpha = AO (separateAo)
@@ -198,7 +198,7 @@ void main() {
         float alphaOut = 1.0 - (1.0 - a) * (1.0 - F);
         vec3 rgb = (lit * a * (1.0 - F) + refl * F) / max(alphaOut, 1e-4);
         outColor = vec4(rgb, alphaOut);
-        outLight = vec4(encodeNormal(N), lmcoord);
+        outLight = vec4(encodeNormal(N), packLightmap(lmcoord), 1.0);
     }
 }
 #endif

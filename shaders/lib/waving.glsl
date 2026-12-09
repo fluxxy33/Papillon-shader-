@@ -4,6 +4,7 @@
 #include "/lib/common.glsl"
 
 vec3 windOffset(vec3 wp) {
+    wp = wrapWorld(wp);
     float t = frameTimeCounter * WAVING_SPEED;
     float gust = sin(t * 0.43 + wp.x * 0.045 + wp.z * 0.031) * 0.5 + 0.5;
     float a = sin(t * 1.65 + wp.x * 0.55 + wp.z * 0.37 + wp.y * 0.2);

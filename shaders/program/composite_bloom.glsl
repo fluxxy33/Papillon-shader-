@@ -50,24 +50,30 @@ void main() {
     // ---------- exposition automatique ----------
     float exposure = 1.0;
 #ifdef AUTO_EXPOSURE
-    float maxLod = floor(log2(max(viewWidth, viewHeight)));
-    float lod = max(maxLod - 4.0, 0.0);
-    float logSum = 0.0, wSum = 0.0;
-    for (int y = 0; y < 5; y++) {
-        for (int x = 0; x < 5; x++) {
-            vec2 p = (vec2(x, y) + 0.5) / 5.0;
-            float w = exp(-dot(p - 0.5, p - 0.5) * 5.0); // pondération centrale
-            float l = luma(textureLod(colortex0, p, lod).rgb);
-            logSum += log(clamp(l, 1e-5, 1e3)) * w;
-            wSum += w;
-        }
-    }
-    float avg = exp(logSum / wSum);
-    float target = clamp(0.115 / avg, 0.06, 4.5);
+    ivec2 px = ivec2(gl_FragCoord.xy);
     float prev = texelFetch(colortex5, ivec2(0), 0).r;
-    if (!(prev > 0.0) || isinf(prev) || isnan(prev)) prev = target;
-    float speed = target > prev ? 1.1 : 2.2; // les yeux s'adaptent plus vite à la lumière
-    exposure = mix(prev, target, 1.0 - exp(-frameTime * speed));
+    if (px != ivec2(0)) {
+        // seul le pixel (0,0) fait la mesure : les autres ne coûtent rien
+        exposure = prev;
+    } else {
+        // moyenne logarithmique pondérée au centre, sur une grille 32x18 (niveau 0)
+        float logSum = 0.0, wSum = 0.0;
+        vec2 res = vec2(viewWidth, viewHeight);
+        for (int y = 0; y < 18; y++) {
+            for (int x = 0; x < 32; x++) {
+                vec2 p = (vec2(x, y) + 0.5) / vec2(32.0, 18.0);
+                float w = exp(-dot(p - 0.5, p - 0.5) * 4.0);
+                float l = luma(texelFetch(colortex0, ivec2(p * res), 0).rgb);
+                logSum += log(clamp(l, 1e-5, 1e3)) * w;
+                wSum += w;
+            }
+        }
+        float avg = exp(logSum / wSum);
+        float target = clamp(0.115 / avg, 0.06, 4.5);
+        if (!(prev > 0.0) || isinf(prev) || isnan(prev)) prev = target;
+        float speed = target > prev ? 1.1 : 2.2; // les yeux s'adaptent plus vite à la lumière
+        exposure = mix(prev, target, 1.0 - exp(-frameTime * speed));
+    }
 #else
     float eye = float(eyeBrightnessSmooth.y) / 240.0;
     exposure = mix(6.0, 0.35, eye);
