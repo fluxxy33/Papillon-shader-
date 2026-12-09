@@ -5,16 +5,16 @@
 
 float cloudCoverage() { return CLOUD_COVERAGE + rainStrength * 0.3; }
 
-vec2 cloudWind() {
-    float t = frameTimeCounter * CLOUD_SPEED;
+vec2 cloudWind(float time) {
+    float t = time * CLOUD_SPEED;
     return vec2(t * 2.2, t * 0.7);
 }
 
 // densité de base (forme) ; "detail" ajoute l'érosion fine
-float cloudDensity(vec3 wp, bool detail) {
+float cloudDensityAt(vec3 wp, bool detail, float time) {
     float h = (wp.y - CLOUD_HEIGHT) / CLOUD_THICKNESS;
     if (h <= 0.0 || h >= 1.0) return 0.0;
-    vec2 p = (wp.xz + cloudWind()) * 0.0032;
+    vec2 p = (wrapWorld(wp.xz) + cloudWind(time)) * 0.0032;
     float base = valueNoise(p) * 0.58
                + valueNoise(ROT_OCT * p * 2.03 + 3.17) * 0.28
                + valueNoise(ROT_OCT * ROT_OCT * p * 4.07 + h * 0.5 - 1.3) * 0.14;
@@ -24,11 +24,18 @@ float cloudDensity(vec3 wp, bool detail) {
     float d = (base - (1.0 - cov)) * shape - h * 0.06;
     if (d <= 0.0) return 0.0;
     if (detail) {
-        vec2 q = p * 8.3 + vec2(h * 1.7, -h * 1.3) + frameTimeCounter * CLOUD_SPEED * 0.004;
+        vec2 q = p * 8.3 + vec2(h * 1.7, -h * 1.3) + time * CLOUD_SPEED * 0.004;
         float n = valueNoise(q) * 0.66 + valueNoise(ROT_OCT * q * 2.4) * 0.34;
         d -= n * 0.10 * (1.2 - h * 0.6);
     }
     return saturate(d * 5.0);
+}
+
+float cloudDensity(vec3 wp, bool detail) {
+    float d = cloudDensityAt(wp, detail, frameTimeCounter);
+    float b = timeWrapBlend();
+    if (b > 0.0) d = mix(d, cloudDensityAt(wp, detail, frameTimeCounter - TIME_WRAP), b);
+    return d;
 }
 
 const float CLOUD_SIGMA = 0.055;

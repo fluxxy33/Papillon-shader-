@@ -3,8 +3,8 @@
 #define WATER_GLSL
 #include "/lib/noise.glsl"
 
-float waterHeight(vec2 p) {
-    float t = frameTimeCounter * WAVE_SPEED;
+float waterHeightAt(vec2 p, float time) {
+    float t = time * WAVE_SPEED;
     float h = 0.0;
     // houle directionnelle
     h += sin(dot(p, vec2(0.62, 0.38)) * 0.9 + t * 1.5) * 0.18;
@@ -19,6 +19,13 @@ float waterHeight(vec2 p) {
     q = ROT_OCT * q * 2.3;
     h += valueNoise(q + vec2(t * 1.3, t * 1.1)) * 0.06;
     return h * 0.18 * WAVE_HEIGHT;
+}
+
+float waterHeight(vec2 p) {
+    float h = waterHeightAt(p, frameTimeCounter);
+    float b = timeWrapBlend();
+    if (b > 0.0) h = mix(h, waterHeightAt(p, frameTimeCounter - TIME_WRAP), b);
+    return h;
 }
 
 // normale monde de la surface

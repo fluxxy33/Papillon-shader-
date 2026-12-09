@@ -3,15 +3,22 @@
 #define WAVING_GLSL
 #include "/lib/common.glsl"
 
-vec3 windOffset(vec3 wp) {
-    wp = wrapWorld(wp);
-    float t = frameTimeCounter * WAVING_SPEED;
+vec3 windOffsetAt(vec3 wp, float time) {
+    float t = time * WAVING_SPEED;
     float gust = sin(t * 0.43 + wp.x * 0.045 + wp.z * 0.031) * 0.5 + 0.5;
     float a = sin(t * 1.65 + wp.x * 0.55 + wp.z * 0.37 + wp.y * 0.2);
     float b = sin(t * 2.85 + wp.x * 1.21 - wp.z * 0.83) * 0.4;
     float c = sin(t * 4.30 - wp.x * 2.10 + wp.z * 1.70) * 0.15;
     float w = (a + b + c) * (0.35 + 0.65 * gust) * (1.0 + rainStrength * 0.8);
     return vec3(w, 0.0, w * 0.55 + c * 0.4) + vec3(0.25, 0.0, 0.12) * gust * (1.0 + rainStrength);
+}
+
+vec3 windOffset(vec3 wp) {
+    wp = wrapWorld(wp);
+    vec3 o = windOffsetAt(wp, frameTimeCounter);
+    float b = timeWrapBlend();
+    if (b > 0.0) o = mix(o, windOffsetAt(wp, frameTimeCounter - TIME_WRAP), b);
+    return o;
 }
 
 vec3 applyWaving(vec3 playerPos, int id, bool isTop, float skylight) {

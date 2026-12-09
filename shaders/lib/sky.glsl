@@ -37,7 +37,10 @@ vec3 starColor(vec3 d) {
 vec3 endSky(vec3 d) {
     vec3 col = mix(vec3(0.018, 0.010, 0.030), vec3(0.060, 0.035, 0.085), saturate(d.y * 0.5 + 0.5));
     vec2 p = d.xz / (abs(d.y) + 0.6) * 2.0;
-    float n = valueNoise(p * 2.0 + frameTimeCounter * 0.01) * 0.6 + valueNoise(p * 5.1) * 0.4;
+    float n = valueNoise(p * 2.0 + mod(frameTimeCounter, TIME_WRAP) * 0.01);
+    float b = timeWrapBlend();
+    if (b > 0.0) n = mix(n, valueNoise(p * 2.0 + (frameTimeCounter - TIME_WRAP) * 0.01), b);
+    n = n * 0.6 + valueNoise(p * 5.1) * 0.4;
     col += vec3(0.10, 0.04, 0.16) * pow(n, 3.0) * 0.6;
 #ifdef STARS
     col += starField(d) * starColor(d) * 0.35;

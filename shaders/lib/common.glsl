@@ -76,6 +76,11 @@ vec3 decodeNormal(vec2 e) {
     return normalize(n);
 }
 
+// frameTimeCounter revient à 0 toutes les heures : on fond l'animation de la
+// dernière minute vers l'état qui suivra la remise à zéro (aucun saut visible)
+const float TIME_WRAP = 3600.0;
+float timeWrapBlend() { return smoothstep(TIME_WRAP - 60.0, TIME_WRAP, frameTimeCounter); }
+
 // Coordonnées monde ramenées dans une plage précise (évite tremblements et
 // motifs pixelisés à des milliers de blocs du spawn)
 vec2 wrapWorld(vec2 p) { return mod(p, 16384.0); }
