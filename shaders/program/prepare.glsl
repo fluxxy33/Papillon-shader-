@@ -1,0 +1,51 @@
+// Pré-calcul par image : couleurs de lumière + table du ciel (colortex8)
+#define NO_SKY_SAMPLER
+#include "/lib/common.glsl"
+#include "/lib/atmosphere.glsl"
+#include "/lib/skydata.glsl"
+
+#ifdef VSH
+flat out vec3 lightCol;
+flat out vec3 skyAmb;
+flat out vec3 sunCol;
+void main() {
+    gl_Position = ftransform();
+    computeLightColors(lightCol, skyAmb);
+#if defined NETHER || defined END
+    sunCol = vec3(0.0);
+#else
+    sunCol = sunDirectColor(sunDirWorld());
+#endif
+}
+#endif
+
+#ifdef FSH
+flat in vec3 lightCol;
+flat in vec3 skyAmb;
+flat in vec3 sunCol;
+
+/* RENDERTARGETS: 8 */
+layout(location = 0) out vec4 outData;
+
+void main() {
+    ivec2 px = ivec2(gl_FragCoord.xy);
+    if (px.y == 0) {
+        if (px.x == 0) outData = vec4(lightCol, 1.0);
+        else if (px.x == 1) outData = vec4(skyAmb, 1.0);
+        else if (px.x == 2) outData = vec4(sunCol, 1.0);
+        else outData = vec4(0.0);
+        return;
+    }
+    if (px.y > SKY_LUT_H || px.x >= SKY_LUT_W) { outData = vec4(0.0); return; }
+    vec2 uv = (vec2(px.x, px.y - 1) + 0.5) / vec2(SKY_LUT_W, SKY_LUT_H);
+    vec3 dir = skyLutDir(uv);
+#if defined NETHER
+    vec3 col = toLinear(fogColor) * 0.6;
+#elif defined END
+    vec3 col = vec3(0.04, 0.025, 0.06) * (1.0 + saturate(dir.y));
+#else
+    vec3 col = atmosphereScatter(dir, sunDirWorld(), moonDirWorld(), 16);
+#endif
+    outData = vec4(col, 1.0);
+}
+#endif

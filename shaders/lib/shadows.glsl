@@ -1,0 +1,103 @@
+// Distorsion et échantillonnage des ombres (PCSS + ombres colorées)
+#ifndef SHADOWS_GLSL
+#define SHADOWS_GLSL
+#include "/lib/common.glsl"
+
+vec3 distortShadow(vec3 p) {
+    float f = (1.0 - SHADOW_DISTORT) + length(p.xy) * SHADOW_DISTORT;
+    p.xy /= f;
+    p.z *= 0.25;
+    return p;
+}
+float shadowDistortFactor(vec2 p) {
+    return (1.0 - SHADOW_DISTORT) + length(p) * SHADOW_DISTORT;
+}
+
+#ifdef SHADOW_SAMPLERS
+uniform sampler2D shadowtex0;
+uniform sampler2D shadowtex1;
+uniform sampler2D shadowcolor0;
+
+vec3 playerToShadowClip(vec3 playerPos) {
+    return (shadowProjection * (shadowModelView * vec4(playerPos, 1.0))).xyz;
+}
+
+// Un échantillon, avec ombres colorées pour les blocs translucides
+vec3 shadowTap(vec2 uv, float z) {
+    float s0 = step(z, texture(shadowtex0, uv).r);
+#ifdef COLORED_SHADOWS
+    if (s0 > 0.5) return vec3(1.0);
+    float s1 = step(z, texture(shadowtex1, uv).r);
+    if (s1 < 0.5) return vec3(0.0);
+    vec4 c = texture(shadowcolor0, uv);
+    return c.rgb;
+#else
+    return vec3(s0);
+#endif
+}
+
+// playerPos : position relative au joueur, worldN : normale monde
+// renvoie la visibilité (colorée) de la source de lumière
+vec3 getShadow(vec3 playerPos, vec3 worldN, float NdotL, bool foliage, float dither) {
+    vec3 clip = playerToShadowClip(playerPos);
+    float f = shadowDistortFactor(clip.xy);
+    float res = float(shadowMapResolution);
+    // décalage le long de la normale, proportionnel à la taille d'un texel
+    float offset = (0.04 + 0.32 * f) * (2048.0 / res) * (shadowDistance / 160.0);
+    if (!foliage) {
+        playerPos += worldN * offset * (1.2 - 0.6 * saturate(NdotL));
+    } else {
+        playerPos += normalize(mat3(gbufferModelViewInverse) * shadowLightPosition) * offset * 0.8;
+    }
+    clip = playerToShadowClip(playerPos);
+    vec3 sc = distortShadow(clip) * 0.5 + 0.5;
+    if (any(greaterThan(abs(sc.xy - 0.5), vec2(0.5)))) return vec3(1.0);
+    float z = sc.z - 0.00004;
+
+    float phi = dither * TAU;
+    float texel = 1.0 / res;
+    float baseRadius = texel * (0.6 + 0.6 * SHADOW_SOFTNESS);
+    float worldToUV = 1.0 / (2.0 * shadowDistance); // 1 bloc en UV non distordu
+
+    float radius = baseRadius;
+#ifdef PCSS
+    // recherche des bloqueurs
+    float blocker = 0.0; float count = 0.0;
+    float searchR = worldToUV * 1.2 * SHADOW_SOFTNESS / f + baseRadius;
+    for (int i = 0; i < 6; i++) {
+        vec2 o = vogelDisk(i, 6, phi) * searchR;
+        float d = texture(shadowtex1, sc.xy + o).r;
+        if (d < z) { blocker += d; count += 1.0; }
+    }
+    if (count < 0.5) {
+        // aucun bloqueur opaque : seuls les translucides peuvent ombrer
+        return shadowTap(sc.xy, z);
+    }
+    blocker /= count;
+    float penumbra = (z - blocker) * 0.6 * SHADOW_SOFTNESS / f;
+    radius = clamp(baseRadius + penumbra, baseRadius, searchR);
+#endif
+    vec3 sum = vec3(0.0);
+    for (int i = 0; i < SHADOW_SAMPLES; i++) {
+        vec2 o = vogelDisk(i, SHADOW_SAMPLES, phi) * radius;
+        sum += shadowTap(sc.xy + o, z);
+    }
+    return sum / float(SHADOW_SAMPLES);
+}
+
+// Ombre opaque seule (surface de l'eau)
+float getShadowOpaque(vec3 playerPos) {
+    vec3 sc = distortShadow(playerToShadowClip(playerPos)) * 0.5 + 0.5;
+    if (any(greaterThan(abs(sc.xy - 0.5), vec2(0.5)))) return 1.0;
+    return step(sc.z - 0.0002, texture(shadowtex1, sc.xy).r);
+}
+
+// Version rapide (1 échantillon) pour le volumétrique
+vec3 getShadowFast(vec3 playerPos) {
+    vec3 sc = distortShadow(playerToShadowClip(playerPos)) * 0.5 + 0.5;
+    if (any(greaterThan(abs(sc.xy - 0.5), vec2(0.5)))) return vec3(1.0);
+    return shadowTap(sc.xy, sc.z - 0.0001);
+}
+#endif
+
+#endif

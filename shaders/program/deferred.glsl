@@ -1,0 +1,152 @@
+// Éclairage différé : ombres, AO, végétation, PBR, pluie, ciel et nuages
+#define SHADOW_SAMPLERS
+#include "/lib/common.glsl"
+#include "/lib/taa.glsl"
+#include "/lib/lighting.glsl"
+#include "/lib/sky.glsl"
+#include "/lib/clouds.glsl"
+
+/*
+const int colortex0Format = RGBA16F;
+const int colortex1Format = RGBA16;
+const int colortex2Format = RGBA8;
+const int colortex3Format = RGBA8;
+const int colortex4Format = RGBA16F;
+const int colortex5Format = RGBA16F;
+const int colortex6Format = RGBA16F;
+const int colortex7Format = RGBA16F;
+const int colortex8Format = RGBA16F;
+const int shadowcolor0Format = RGBA16F;
+const bool colortex5Clear = false;
+const bool colortex7Clear = false;
+const vec4 colortex0ClearColor = vec4(0.0, 0.0, 0.0, 0.0);
+const vec4 colortex2ClearColor = vec4(0.0, 0.0, 0.0, 0.0);
+const vec4 colortex3ClearColor = vec4(0.0, 0.0, 0.0, 0.0);
+const bool colortex0MipmapEnabled = true;
+const bool shadowHardwareFiltering = false;
+const bool shadowcolor0Nearest = false;
+const float wetnessHalflife = 300.0;
+const float drynessHalflife = 120.0;
+const float eyeBrightnessHalflife = 4.0;
+*/
+
+#ifdef VSH
+out vec2 texcoord;
+void main() {
+    gl_Position = ftransform();
+    texcoord = gl_MultiTexCoord0.xy;
+}
+#endif
+
+#ifdef FSH
+uniform sampler2D colortex0;
+uniform sampler2D colortex1;
+uniform sampler2D colortex2;
+uniform sampler2D colortex3;
+uniform sampler2D depthtex0;
+uniform float rainBiome;
+
+in vec2 texcoord;
+
+/* RENDERTARGETS: 0,6 */
+layout(location = 0) out vec4 outColor;
+layout(location = 1) out vec4 outCopy;
+
+float viewZFromDepth(float depth) {
+    float ndc = depth * 2.0 - 1.0;
+    return (gbufferProjectionInverse[2][2] * ndc + gbufferProjectionInverse[3][2])
+         / (gbufferProjectionInverse[2][3] * ndc + gbufferProjectionInverse[3][3]);
+}
+
+// Occlusion ambiante en espace écran (hémisphère orientée par la normale)
+float computeSSAO(vec3 viewPos, vec3 N, float dither) {
+#ifdef SSAO
+    vec3 up = abs(N.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
+    vec3 T = normalize(cross(up, N));
+    vec3 B = cross(N, T);
+    vec2 res = vec2(viewWidth, viewHeight);
+    float occ = 0.0;
+    float radius = SSAO_RADIUS;
+    for (int i = 0; i < SSAO_SAMPLES; i++) {
+        vec2 d = vogelDisk(i, SSAO_SAMPLES, dither * TAU);
+        float h = sqrt(saturate(1.0 - dot(d, d)));
+        float scale = mix(0.25, 1.0, fract(dither * 3.7 + float(i) * 0.618));
+        vec3 s = viewPos + (T * d.x + B * d.y + N * (h + 0.1)) * radius * scale;
+        vec3 sp = viewToScreen(s);
+        if (sp.x < 0.0 || sp.x > 1.0 || sp.y < 0.0 || sp.y > 1.0) continue;
+        float sd = texelFetch(depthtex0, ivec2(sp.xy * res), 0).r;
+        if (sd < HAND_DEPTH) continue;
+        float sz = viewZFromDepth(sd);
+        float diff = sz - s.z;
+        occ += step(0.03, diff) * saturate(radius * 1.5 / abs(viewPos.z - sz));
+    }
+    float ao = 1.0 - occ / float(SSAO_SAMPLES);
+    return pow(saturate(ao), SSAO_STRENGTH * 1.4);
+#else
+    return 1.0;
+#endif
+}
+
+void main() {
+    ivec2 px = ivec2(gl_FragCoord.xy);
+    float depth = texelFetch(depthtex0, px, 0).r;
+    vec4 c0 = texelFetch(colortex0, px, 0);
+    vec3 viewPos = screenToView(texcoord, depth);
+    float dither = temporalDither(gl_FragCoord.xy);
+    vec3 col;
+
+    if (depth >= 1.0) {
+        // ---------------- CIEL ----------------
+        vec3 dirW = normalize(mat3(gbufferModelViewInverse) * viewPos);
+        col = renderSkyBase(dirW) + c0.rgb; // + lune
+#if defined VOLUMETRIC_CLOUDS && !defined NETHER && !defined END
+        if (dirW.y > 0.0 || cameraPosition.y > CLOUD_HEIGHT) {
+            vec4 cl = renderClouds(dirW, lightDirWorld(), skyLightColor(), skyAmbientColor(), dither, CLOUD_STEPS);
+            col = col * cl.a + cl.rgb;
+        }
+#endif
+    } else {
+        vec4 mat = texelFetch(colortex2, px, 0);
+        if (mat.b < 0.5) {
+            // déjà éclairé (main, particules...)
+            col = c0.rgb;
+        } else {
+            vec4 c1 = texelFetch(colortex1, px, 0);
+            vec4 c3 = texelFetch(colortex3, px, 0);
+            SurfaceData s;
+            s.albedo = toLinear(c0.rgb);
+            s.viewPos = viewPos;
+            s.normal = decodeNormal(c1.xy);
+            s.lightmap = c1.zw;
+            s.sss = mat.r;
+            s.emission = mat.g * 3.0;
+            s.smoothness = c3.r;
+            s.f0 = c3.g;
+            float vao = mix(1.0, mat.a, 0.85);
+            s.ao = vao * (depth < HAND_DEPTH ? 1.0 : computeSSAO(viewPos, s.normal, dither));
+
+#ifdef RAIN_PUDDLES
+#if !defined NETHER && !defined END
+            float wet = wetness * rainBiome * smoothstep(0.8, 0.95, s.lightmap.y);
+            if (wet > 0.001) {
+                vec3 worldN = mat3(gbufferModelViewInverse) * s.normal;
+                vec3 wp = viewToPlayer(viewPos) + cameraPosition;
+                float puddle = smoothstep(0.42, 0.62, valueNoise(wp.xz * 0.28) * 0.7 + valueNoise(wp.xz * 1.1) * 0.3);
+                float up = saturate(worldN.y * 1.5 - 0.3);
+                puddle *= up;
+                s.albedo *= mix(1.0, 0.62, wet * (1.0 - puddle * 0.5));
+                s.smoothness = max(s.smoothness, wet * mix(0.35 * up, 0.94, puddle));
+                s.f0 = max(s.f0, 0.02);
+                if (puddle * wet > 0.3) s.normal = mix(s.normal, mat3(gbufferModelView) * vec3(0.0, 1.0, 0.0), puddle * wet);
+                s.normal = normalize(s.normal);
+            }
+#endif
+#endif
+            col = shadeSurface(s, dither);
+        }
+    }
+    col = max(col, vec3(0.0));
+    outColor = vec4(col, 1.0);
+    outCopy = vec4(col, 1.0);
+}
+#endif
