@@ -1,0 +1,157 @@
+#!/usr/bin/env python3
+"""Headless shader test: dedicated server + Fabric/Iris client under Xvfb, driven by
+server console commands and xdotool key presses.
+Usage: run_test.py <base_dir> <shaderpack.zip> <java_bin> <out_dir> [width height]"""
+import json, os, shutil, subprocess, sys, time, glob
+
+base, pack, java, out = [os.path.abspath(a) for a in sys.argv[1:5]]
+W, H = (sys.argv[5], sys.argv[6]) if len(sys.argv) > 6 else ("1280", "720")
+info = json.load(open(os.path.join(base, "launch.json")))
+ver = info["version"]
+os.makedirs(out, exist_ok=True)
+logf = open(os.path.join(out, "driver.log"), "a", buffering=1)
+def log(*a):
+    print(time.strftime("%H:%M:%S"), *a, file=logf)
+
+DISPLAY = ":77"
+env = dict(os.environ, DISPLAY=DISPLAY, LIBGL_ALWAYS_SOFTWARE="1", GALLIUM_DRIVER="llvmpipe",
+           LP_NUM_THREADS="4", SDL_VIDEO_FORCE_EGL="1", MESA_GL_VERSION_OVERRIDE="4.5COMPAT")
+env.pop("_JAVA_OPTIONS", None)
+
+# ---------- server ----------
+sdir = os.path.join(base, "server"); os.makedirs(sdir, exist_ok=True)
+open(os.path.join(sdir, "eula.txt"), "w").write("eula=true\n")
+open(os.path.join(sdir, "server.properties"), "w").write("\n".join([
+    "online-mode=false", "level-seed=Papillon", "spawn-protection=0", "view-distance=6",
+    "simulation-distance=4", "gamemode=creative", "force-gamemode=true", "difficulty=peaceful",
+    "spawn-monsters=false", "spawn-animals=false", "enable-command-block=true", "motd=papillon",
+    "server-port=25565", "white-list=false", "enforce-whitelist=false", "max-players=2", "pause-when-empty-seconds=-1", ""]))
+server = subprocess.Popen([java, "-Xmx2G", "-jar", os.path.join(base, f"server-{ver}.jar"), "nogui"],
+                          cwd=sdir, stdin=subprocess.PIPE, stdout=open(os.path.join(out, "server.log"), "w"),
+                          stderr=subprocess.STDOUT, env=env, text=True)
+def cmd(c):
+    log("CMD", c); server.stdin.write(c + "\n"); server.stdin.flush()
+
+def wait_log(path, needle, timeout):
+    t0 = time.time()
+    while time.time() - t0 < timeout:
+        if os.path.exists(path) and needle in open(path, errors="replace").read():
+            return True
+        if server.poll() is not None or (client and client.poll() is not None):
+            return False
+        time.sleep(2)
+    return False
+
+client = None
+if not wait_log(os.path.join(out, "server.log"), "Done (", 600):
+    log("server failed"); sys.exit(1)
+log("server up")
+
+# ---------- client ----------
+game = os.path.join(base, "game")
+for d in ("shaderpacks", "config", "screenshots"):
+    os.makedirs(os.path.join(game, d), exist_ok=True)
+for f in glob.glob(os.path.join(game, "screenshots", "*")): os.remove(f)
+shutil.copy(pack, os.path.join(game, "shaderpacks", "Papillon-Shaders.zip"))
+open(os.path.join(game, "config", "iris.properties"), "w").write(
+    "enableShaders=true\nshaderPack=Papillon-Shaders.zip\ndisableUpdateMessage=true\n")
+open(os.path.join(game, "options.txt"), "w").write("\n".join([
+    "version:4671", "renderDistance:6", "simulationDistance:5", "pauseOnLostFocus:false",
+    "onboardAccessibility:false", "skipMultiplayerWarning:true", "joinedFirstServer:true",
+    "tutorialStep:none", "narrator:0", "fov:0.0", "guiScale:2", "maxFps:260", "enableVsync:false",
+    "soundCategory_master:0.0", "realmsNotifications:false", "hideServerAddress:true",
+    "telemetryOptInExtra:false", "fullscreen:false", ""]))
+log_path = os.path.join(game, "logs", "latest.log")
+if os.path.exists(log_path): os.remove(log_path)
+
+xvfb = subprocess.Popen(["Xvfb", DISPLAY, "-screen", "0", f"{W}x{H}x24", "-nolisten", "tcp"], env=env)
+time.sleep(2)
+args = [java, "-Xmx4G", "-Xms1G", "-Djava.awt.headless=true", "-cp", ":".join(os.path.abspath(p) for p in info["classpath"]),
+        info["mainClass"], "--username", "Dev", "--version", ver, "--gameDir", game,
+        "--assetsDir", os.path.join(base, "assets"), "--assetIndex", info["assetIndex"],
+        "--uuid", "00000000000000000000000000000001", "--accessToken", "0", "--userType", "legacy",
+        "--versionType", "release", "--width", W, "--height", H,
+        "--quickPlayMultiplayer", "localhost:25565"]
+client = subprocess.Popen(args, cwd=game, env=env, stdout=open(os.path.join(out, "client_stdout.log"), "w"),
+                          stderr=subprocess.STDOUT)
+log("client pid", client.pid)
+
+def xdo(*a):
+    subprocess.run(["xdotool", *a], env=env, capture_output=True)
+def focus():
+    r = subprocess.run(["xdotool", "search", "--name", "Minecraft"], env=env, capture_output=True, text=True)
+    for wid in r.stdout.split():
+        xdo("windowfocus", wid)
+    return r.stdout.split()
+def key(k):
+    focus(); xdo("key", "--delay", "100", k)
+
+def shot(name, settle):
+    time.sleep(settle)
+    before = set(glob.glob(os.path.join(game, "screenshots", "*.png")))
+    key("F2"); time.sleep(4)
+    new = set(glob.glob(os.path.join(game, "screenshots", "*.png"))) - before
+    dst = os.path.join(out, name + ".png")
+    if new:
+        shutil.move(new.pop(), dst)
+    else:
+        subprocess.run(["import", "-display", DISPLAY, "-window", "root", dst], env=env)
+        log("F2 failed, used X capture for", name)
+    log("shot", name)
+
+try:
+    ok = wait_log(os.path.join(out, "server.log"), "Dev joined the game", 900)
+    if not ok:
+        log("client never joined; client rc", client.poll()); raise SystemExit(2)
+    log("joined")
+    cmd("op Dev")
+    for g in ("doDaylightCycle false", "doWeatherCycle false", "minecraft:advance_time false",
+              "minecraft:advance_weather false"):
+        cmd("gamerule " + g)
+    cmd("weather clear")
+    cmd("time set 6000")
+    cmd("tp Dev 0 200 0")
+    cmd("spreadplayers 0 0 0 1 false Dev")  # land on the surface
+    time.sleep(5)
+    # water pool + glass walls in front (south, +Z) of the player
+    cmd("execute at Dev run fill ~-5 ~-3 ~3 ~5 ~-1 ~13 water")
+    cmd("execute at Dev run fill ~-5 ~ ~3 ~5 ~6 ~13 air")
+    cmd("execute at Dev run fill ~-6 ~ ~15 ~-1 ~4 ~15 glass")
+    cmd("execute at Dev run fill ~1 ~ ~15 ~6 ~4 ~15 light_blue_stained_glass")
+    cmd("execute at Dev run fill ~-1 ~ ~2 ~-1 ~2 ~2 glass_pane")
+    cmd("execute at Dev run setblock ~2 ~ ~2 glowstone")
+    cmd("execute as Dev at @s run tp @s ~ ~ ~ 0 15")
+    time.sleep(60)  # chunk build + shader compile
+    cmd("execute as Dev at @s run tp @s ~ ~ ~ 0 15")
+    time.sleep(5)
+    key("F1")
+    shot("overworld_noon", 20)
+    cmd("time set 12600"); shot("overworld_sunset", 20)
+    cmd("time set 18000"); shot("overworld_night", 20)
+    cmd("time set 6000")
+    cmd("execute as Dev at @s run tp @s ~ ~ ~ 0 32"); shot("water_glass_noon", 20)
+    cmd("execute as Dev at @s run tp @s ~ ~ ~ 180 -20"); shot("overworld_sky", 15)
+    key("F1"); key("F3"); shot("overworld_f3", 15); key("F3"); key("F1")
+    cmd("execute in minecraft:the_nether run spreadplayers 0 0 0 48 under 100 false Dev")
+    time.sleep(20)
+    cmd("execute as Dev at @s run tp @s ~ ~ ~ 180 10")
+    cmd("execute at Dev run fill ~-12 ~ ~-32 ~12 ~12 ~-1 air")
+    cmd("execute at Dev run fill ~-12 ~-1 ~-32 ~12 ~-1 ~-14 lava")
+    cmd("execute at Dev run fill ~-3 ~ ~-10 ~-1 ~2 ~-8 glowstone")
+    cmd("execute at Dev run fill ~4 ~ ~-12 ~6 ~3 ~-10 glass")
+    time.sleep(30); shot("nether", 15)
+    key("F1"); key("F3"); shot("nether_f3", 5); key("F3"); key("F1")
+    cmd("execute in minecraft:the_end run fill -2 75 58 2 75 62 obsidian")
+    cmd("execute in minecraft:the_end run tp Dev 0 76 60 180 5")
+    time.sleep(45); shot("end", 15)
+finally:
+    log("stopping")
+    if client.poll() is None:
+        client.terminate()
+        try: client.wait(30)
+        except Exception: client.kill()
+    try: cmd("stop"); server.wait(60)
+    except Exception: server.kill()
+    xvfb.terminate()
+    if os.path.exists(log_path): shutil.copy(log_path, os.path.join(out, "latest.log"))
+    log("done")
