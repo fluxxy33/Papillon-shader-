@@ -123,8 +123,8 @@ void computeLightColors(out vec3 lightCol, out vec3 skyAmbient) {
     vec3 up  = atmosphereScatter(vec3(0.0, 1.0, 0.0), sunDir, moonDir, 8);
     vec3 hs  = atmosphereScatter(normalize(vec3(sunDir.x, 0.3, sunDir.z)), sunDir, moonDir, 8);
     vec3 ha  = atmosphereScatter(normalize(vec3(-sunDir.x, 0.3, -sunDir.z)), sunDir, moonDir, 8);
-    skyAmbient = (up * 0.5 + hs * 0.25 + ha * 0.25) * PI * 0.9 * SKY_LIGHT_INTENSITY;
-    skyAmbient = mix(skyAmbient, vec3(luma(skyAmbient)), 0.3); // ombres moins bleues
+    skyAmbient = (up * 0.5 + hs * 0.25 + ha * 0.25) * PI * 0.5 * SKY_LIGHT_INTENSITY;
+    skyAmbient = mix(skyAmbient, vec3(luma(skyAmbient)), 0.12); // ombres légèrement bleutées
     skyAmbient += vec3(0.010, 0.012, 0.02) * 0.08; // lueur nocturne minimale
 #endif
 }

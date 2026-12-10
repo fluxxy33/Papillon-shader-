@@ -46,12 +46,41 @@ def lookdir(fwd,up=(0,1,0)):
 def trans(x,y,z): M=np.eye(4,dtype='f4'); M[:3,3]=[x,y,z]; return M
 def gl(m): return tuple(np.asarray(m,dtype='f4').T.flatten())  # column-major
 
+PROPS=os.path.join(ROOT,"shaders.properties")
+def read_scales():
+    sc={}
+    for line in open(PROPS):
+        m=re.match(r'\s*size\.buffer\.colortex(\d+)\s*=\s*([\d.]+)\s+([\d.]+)',line)
+        if m: sc[int(m.group(1))]=(float(m.group(2)),float(m.group(3)))
+    return sc
+def load_custom(ctx):
+    tex={}
+    for line in open(PROPS):
+        m=re.match(r'\s*customTexture\.(\w+)\s*=\s*(.+)',line)
+        if not m: continue
+        name,parts=m.group(1),m.group(2).split()
+        path=os.path.join(ROOT,parts[0])
+        if len(parts)>1 and parts[1]=="TEXTURE_3D":
+            w,h,d=int(parts[3]),int(parts[4]),int(parts[5])
+            t=ctx.texture3d((w,h,d),4,open(path,'rb').read())
+        else:
+            img=Image.open(path).convert("RGBA")
+            t=ctx.texture(img.size,4,img.tobytes())
+        t.filter=(moderngl.LINEAR,moderngl.LINEAR); t.repeat_x=t.repeat_y=True
+        if hasattr(t,'repeat_z'): t.repeat_z=True
+        tex[name]=t
+    return tex
+
 class Sim:
+    def bufsize(s,i):
+        sx,sy=s.scale.get(i,(1.0,1.0))
+        return (max(1,int(s.W*sx)),max(1,int(s.H*sy)))
     def __init__(s, W=640, H=360, folder="", shadowRes=1024):
         s.W,s.H=W,H; s.folder=folder
         s.ctx=moderngl.create_standalone_context(backend='egl')
         s.ctx.enable(moderngl.DEPTH_TEST)
-        s.ct=[s.ctx.texture((W,H),4,dtype='f4') for _ in range(9)]
+        s.scale=read_scales()
+        s.ct=[s.ctx.texture(s.bufsize(i),4,dtype='f4') for i in range(16)]
         for t in s.ct: t.filter=(moderngl.LINEAR,moderngl.LINEAR); t.repeat_x=t.repeat_y=False
         s.depth=s.ctx.depth_texture((W,H)); s.depth1=s.ctx.depth_texture((W,H))
         for d in (s.depth,s.depth1): d.compare_func=''; d.filter=(moderngl.NEAREST,moderngl.NEAREST)
@@ -62,6 +91,7 @@ class Sim:
         s.white=s.ctx.texture((1,1),4,data=bytes([255,255,255,255]))
         s.flatn=s.ctx.texture((1,1),4,data=bytes([128,128,255,255]))
         s.black=s.ctx.texture((1,1),4,data=bytes([0,0,0,0]))
+        s.custom=load_custom(s.ctx)
         s.progs={}
         quad=np.array([-1,-1,0,0, 1,-1,1,0, -1,1,0,1, 1,1,1,1],dtype='f4')
         s.quadbuf=s.ctx.buffer(quad)
@@ -81,7 +111,8 @@ class Sim:
                 try: p[k].value=v
                 except Exception as e: print("uniform",k,e)
     def bindsamplers(s,p,shadow=False):
-        names={f"colortex{i}":s.ct[i] for i in range(9)}
+        names={f"colortex{i}":s.ct[i] for i in range(16)}
+        names.update(s.custom)
         names.update(depthtex0=s.depth,depthtex1=s.depth1,shadowtex0=s.sdepth,shadowtex1=s.sdepth1,shadowcolor0=s.scol,
                      gtexture=s.white,normals=s.flatn,specular=s.black)
         unit=0
@@ -112,9 +143,10 @@ class Sim:
     def fullscreen(s,name,extraU=None):
         p,targets=s.prog(name)
         s.setu(p,extraU or {}); s.bindsamplers(p)
-        outs=[s.ctx.texture((s.W,s.H),4,dtype='f4') for _ in targets]
+        size=s.bufsize(targets[0])
+        outs=[s.ctx.texture(size,4,dtype='f4') for _ in targets]
         fbo=s.ctx.framebuffer(color_attachments=outs)
-        fbo.use(); s.ctx.disable(moderngl.DEPTH_TEST)
+        fbo.use(); s.ctx.viewport=(0,0)+size; s.ctx.disable(moderngl.DEPTH_TEST)
         fmt="2f 2f"
         attrs=[a for a in ("h_Vertex","h_UV0") if a in p]
         if "h_Vertex" in p and "h_UV0" in p: vao=s.ctx.vertex_array(p,[(s.quadbuf,"2f 2f","h_Vertex","h_UV0")])
@@ -123,6 +155,7 @@ class Sim:
         # h_Vertex is vec4 attr; 2f fills xy, z=0 w=1 default
         s.setu(p,{"h_MV":gl(np.eye(4)),"h_P":gl(np.eye(4))})
         vao.render(moderngl.TRIANGLE_STRIP)
+        s.ctx.viewport=(0,0,s.W,s.H)
         s.ctx.enable(moderngl.DEPTH_TEST)
         for t,i in zip(outs,targets):
             s.ct[i].release(); s.ct[i]=outs[outs.index(t)]

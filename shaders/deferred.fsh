@@ -1,3 +1,3 @@
 #version 330 compatibility
 #define FSH
-#include "/program/deferred.glsl"
+#include "/program/deferred_clouds.glsl"

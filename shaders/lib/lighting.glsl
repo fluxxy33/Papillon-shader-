@@ -99,7 +99,8 @@ vec3 shadeSurface(SurfaceData s, float dither) {
     vec3 spec = vec3(0.0);
 #if !defined NETHER && !defined END
 #ifdef SUBSURFACE_SCATTERING
-    float diffuse = foliage ? mix(saturate(NdotL), 0.62, s.sss) : saturate(NdotL);
+    // végétation : éclairage "enveloppant" (la lumière traverse les feuilles fines)
+    float diffuse = foliage ? mix(saturate(NdotL), saturate((NdotL + 0.5) / 1.5), s.sss) : saturate(NdotL);
 #else
     float diffuse = saturate(NdotL);
 #endif
@@ -108,8 +109,10 @@ vec3 shadeSurface(SurfaceData s, float dither) {
         direct = lightCol * shadow * diffuse;
 #ifdef SUBSURFACE_SCATTERING
         if (foliage) {
-            float fwd = pow(saturate(dot(normalize(s.viewPos), L)), 6.0);
-            direct += lightCol * shadow * s.sss * fwd * 1.2;
+            // contre-jour : la lumière transmise prend la couleur de la feuille
+            float VdotL = dot(normalize(s.viewPos), L);
+            float fwd = pow(saturate(VdotL), 5.0) * 1.6 + pow(saturate(VdotL), 1.5) * 0.25;
+            direct += lightCol * shadow * s.sss * fwd * (s.albedo * 2.0 + 0.15);
         }
 #endif
         if (s.smoothness > 0.02 && NdotL > 0.0) {

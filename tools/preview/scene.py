@@ -95,6 +95,7 @@ def render(sim, sunEl, frames=6, cam=(0.0,70.0,0.0), yawSpeed=0.0, yaw=0.0, pitc
         sim.draw("gbuffers_terrain",sim.gop,None,{"h_MV":gl(MV),"h_P":gl(P),"h_NM":NM})
         # ---- deferred ----
         sim.fullscreen("deferred")
+        sim.fullscreen("deferred1")
         # ---- translucides ----
         tfbo=ctx.framebuffer(color_attachments=[sim.ct[0],sim.ct[1]],depth_attachment=sim.depth); tfbo.use()
         sim.draw("gbuffers_water",sim.gtr,None,{"h_MV":gl(MV),"h_P":gl(P),"h_NM":NM},blend=True)

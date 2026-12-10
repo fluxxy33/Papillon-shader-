@@ -101,7 +101,7 @@ def make_texture(sim):
 
 if __name__=="__main__":
     out=sys.argv[1] if len(sys.argv)>1 else "voxel"
-    cases=[("jour",50,dict(yaw=15,pitch=-12)),("soir",6,dict(yaw=80,pitch=-6)),("nuit",-35,dict(yaw=15,pitch=-12)),("pluie",45,dict(yaw=15,pitch=-12,rain=1.0))]
+    cases=[("jour",50,dict(yaw=15,pitch=-12)),("ciel",40,dict(yaw=60,pitch=18)),("soir",6,dict(yaw=80,pitch=-6)),("matin",8,dict(yaw=-80,pitch=-4)),("nuit",-35,dict(yaw=15,pitch=-12)),("pluie",45,dict(yaw=15,pitch=-12,rain=1.0))]
     sel=sys.argv[2:] or [c[0] for c in cases]
     for name,el,kw in cases:
         if name not in sel: continue

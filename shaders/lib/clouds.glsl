@@ -1,34 +1,66 @@
-// Nuages volumétriques (cumulus) en raymarching
+// Nuages volumétriques : cumulus 3D (bruit Perlin-Worley) + couche haute d'altocumulus.
+// Forme : carte météo 2D (couverture) x profil de hauteur x bruit 3D érodé.
+// Lumière : marche vers le soleil + approximation de la diffusion multiple
+// (somme d'octaves atténuées), fonction de phase double, effet "poudre".
 #ifndef CLOUDS_GLSL
 #define CLOUDS_GLSL
 #include "/lib/noise.glsl"
 
-float cloudCoverage() { return CLOUD_COVERAGE + rainStrength * 0.3; }
+uniform sampler3D cloudShapeTex;   // 64^3 : R Perlin-Worley, GBA Worley fbm
+uniform sampler3D cloudDetailTex;  // 32^3 : RGB Worley fbm
+uniform sampler2D cloudWeatherTex; // 256^2 : R couverture, G type, B couche haute
+
+const float CLOUD_TOP = CLOUD_HEIGHT + CLOUD_THICKNESS;
+const float CLOUD_HIGH = CLOUD_HEIGHT + CLOUD_THICKNESS + 900.0; // couche haute (plane)
+const float CLOUD_SIGMA = 0.075; // coefficient d'extinction pour une densité de 1
+
+float cloudCoverage() { return CLOUD_COVERAGE + rainStrength * 0.35 + wetness * 0.1; }
 
 vec2 cloudWind(float time) {
     float t = time * CLOUD_SPEED;
-    return vec2(t * 2.2, t * 0.7);
+    return vec2(t * 4.0, t * 1.3);
 }
 
-// densité de base (forme) ; "detail" ajoute l'érosion fine
+float remap(float v, float lo, float hi, float nlo, float nhi) {
+    return nlo + (v - lo) * (nhi - nlo) / (hi - lo);
+}
+
+// densité dans la couche de cumulus ; "detail" ajoute l'érosion fine des bords
 float cloudDensityAt(vec3 wp, bool detail, float time) {
     float h = (wp.y - CLOUD_HEIGHT) / CLOUD_THICKNESS;
     if (h <= 0.0 || h >= 1.0) return 0.0;
-    vec2 p = (wrapWorld(wp.xz) + cloudWind(time)) * 0.0032;
-    float base = valueNoise(p) * 0.58
-               + valueNoise(ROT_OCT * p * 2.03 + 3.17) * 0.28
-               + valueNoise(ROT_OCT * ROT_OCT * p * 4.07 + h * 0.5 - 1.3) * 0.14;
-    float cov = cloudCoverage();
-    // fond plat, sommets arrondis
-    float shape = smoothstep(0.0, 0.14, h) * smoothstep(1.0, 0.55, h);
-    float d = (base - (1.0 - cov)) * shape - h * 0.06;
+    vec2 wind = cloudWind(time);
+    vec2 xz = wrapWorld(wp.xz) + wind;
+
+    // carte météo : grandes zones nuageuses et éclaircies
+    vec4 wm = texture(cloudWeatherTex, xz * (1.0 / 9000.0));
+    float cov = saturate(cloudCoverage() + (wm.r - 0.5) * 1.1);
+    float type = wm.g; // 0 = étalé (stratocumulus), 1 = bourgeonnant (cumulus)
+
+    // profil vertical : base nette et plate, sommet arrondi qui monte avec le type
+    float topH = mix(0.45, 1.0, type) * mix(0.75, 1.0, cov);
+    float prof = saturate(remap(h, 0.0, 0.07, 0.0, 1.0)) * saturate(remap(h, topH * 0.55, topH, 1.0, 0.0));
+    if (prof <= 0.0) return 0.0;
+
+    vec3 p = vec3(xz.x, wp.y - h * wind.x * 0.15, xz.y);
+    vec4 s = texture(cloudShapeTex, p * (1.0 / 1100.0));
+    float lowFbm = s.g * 0.625 + s.b * 0.25 + s.a * 0.125;
+    float base = remap(s.r, lowFbm - 1.0, 1.0, 0.0, 1.0);
+    base *= prof;
+    float d = saturate(remap(base, 1.0 - cov * 0.62, 1.0, 0.0, 1.0)) * cov;
     if (d <= 0.0) return 0.0;
+
     if (detail) {
-        vec2 q = p * 8.3 + vec2(h * 1.7, -h * 1.3) + time * CLOUD_SPEED * 0.004;
-        float n = valueNoise(q) * 0.66 + valueNoise(ROT_OCT * q * 2.4) * 0.34;
-        d -= n * 0.10 * (1.2 - h * 0.6);
+        // tourbillons : la texture de détail est légèrement décalée avec la hauteur
+        vec3 q = p * (1.0 / 160.0) + vec3(h * 0.6, -time * CLOUD_SPEED * 0.004, h * 0.4);
+        vec3 dn = texture(cloudDetailTex, q).rgb;
+        float dfbm = dn.r * 0.625 + dn.g * 0.25 + dn.b * 0.125;
+        // bords vaporeux en bas, bourgeonnants en haut
+        float er = mix(dfbm, 1.0 - dfbm, saturate(h * 5.0));
+        d = saturate(remap(d, er * 0.32, 1.0, 0.0, 1.0));
     }
-    return saturate(d * 5.0);
+    // plus dense vers le haut (bases plus claires, coeur plus épais)
+    return d * mix(0.7, 1.4, saturate(h * 1.6));
 }
 
 float cloudDensity(vec3 wp, bool detail) {
@@ -38,69 +70,142 @@ float cloudDensity(vec3 wp, bool detail) {
     return d;
 }
 
-const float CLOUD_SIGMA = 0.055;
-
-vec4 renderClouds(vec3 dirW, vec3 Lw, vec3 lightCol, vec3 skyAmb, float dither, const int steps, float maxDist) {
-    vec3 ro = cameraPosition;
-    if (abs(dirW.y) < 1e-4) return vec4(0.0, 0.0, 0.0, 1.0);
-    float tA = (CLOUD_HEIGHT - ro.y) / dirW.y;
-    float tB = (CLOUD_HEIGHT + CLOUD_THICKNESS - ro.y) / dirW.y;
-    float tmin = max(min(tA, tB), 0.0);
-    float tmax = max(tA, tB);
-    if (tmax <= 0.0 || tmin > 12000.0) return vec4(0.0, 0.0, 0.0, 1.0);
-    tmax = min(min(tmax, tmin + CLOUD_THICKNESS * 5.0), maxDist);
-    if (tmin >= tmax) return vec4(0.0, 0.0, 0.0, 1.0);
-
-    float stepLen = (tmax - tmin) / float(steps);
-    float mu = dot(dirW, Lw);
-    float phase = mix(phaseHG(mu, 0.75), phaseHG(mu, -0.2), 0.4) + phaseHG(mu, 0.3) * 0.4;
-    float ls = CLOUD_THICKNESS * 0.1;
-
-    float T = 1.0;
-    vec3 S = vec3(0.0);
-    for (int i = 0; i < steps; i++) {
-        vec3 p = ro + dirW * (tmin + (float(i) + dither) * stepLen);
-        float d = cloudDensity(p, true);
-        if (d < 0.004) continue;
-        float od = cloudDensity(p + Lw * ls * 0.6, false) * 0.6
-                 + cloudDensity(p + Lw * ls * 1.8, false) * 1.2
-                 + cloudDensity(p + Lw * ls * 4.0, false) * 2.2;
-        od *= ls * CLOUD_SIGMA;
-        // approximation de la diffusion multiple (plusieurs octaves de Beer)
-        float lightT = exp(-od) + exp(-od * 0.25) * 0.35 + exp(-od * 0.06) * 0.12;
-        float powder = 1.0 - exp(-d * 6.0);
-        float h = saturate((p.y - CLOUD_HEIGHT) / CLOUD_THICKNESS);
-        vec3 lit = lightCol * lightT * (phase * 4.5 + 0.12) * mix(0.55, 1.0, powder)
-                 + skyAmb * (0.06 + 0.10 * h);
-        float a = exp(-d * CLOUD_SIGMA * stepLen);
-        S += T * lit * (1.0 - a);
-        T *= a;
-        if (T < 0.02) break;
-    }
-    float fade = exp(-tmin * 0.00016) * smoothstep(0.0, 0.03, abs(dirW.y));
-    return vec4(S * fade, mix(1.0, T, fade));
+// couche haute (altocumulus / cirrus), plane
+float highCloudDensityAt(vec2 xzRaw, float time) {
+    vec2 xz = wrapWorld(xzRaw) + cloudWind(time) * 1.6;
+    vec4 wm = texture(cloudWeatherTex, xz * (1.0 / 14000.0) + 0.37);
+    float s = texture(cloudShapeTex, vec3(xz * (1.0 / 2400.0), 0.31)).r;
+    float s2 = texture(cloudShapeTex, vec3(xz * (1.0 / 600.0), 0.73)).g;
+    float n = s * 0.7 + s2 * 0.3;
+    float cov = saturate(wm.b * 1.2 - 0.25 + rainStrength * 0.3) * CLOUD_HIGH_AMOUNT;
+    return saturate(remap(n, 1.0 - cov, 1.0, 0.0, 1.0));
+}
+float highCloudDensity(vec2 xz) {
+    float d = highCloudDensityAt(xz, frameTimeCounter);
+    float b = timeWrapBlend();
+    if (b > 0.0) d = mix(d, highCloudDensityAt(xz, frameTimeCounter - TIME_WRAP), b);
+    return d;
 }
 
-// Nuages bon marché (reflets de l'eau) : un seul plan
+// Densité optique vers la lumière (6 pas de longueur croissante)
+float cloudLightOD(vec3 p, vec3 Lw, float dither) {
+    float od = 0.0;
+    float stepL = CLOUD_THICKNESS * 0.045;
+    float t = stepL * (0.5 + dither * 0.5);
+    for (int i = 0; i < 6; i++) {
+        vec3 q = p + Lw * t;
+        od += cloudDensity(q, i < 2) * stepL;
+        stepL *= 1.75;
+        t += stepL;
+    }
+    return od * CLOUD_SIGMA;
+}
+
+// Diffusion multiple (approximation par octaves) : chaque octave est moins
+// atténuée, contribue moins et est moins orientée vers l'avant
+vec3 cloudScatter(float od, float mu, float powder, vec3 lightCol) {
+    float s = 0.0;
+    float a = 1.0, b = 1.0, c = 1.0;
+    for (int i = 0; i < 4; i++) {
+        float ph = mix(phaseHG(mu, 0.82 * c), phaseHG(mu, -0.25 * c), 0.28);
+        s += b * exp(-od * a) * ph;
+        a *= 0.42; b *= 0.55; c *= 0.5;
+    }
+    return lightCol * s * powder;
+}
+
+// vec4(lumière diffusée, transmittance)
+vec4 renderClouds(vec3 dirW, vec3 Lw, vec3 lightCol, vec3 skyAmb, float dither, const int steps, float maxDist) {
+    vec3 ro = cameraPosition;
+    vec3 S = vec3(0.0);
+    float T = 1.0;
+    float mu = dot(dirW, Lw);
+    // dos au soleil : effet poudre (bords sombres, coeur clair) ; face au soleil : bords argentés
+    float powderMix = saturate(0.5 - mu * 0.5);
+
+    if (abs(dirW.y) > 1e-4) {
+        float tA = (CLOUD_HEIGHT - ro.y) / dirW.y;
+        float tB = (CLOUD_TOP - ro.y) / dirW.y;
+        float tmin = max(min(tA, tB), 0.0);
+        float tmax = max(tA, tB);
+        // caméra dans la couche : on démarre à la caméra
+        if (ro.y > CLOUD_HEIGHT && ro.y < CLOUD_TOP) {
+            tmin = 0.0;
+            tmax = dirW.y > 0.0 ? tB : tA;
+        }
+        tmax = min(min(tmax, tmin + 4200.0), maxDist);
+        if (tmax > tmin && tmin < 16000.0) {
+            float stepLen = (tmax - tmin) / float(steps);
+            float t = tmin + stepLen * dither;
+            float firstHit = -1.0;
+            for (int i = 0; i < steps; i++) {
+                vec3 p = ro + dirW * t;
+                float d = cloudDensity(p, true);
+                if (d > 0.003) {
+                    if (firstHit < 0.0) firstHit = t;
+                    float h = saturate((p.y - CLOUD_HEIGHT) / CLOUD_THICKNESS);
+                    float sigma = d * CLOUD_SIGMA;
+                    float od = cloudLightOD(p, Lw, dither);
+                    float powder = mix(1.0, 1.0 - exp(-sigma * 28.0), powderMix * 0.9);
+                    vec3 sun = cloudScatter(od, mu, powder, lightCol) * 6.5;
+                    // ciel : plus clair en haut, sombre à la base ; un peu de rebond du sol
+                    vec3 amb = skyAmb * (0.22 + 0.78 * h * h) * 0.95 + lightCol * 0.03 * (1.0 - h) * saturate(Lw.y * 3.0);
+                    float a = exp(-sigma * stepLen);
+                    // intégration à énergie conservée
+                    S += T * (sun + amb) * (1.0 - a);
+                    T *= a;
+                    if (T < 0.01) break;
+                }
+                t += stepLen;
+            }
+            if (firstHit > 0.0) {
+                // perspective aérienne : les nuages lointains se fondent dans le ciel
+                float fade = exp(-firstHit * 0.000095) * smoothstep(0.0, 0.04, abs(dirW.y) + max(ro.y - CLOUD_TOP, 0.0) * 0.001);
+                S *= fade;
+                T = mix(1.0, T, fade);
+            }
+        }
+    }
+
+#ifdef HIGH_CLOUDS
+    // couche haute, vue à travers les cumulus
+    if (dirW.y > 0.01 && ro.y < CLOUD_HIGH && maxDist > 1e8) {
+        float th = (CLOUD_HIGH - ro.y) / dirW.y;
+        vec3 ph = ro + dirW * th;
+        float dh = highCloudDensity(ph.xz);
+        if (dh > 0.001) {
+            float ah = 1.0 - exp(-dh * 1.6);
+            float odh = highCloudDensity(ph.xz + Lw.xz * 60.0) * 1.2;
+            vec3 colH = cloudScatter(odh, mu, 1.0, lightCol) * 1.6 + skyAmb * 0.55;
+            float fh = exp(-th * 0.00005) * smoothstep(0.0, 0.08, dirW.y);
+            S += T * colH * ah * fh;
+            T *= 1.0 - ah * fh;
+        }
+    }
+#endif
+    return vec4(S, T);
+}
+
+// Nuages bon marché (reflets de l'eau) : un échantillon au milieu de la couche
 vec4 renderCloudsCheap(vec3 dirW, vec3 lightCol, vec3 skyAmb) {
     if (dirW.y < 0.01) return vec4(0.0, 0.0, 0.0, 1.0);
-    float t = (CLOUD_HEIGHT + CLOUD_THICKNESS * 0.35 - cameraPosition.y) / dirW.y;
+    float t = (CLOUD_HEIGHT + CLOUD_THICKNESS * 0.3 - cameraPosition.y) / dirW.y;
     if (t <= 0.0) return vec4(0.0, 0.0, 0.0, 1.0);
     vec3 p = cameraPosition + dirW * t;
     float d = cloudDensity(p, false);
-    float a = 1.0 - exp(-d * CLOUD_SIGMA * CLOUD_THICKNESS * 0.6);
-    float fade = exp(-t * 0.00016);
-    vec3 col = lightCol * 0.25 + skyAmb * 0.12;
+    float a = 1.0 - exp(-d * CLOUD_SIGMA * CLOUD_THICKNESS * 0.5);
+    float fade = exp(-t * 0.000095);
+    vec3 col = lightCol * 0.45 + skyAmb * 0.5;
     return vec4(col * a * fade, 1.0 - a * fade);
 }
 
-// Ombre des nuages au sol
+// Ombre des nuages au sol (deux échantillons dans la couche)
 float cloudShadow(vec3 wp, vec3 Lw) {
-    if (Lw.y < 0.05) return 1.0;
-    float t = (CLOUD_HEIGHT + CLOUD_THICKNESS * 0.3 - wp.y) / Lw.y;
+    if (Lw.y < 0.03) return 1.0;
+    float t = (CLOUD_HEIGHT + CLOUD_THICKNESS * 0.25 - wp.y) / Lw.y;
     if (t <= 0.0) return 1.0;
     vec3 p = wp + Lw * t;
-    float d = cloudDensity(p, false) + cloudDensity(p + Lw * CLOUD_THICKNESS * 0.35 / Lw.y, false);
-    return mix(1.0, exp(-d * CLOUD_THICKNESS * CLOUD_SIGMA * 0.5), 0.75);
+    float d = cloudDensity(p, false) + cloudDensity(p + Lw * (CLOUD_THICKNESS * 0.35 / Lw.y), false);
+    return mix(1.0, exp(-d * CLOUD_THICKNESS * CLOUD_SIGMA * 0.6), 0.85);
 }
 #endif

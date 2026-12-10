@@ -4,6 +4,7 @@
 #include "/lib/taa.glsl"
 #include "/lib/shadows.glsl"
 #include "/lib/skydata.glsl"
+#include "/lib/clouds.glsl"
 
 #ifdef VSH
 out vec2 texcoord;
@@ -29,34 +30,93 @@ const vec3 WATER_SCATTER = vec3(0.012, 0.055, 0.075);
 
 vec3 lightDirW() { return normalize(mat3(gbufferModelViewInverse) * shadowLightPosition); }
 
-// Rayons de lumière : marche dans la carte d'ombre
-vec3 volumetricLight(vec3 dirW, float dist, float dither, bool underwater) {
+// Densité du brouillard atmosphérique (par bloc) à la position monde wp
+// - voile d'altitude permanent, plus épais au lever / coucher et sous la pluie
+// - brume matinale au ras du sol, irrégulière (bruit), qui se lève dans la journée
+float fogDensity(vec3 wp, float morning) {
+    float h = wp.y - 63.0;
+    float haze = exp(-max(h, 0.0) / 90.0) * (0.0010 + 0.0016 * morning);
+    float mist = 0.0;
+    if (morning > 0.01 && h < 40.0) {
+        vec2 q = wrapWorld(wp.xz) * 0.012 + frameTimeCounter * 0.004;
+        float n = valueNoise(q) * 0.65 + valueNoise(q * 2.7 + 5.1) * 0.35;
+        mist = exp(-max(h, 0.0) / 9.0) * smoothstep(0.35, 0.75, n) * 0.018 * morning;
+    }
+    float rain = exp(-max(h, 0.0) / 120.0) * 0.006 * rainStrength;
+    return (haze + mist + rain) * FOG_DENSITY;
+}
+
+// Marche dans le volume : lumière du soleil (ombrée par la carte d'ombre et les
+// nuages) + lumière du ciel. Renvoie (diffusion, transmittance moyenne)
+vec4 atmosphereVolume(vec3 dirW, float dist, float dither, bool sky) {
+    vec3 lightCol = skyLightColor();
+    vec3 skyAmb = skyAmbientColor();
+    vec3 Lw = lightDirW();
+    float mu = dot(dirW, Lw);
+    float sunH = normalize(mat3(gbufferModelViewInverse) * sunPosition).y;
+    // matin / soir (et un peu la nuit) : brume
+    float morning = 1.0 - smoothstep(0.08, 0.45, abs(sunH));
+    float eyeSky = float(eyeBrightnessSmooth.y) / 240.0;
+    float maxD = min(dist, 420.0);
+    int steps = VL_STEPS;
+    // pas plus courts près de la caméra (distribution quadratique)
+    vec3 start = gbufferModelViewInverse[3].xyz;
+    float phaseSun = phaseHG(mu, 0.72) * 0.55 + phaseHG(mu, -0.25) * 0.15 + 0.30 / (4.0 * PI);
+    vec3 S = vec3(0.0);
+    float T = 1.0;
+    float tPrev = 0.0;
+    for (int i = 0; i < steps; i++) {
+        float f = (float(i) + dither) / float(steps);
+        float t = f * f * maxD;
+        float dt = t - tPrev;
+        tPrev = t;
+        vec3 p = start + dirW * t;
+        vec3 wp = p + cameraPosition;
+        float sigma = fogDensity(wp, morning);
+        if (sigma < 1e-6) continue;
+        vec3 vis = vec3(1.0);
+#if defined VOLUMETRIC_LIGHT && defined SHADOWS
+        if (t < shadowDistance * 0.95) vis = getShadowFast(p);
+        else vis = vec3(eyeSky);
+#endif
+#if defined CLOUD_SHADOWS && defined VOLUMETRIC_CLOUDS
+        vis *= cloudShadow(wp, Lw);
+#endif
+        vec3 Li = lightCol * vis * phaseSun * VL_STRENGTH * 1.4 + skyAmb * 0.09;
+        float a = exp(-sigma * dt);
+        S += T * Li * (1.0 - a);
+        T *= a;
+    }
+    // reste du trajet (au-delà de 420 blocs) : brume uniforme
+    if (dist > maxD) {
+        vec3 wp = start + dirW * maxD + cameraPosition;
+        float sigma = fogDensity(wp, morning) * 0.6;
+        float a = exp(-sigma * (dist - maxD));
+        S += T * (lightCol * phaseSun * 0.6 + skyAmb * 0.09) * (1.0 - a);
+        T *= a;
+    }
+    // sous terre : pas de rayons de soleil
+    S *= mix(0.08, 1.0, eyeSky);
+    return vec4(S, T);
+}
+
+// Rayons sous l'eau : marche dans la carte d'ombre
+vec3 underwaterRays(vec3 dirW, float dist, float dither) {
 #if defined VOLUMETRIC_LIGHT && defined SHADOWS && !defined NETHER && !defined END
     vec3 lightCol = skyLightColor();
     if (dot(lightCol, vec3(1.0)) < 1e-4) return vec3(0.0);
-    float maxD = min(dist, underwater ? 48.0 : shadowDistance * 0.9);
+    float maxD = min(dist, 48.0);
     float stepLen = maxD / float(VL_STEPS);
-    vec3 Lw = lightDirW();
-    float mu = dot(dirW, Lw);
+    float mu = dot(dirW, lightDirW());
     vec3 start = gbufferModelViewInverse[3].xyz;
     vec3 sum = vec3(0.0);
     for (int i = 0; i < VL_STEPS; i++) {
         vec3 p = start + dirW * ((float(i) + dither) * stepLen);
-        float h = p.y + cameraPosition.y;
-        float dens = underwater ? 1.0 : exp(-max(h - 62.0, 0.0) / 70.0);
-        sum += getShadowFast(p) * dens;
+        sum += getShadowFast(p) * exp(-float(i) * stepLen * 0.06);
     }
     sum *= stepLen;
-    float eyeSky = float(eyeBrightnessSmooth.y) / 240.0;
-    if (underwater) {
-        float phase = phaseHG(mu, 0.55) * 0.7 + 0.3 / (4.0 * PI);
-        return lightCol * vec3(0.25, 0.75, 1.0) * phase * sum * 0.012 * VL_STRENGTH;
-    }
-    float phase = phaseHG(mu, 0.68) * 0.6 + phaseHG(mu, -0.2) * 0.1 + 0.3 / (4.0 * PI);
-    // plus dense au lever/coucher du soleil et sous la pluie
-    float timeF = mix(1.6, 0.55, smoothstep(0.05, 0.45, abs(Lw.y)));
-    float sigma = 0.0022 * VL_STRENGTH * timeF * (1.0 + rainStrength * 2.0);
-    return lightCol * phase * sum * sigma * mix(0.15, 1.0, eyeSky);
+    float phase = phaseHG(mu, 0.55) * 0.7 + 0.3 / (4.0 * PI);
+    return lightCol * vec3(0.25, 0.75, 1.0) * phase * sum * 0.014 * VL_STRENGTH;
 #else
     return vec3(0.0);
 #endif
@@ -82,7 +142,7 @@ void main() {
         vec3 scatterLight = skyAmb * (0.25 + 0.75 * eyeSky) * 0.9 + lightCol * 0.3 * eyeSky;
         vec3 fogCol = WATER_SCATTER * scatterLight * 5.0;
         col = col * exp(-WATER_ABSORB * d * 1.2 / WATER_CLARITY) + fogCol * (1.0 - exp(-d * 0.12 / WATER_CLARITY));
-        if (!hand) col += volumetricLight(dirW, d, dither, true);
+        if (!hand) col += underwaterRays(dirW, d, dither);
     } else if (isEyeInWater == 2) {
         col = mix(col, vec3(1.0, 0.28, 0.04) * 2.0, 1.0 - exp(-dist * 1.5));
     } else if (isEyeInWater == 3) {
@@ -102,23 +162,20 @@ void main() {
 #endif
         if (!sky) col = mix(col, fogCol, fog);
 #else
-        if (!sky) {
-            vec3 fogCol = skyFromLut(dirW);
-            vec3 wp = viewToPlayer(viewPos) + cameraPosition;
-            float heightF = exp(-max(wp.y - 64.0, 0.0) / 45.0);
-            float density = (0.0009 + 0.007 * rainStrength) * FOG_DENSITY * heightF * mix(0.25, 1.0, eyeSky);
-            float fog = 1.0 - exp(-dist * density);
+        // brume + rayons de lumière (les nuages et le ciel sont aussi voilés au loin)
+        float pixelSky = sky ? 1.0 : unpackLightmap(texelFetch(colortex1, px, 0).z).y;
+        vec4 vol = atmosphereVolume(dirW, sky ? 2500.0 : dist, dither, sky);
+        // dans les grottes, la brume s'assombrit (lumière du ciel du pixel)
+        float caveF = mix(0.05, 1.0, smoothstep(0.0, 0.7, pixelSky));
+        col = col * vol.a + vol.rgb * caveF;
 #ifdef BORDER_FOG
-            float border = smoothstep(far * 0.65, far, length(viewToPlayer(viewPos).xz));
-            fog = max(fog, border);
-#endif
-            // dans les grottes, le brouillard s'assombrit (lumière du ciel du pixel)
-            float pixelSky = unpackLightmap(texelFetch(colortex1, px, 0).z).y;
-            fogCol *= mix(0.06, 1.0, smoothstep(0.0, 0.7, pixelSky));
-            col = mix(col, fogCol, fog);
+        if (!sky) {
+            vec3 fogCol = skyFromLut(dirW) * caveF;
+            float border = smoothstep(far * 0.7, far, length(viewToPlayer(viewPos).xz));
+            col = mix(col, fogCol, border);
         }
 #endif
-        col += volumetricLight(dirW, dist, dither, false);
+#endif
     }
 
     // cécité / effet d'obscurité (Warden)

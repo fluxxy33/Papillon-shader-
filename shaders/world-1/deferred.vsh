@@ -1,4 +1,4 @@
 #version 330 compatibility
 #define VSH
 #define NETHER
-#include "/program/deferred.glsl"
+#include "/program/deferred_clouds.glsl"

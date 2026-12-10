@@ -4,7 +4,6 @@
 #include "/lib/taa.glsl"
 #include "/lib/lighting.glsl"
 #include "/lib/sky.glsl"
-#include "/lib/clouds.glsl"
 
 /*
 const int colortex0Format = RGBA16F;
@@ -16,6 +15,7 @@ const int colortex5Format = RGBA16F;
 const int colortex6Format = RGBA16F;
 const int colortex7Format = RGBA16F;
 const int colortex8Format = RGBA16F;
+const int colortex9Format = RGBA16F;
 const int shadowcolor0Format = RGBA16F;
 const bool colortex5Clear = false;
 const bool colortex7Clear = false;
@@ -44,7 +44,27 @@ uniform sampler2D colortex1;
 uniform sampler2D colortex2;
 uniform sampler2D colortex3;
 uniform sampler2D depthtex0;
+uniform sampler2D colortex9;
 uniform float rainBiome;
+
+// Reconstruction des nuages (demi-résolution) : bilinéaire en ignorant les texels
+// invalides (alpha < 0 : terrain sous les nuages)
+vec4 sampleClouds(vec2 uv) {
+    vec2 res = vec2(viewWidth, viewHeight) * 0.5;
+    vec2 p = uv * res - 0.5;
+    ivec2 i0 = ivec2(floor(p));
+    vec2 f = fract(p);
+    ivec2 mx = ivec2(res) - 1;
+    vec4 sum = vec4(0.0);
+    float wsum = 0.0;
+    for (int k = 0; k < 4; k++) {
+        ivec2 o = ivec2(k & 1, k >> 1);
+        vec4 c = texelFetch(colortex9, clamp(i0 + o, ivec2(0), mx), 0);
+        float w = (o.x == 1 ? f.x : 1.0 - f.x) * (o.y == 1 ? f.y : 1.0 - f.y);
+        if (c.a >= 0.0) { sum += c * w; wsum += w; }
+    }
+    return wsum > 1e-4 ? sum / wsum : vec4(0.0, 0.0, 0.0, 1.0);
+}
 
 in vec2 texcoord;
 
@@ -103,10 +123,8 @@ void main() {
         vec3 moon = abs(skyMark - 0.25) < 0.1 ? max(c0.rgb, vec3(0.0)) : vec3(0.0);
         col = renderSkyBase(dirW) + moon;
 #if defined VOLUMETRIC_CLOUDS && !defined NETHER && !defined END
-        if (dirW.y > 0.0 || cameraPosition.y > CLOUD_HEIGHT) {
-            vec4 cl = renderClouds(dirW, lightDirWorld(), skyLightColor(), skyAmbientColor(), dither, CLOUD_STEPS, 1e9);
-            col = col * cl.a + cl.rgb;
-        }
+        vec4 cl = sampleClouds(texcoord);
+        col = col * cl.a + cl.rgb;
 #endif
     } else {
         vec4 mat = texelFetch(colortex2, px, 0);
@@ -154,7 +172,7 @@ void main() {
             vec3 dirW = normalize(mat3(gbufferModelViewInverse) * viewPos);
             float wy = viewToPlayer(viewPos).y + cameraPosition.y;
             if (max(wy, cameraPosition.y) > CLOUD_HEIGHT) {
-                vec4 cl = renderClouds(dirW, lightDirWorld(), skyLightColor(), skyAmbientColor(), dither, CLOUD_STEPS, length(viewPos));
+                vec4 cl = sampleClouds(texcoord);
                 col = col * cl.a + cl.rgb;
             }
         }
