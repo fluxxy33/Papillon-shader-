@@ -121,8 +121,9 @@ try:
     cmd("execute at Dev run fill ~-1 ~ ~2 ~-1 ~2 ~2 glass_pane")
     cmd("execute at Dev run setblock ~2 ~ ~2 glowstone")
     # verre teinté rouge (bloc) et vitre bleue devant l'eau
-    cmd("execute at Dev run fill ~-4 ~ ~2 ~-3 ~1 ~2 red_stained_glass")
-    cmd("execute at Dev run fill ~4 ~ ~2 ~4 ~1 ~2 blue_stained_glass_pane")
+    # (face au sud : x négatif à droite de l'écran)
+    cmd("execute at Dev run fill ~-3 ~ ~6 ~-2 ~1 ~6 red_stained_glass")
+    cmd("execute at Dev run fill ~1 ~ ~6 ~3 ~1 ~6 blue_stained_glass_pane")
     # scène de lumières derrière le joueur (nord) : sol d'herbe, mur de pierre
     cmd("execute at Dev run fill ~-6 ~ ~-2 ~6 ~6 ~-10 air")
     cmd("execute at Dev run fill ~-6 ~-1 ~-2 ~6 ~-1 ~-10 grass_block")
