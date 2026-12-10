@@ -20,6 +20,8 @@ const int noiseTextureResolution = 256;
 #define COLORED_SHADOWS
 #define WATER_CAUSTICS
 #define CLOUD_SHADOWS
+#ifdef CLOUD_SHADOWS
+#endif
 
 // ---------- Eclairage ----------
 #define SUN_INTENSITY 1.0 // [0.5 0.75 1.0 1.25 1.5 2.0]
@@ -44,6 +46,8 @@ const int noiseTextureResolution = 256;
 #define CLOUD_COVERAGE 0.45 // [0.2 0.3 0.35 0.4 0.45 0.5 0.55 0.6 0.7 0.8]
 #define CLOUD_SPEED 1.0 // [0.0 0.5 1.0 2.0 4.0]
 #define VOLUMETRIC_LIGHT
+#ifdef VOLUMETRIC_LIGHT
+#endif
 #define VL_STEPS 12 // [6 8 12 16 24 32]
 #define VL_STRENGTH 1.0 // [0.25 0.5 0.75 1.0 1.5 2.0 3.0]
 #define FOG_DENSITY 1.0 // [0.0 0.5 1.0 1.5 2.0 3.0]
