@@ -19,7 +19,9 @@ uniform int renderStage;
 
 void writeVoxel(vec3 playerPos, int id) {
 #ifdef MC_RENDER_STAGE_TERRAIN_SOLID
-    if (renderStage != MC_RENDER_STAGE_TERRAIN_SOLID && renderStage != MC_RENDER_STAGE_TERRAIN_CUTOUT
+    // terrain seulement (les entités n'écrivent pas) ; NONE accepté au cas où la
+    // passe d'ombre ne renseigne pas l'étape de rendu
+    if (renderStage != MC_RENDER_STAGE_NONE && renderStage != MC_RENDER_STAGE_TERRAIN_SOLID && renderStage != MC_RENDER_STAGE_TERRAIN_CUTOUT
      && renderStage != MC_RENDER_STAGE_TERRAIN_CUTOUT_MIPPED && renderStage != MC_RENDER_STAGE_TERRAIN_TRANSLUCENT) return;
 #endif
     vec3 center = playerPos + cameraPosition + at_midBlock.xyz / 64.0;
