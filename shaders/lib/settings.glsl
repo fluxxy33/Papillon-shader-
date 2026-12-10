@@ -33,6 +33,8 @@ const int noiseTextureResolution = 256;
 #define MIN_LIGHT 1.0 // [0.0 0.5 1.0 2.0 4.0]
 #define HAND_LIGHT
 #define COLORED_LIGHTING
+#ifdef COLORED_LIGHTING
+#endif
 #define SUBSURFACE_SCATTERING
 #define SSAO
 #define SSAO_SAMPLES 8 // [4 6 8 12 16]
