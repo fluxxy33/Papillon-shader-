@@ -53,6 +53,7 @@ for d in ("shaderpacks", "config", "screenshots"):
     os.makedirs(os.path.join(game, d), exist_ok=True)
 for f in glob.glob(os.path.join(game, "screenshots", "*")): os.remove(f)
 shutil.copy(pack, os.path.join(game, "shaderpacks", "Papillon-Shaders.zip"))
+open(os.path.join(game, "shaderpacks", "Papillon-Shaders.zip.txt"), "w").close()
 open(os.path.join(game, "config", "iris.properties"), "w").write(
     "enableShaders=true\nshaderPack=Papillon-Shaders.zip\ndisableUpdateMessage=true\n")
 open(os.path.join(game, "options.txt"), "w").write("\n".join([
@@ -99,11 +100,45 @@ def shot(name, settle):
         log("F2 failed, used X capture for", name)
     log("shot", name)
 
+
+def set_pack_options(opts):
+    """Écrit shaderpacks/Papillon-Shaders.zip.txt puis recharge les shaders (touche R d'Iris)."""
+    path = os.path.join(game, "shaderpacks", "Papillon-Shaders.zip.txt")
+    open(path, "w").write("".join(f"{k}={v}\n" for k, v in opts.items()))
+    log("options", opts)
+    key("r"); time.sleep(45)
+
+def run_probe():
+    """Isole un défaut du ciel nocturne : une variable à la fois."""
+    cmd("op Dev")
+    for g in ("doDaylightCycle false", "doWeatherCycle false", "minecraft:advance_time false",
+              "minecraft:advance_weather false"):
+        cmd("gamerule " + g)
+    cmd("weather clear"); cmd("time set 18000")
+    cmd("tp Dev 0 200 0"); cmd("spreadplayers 0 0 0 1 false Dev")
+    time.sleep(60)
+    cmd("execute as Dev at @s run tp @s ~ ~ ~ 180 -20")
+    time.sleep(5); key("F1")
+    shot("a_night_sky", 20)
+    cmd("execute as Dev at @s run tp @s ~ ~ ~ 225 -20"); shot("b_night_sky_yaw45", 20)
+    cmd("execute as Dev at @s run tp @s ~ ~ ~ 180 -20")
+    set_pack_options({"VOLUMETRIC_CLOUDS": "false"}); shot("c_no_volumetric_clouds", 10)
+    set_pack_options({"VOLUMETRIC_LIGHT": "false"}); shot("d_no_volumetric_light", 10)
+    set_pack_options({"TAA": "false"}); shot("e_no_taa", 10)
+    set_pack_options({})
+    cmd("time set 17000"); shot("f_time_17000", 20)
+    cmd("time set 18000")
+    cmd("execute as Dev at @s run tp @s ~ ~1 ~ 180 22"); shot("night_lights", 25)
+    cmd("time set 6000"); shot("day_lights", 20)
+    key("F1"); key("F3"); shot("day_lights_f3", 10)
+
 try:
     ok = wait_log(os.path.join(out, "server.log"), "Dev joined the game", 900)
     if not ok:
         log("client never joined; client rc", client.poll()); raise SystemExit(2)
     log("joined")
+    if os.environ.get("SCENARIO") == "probe":
+        run_probe(); raise SystemExit(0)
     cmd("op Dev")
     for g in ("doDaylightCycle false", "doWeatherCycle false", "minecraft:advance_time false",
               "minecraft:advance_weather false"):
