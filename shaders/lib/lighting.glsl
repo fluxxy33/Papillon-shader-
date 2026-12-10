@@ -151,10 +151,15 @@ vec3 shadeSurface(SurfaceData s, float dither) {
     // lumière colorée propagée (avec repli sur la lumière vanilla aux bords du volume)
     vec4 vl = sampleColoredLight(playerPos + worldN * 0.55);
     if (vl.a > 0.0) {
-        vec3 colored = vl.rgb * vl.rgb * 2.6 * BLOCKLIGHT_INTENSITY;
-        // la lumière vanilla limite les fuites à travers les murs fins
-        colored *= smoothstep(0.0, 0.2, s.lightmap.x);
-        block = mix(block, colored, vl.a);
+        // teinte = volume propagé (mélange des sources), intensité = atténuation
+        // vanilla (portée et ombres de murs identiques au jeu, pas de "nappe" saturée)
+        float vm = max(max(vl.r, vl.g), vl.b);
+        if (vm > 1e-3) {
+            vec3 hue = vl.rgb / vm;
+            hue = mix(vec3(luma(hue)), hue, 0.85);
+            vec3 colored = hue * blockLightFalloff(s.lightmap.x) * BLOCKLIGHT_INTENSITY * 2.0;
+            block = mix(block, colored, vl.a * smoothstep(0.0, 0.06, vm));
+        }
     }
 #endif
     vec3 handCol = handLightColor() * blockLightFalloff(handLight(s.viewPos)) * BLOCKLIGHT_INTENSITY * 2.0;

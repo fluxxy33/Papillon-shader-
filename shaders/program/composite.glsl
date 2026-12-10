@@ -180,7 +180,7 @@ void main() {
         // bord de la distance de rendu : le terrain devient exactement un pixel de ciel
         // (même couleur de fond, même brume), la fin du monde ne se voit plus
         if (!sky) {
-            float border = smoothstep(far * 0.6, far, length(viewToPlayer(viewPos).xz));
+            float border = smoothstep(far * 0.72, far, length(viewToPlayer(viewPos).xz));
             border *= border * (3.0 - 2.0 * border);
             col = mix(col, skyFromLut(dirW) * caveF, border);
             volDist = mix(dist, skyFogDist, border);
