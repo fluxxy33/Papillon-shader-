@@ -101,53 +101,8 @@ def shot(name, settle):
     log("shot", name)
 
 
-def set_pack_options(opts):
-    """Écrit shaderpacks/Papillon-Shaders.zip.txt puis recharge les shaders (touche R d'Iris)."""
-    path = os.path.join(game, "shaderpacks", "Papillon-Shaders.zip.txt")
-    open(path, "w").write("".join(f"{k}={v}\n" for k, v in opts.items()))
-    log("options", opts)
-    key("r"); time.sleep(45)
-
-def run_probe():
-    """Isole un défaut du ciel nocturne : une variable à la fois."""
-    cmd("op Dev")
-    for g in ("doDaylightCycle false", "doWeatherCycle false", "minecraft:advance_time false",
-              "minecraft:advance_weather false"):
-        cmd("gamerule " + g)
-    cmd("weather clear"); cmd("time set 18000")
-    cmd("tp Dev 0 200 0"); cmd("spreadplayers 0 0 0 1 false Dev")
-    time.sleep(60)
-    cmd("execute as Dev at @s run tp @s ~ ~ ~ 180 -20")
-    time.sleep(5); key("F1")
-    shot("a_night_sky", 20)
-    cmd("execute as Dev at @s run tp @s ~ ~ ~ 225 -20"); shot("b_night_sky_yaw45", 20)
-    cmd("execute as Dev at @s run tp @s ~ ~ ~ 180 -20")
-    set_pack_options({"VOLUMETRIC_CLOUDS": "false"}); shot("c_no_volumetric_clouds", 10)
-    set_pack_options({"VOLUMETRIC_LIGHT": "false"}); shot("d_no_volumetric_light", 10)
-    set_pack_options({"TAA": "false"}); shot("e_no_taa", 10)
-    set_pack_options({})
-    cmd("time set 17000"); shot("f_time_17000", 20)
-    cmd("time set 18000")
-    cmd("execute as Dev at @s run tp @s ~ ~1 ~ 180 22"); shot("night_lights", 25)
-    cmd("time set 6000"); shot("day_lights", 20)
-    key("F1"); key("F3"); shot("day_lights_f3", 10)
-
-try:
-    ok = wait_log(os.path.join(out, "server.log"), "Dev joined the game", 900)
-    if not ok:
-        log("client never joined; client rc", client.poll()); raise SystemExit(2)
-    log("joined")
-    if os.environ.get("SCENARIO") == "probe":
-        run_probe(); raise SystemExit(0)
-    cmd("op Dev")
-    for g in ("doDaylightCycle false", "doWeatherCycle false", "minecraft:advance_time false",
-              "minecraft:advance_weather false"):
-        cmd("gamerule " + g)
-    cmd("weather clear")
-    cmd("time set 6000")
-    cmd("tp Dev 0 200 0")
-    cmd("spreadplayers 0 0 0 1 false Dev")  # land on the surface
-    time.sleep(5)
+def build_scene():
+    """Bassin, verres, scène de lumières, relatifs au point d'arrivée du joueur."""
     # water pool + glass walls in front (south, +Z) of the player
     cmd("execute at Dev run fill ~-5 ~-3 ~3 ~5 ~-1 ~13 water")
     cmd("execute at Dev run fill ~-5 ~ ~3 ~5 ~6 ~13 air")
@@ -170,6 +125,63 @@ try:
     cmd("execute at Dev run setblock ~5 ~1 ~-10 wall_torch[facing=south]")
     cmd("execute at Dev run setblock ~-5 ~2 ~-10 soul_wall_torch[facing=south]")
     cmd("execute at Dev run fill ~3 ~-1 ~-7 ~5 ~-1 ~-9 lava")
+
+def set_pack_options(opts):
+    """Écrit shaderpacks/Papillon-Shaders.zip.txt puis recharge les shaders (touche R d'Iris)."""
+    path = os.path.join(game, "shaderpacks", "Papillon-Shaders.zip.txt")
+    open(path, "w").write("".join(f"{k}={v}\n" for k, v in opts.items()))
+    log("options", opts)
+    key("r"); time.sleep(45)
+
+def run_probe():
+    """Isole un défaut du ciel nocturne : une variable à la fois."""
+    cmd("op Dev")
+    for g in ("doDaylightCycle false", "doWeatherCycle false", "minecraft:advance_time false",
+              "minecraft:advance_weather false"):
+        cmd("gamerule " + g)
+    cmd("weather clear"); cmd("time set 18000")
+    cmd("tp Dev 0 200 0"); cmd("spreadplayers 0 0 0 1 false Dev")
+    time.sleep(5); build_scene()
+    # ciel : loin des constructions, en spectateur 2 blocs au-dessus du sol
+    cmd("spreadplayers 300 300 0 1 false Dev"); time.sleep(5)
+    cmd("gamemode spectator Dev")
+    cmd("execute as Dev at @s run tp @s ~ ~2 ~ 180 -20")
+    time.sleep(60); key("F1")
+    shot("a_night_sky", 20)
+    cmd("execute as Dev at @s run tp @s ~ ~ ~ 225 -20"); shot("b_night_sky_yaw45", 20)
+    cmd("execute as Dev at @s run tp @s ~ ~ ~ 180 -20")
+    set_pack_options({"VOLUMETRIC_CLOUDS": "false"}); shot("c_no_volumetric_clouds", 10)
+    set_pack_options({"VOLUMETRIC_LIGHT": "false"}); shot("d_no_volumetric_light", 10)
+    set_pack_options({"TAA": "false"}); shot("e_no_taa", 10)
+    set_pack_options({})
+    cmd("time set 17000"); shot("f_time_17000", 20)
+    cmd("time set 18000")
+    cmd("execute as Dev at @s run tp @s ~ ~ ~ 180 -70"); shot("g_toward_zenith", 20)
+    cmd("execute as Dev at @s run tp @s ~ ~ ~ 180 -20")
+    cmd("execute as Dev at @s run tp @s ~ ~ ~ 180 -20 "); time.sleep(1)
+    cmd("time set 18000")
+    cmd("gamemode creative Dev"); cmd("spreadplayers 0 0 0 1 false Dev"); time.sleep(30)
+    cmd("execute as Dev at @s run tp @s ~ ~1 ~ 180 22"); shot("night_lights", 25)
+    cmd("time set 6000"); shot("day_lights", 20)
+    key("F1"); key("F3"); shot("day_lights_f3", 10)
+
+try:
+    ok = wait_log(os.path.join(out, "server.log"), "Dev joined the game", 900)
+    if not ok:
+        log("client never joined; client rc", client.poll()); raise SystemExit(2)
+    log("joined")
+    if os.environ.get("SCENARIO") == "probe":
+        run_probe(); raise SystemExit(0)
+    cmd("op Dev")
+    for g in ("doDaylightCycle false", "doWeatherCycle false", "minecraft:advance_time false",
+              "minecraft:advance_weather false"):
+        cmd("gamerule " + g)
+    cmd("weather clear")
+    cmd("time set 6000")
+    cmd("tp Dev 0 200 0")
+    cmd("spreadplayers 0 0 0 1 false Dev")  # land on the surface
+    time.sleep(5)
+    build_scene()
     cmd("execute as Dev at @s run tp @s ~ ~ ~ 0 15")
     time.sleep(60)  # chunk build + shader compile
     cmd("execute as Dev at @s run tp @s ~ ~ ~ 0 15")
