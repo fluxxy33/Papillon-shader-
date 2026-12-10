@@ -43,7 +43,7 @@ float cloudDensityAt(vec3 wp, bool detail, float time) {
     if (prof <= 0.0) return 0.0;
 
     vec3 p = vec3(xz.x, wp.y - h * wind.x * 0.15, xz.y);
-    vec4 s = texture(cloudShapeTex, p * (1.0 / 1100.0));
+    vec4 s = texture(cloudShapeTex, p * (1.0 / 780.0));
     float lowFbm = s.g * 0.625 + s.b * 0.25 + s.a * 0.125;
     float base = remap(s.r, lowFbm - 1.0, 1.0, 0.0, 1.0);
     base *= prof;
@@ -52,7 +52,7 @@ float cloudDensityAt(vec3 wp, bool detail, float time) {
 
     if (detail) {
         // tourbillons : la texture de détail est légèrement décalée avec la hauteur
-        vec3 q = p * (1.0 / 160.0) + vec3(h * 0.6, -time * CLOUD_SPEED * 0.004, h * 0.4);
+        vec3 q = p * (1.0 / 110.0) + vec3(h * 0.6, -time * CLOUD_SPEED * 0.004, h * 0.4);
         vec3 dn = texture(cloudDetailTex, q).rgb;
         float dfbm = dn.r * 0.625 + dn.g * 0.25 + dn.b * 0.125;
         // bords vaporeux en bas, bourgeonnants en haut

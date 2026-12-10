@@ -71,7 +71,7 @@ def render(sim, sunEl, frames=6, cam=(0.0,70.0,0.0), yawSpeed=0.0, yaw=0.0, pitc
             sunPosition=tuple(tov(sunW)),moonPosition=tuple(tov(moonW)),shadowLightPosition=tuple(tov(lightW)),
             cameraPosition=tuple(CAM),previousCameraPosition=tuple(CAM),fogColor=(0.7,0.8,1.0),skyColor=(0.5,0.7,1.0),
             frameTimeCounter=sim.time,frameTime=0.4,rainStrength=rain,wetness=rain,viewWidth=float(W),viewHeight=float(H),
-            near=0.05,far=192.0,nightVision=0.0,blindness=0.0,worldTime=6000,isEyeInWater=eyeWater,frameCounter=sim.frame,
+            near=0.05,far=float(__import__("os").environ.get("PREVIEW_FAR","192")),nightVision=0.0,blindness=0.0,worldTime=6000,isEyeInWater=eyeWater,frameCounter=sim.frame,
             heldBlockLightValue=0,heldBlockLightValue2=0,eyeBrightnessSmooth=(0,240),rainBiome=1.0,renderStage=0,
             darknessFactor=0.0,entityColor=(0,0,0,0),entityId=0,blockEntityId=0,currentRenderedItemId=0)
         ctx=sim.ctx

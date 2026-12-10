@@ -47,7 +47,7 @@ void main() {
     // sous l'horizon : prolongement du ciel d'horizon, assombri (pas de "sol" brunâtre)
     vec3 dirS = dir.y < 0.0 ? normalize(vec3(dir.x, 0.0, dir.z) + vec3(0.0, 1e-3, 0.0)) : dir;
     vec3 col = atmosphereScatter(dirS, sunDirWorld(), moonDirWorld(), 16);
-    if (dir.y < 0.0) col *= mix(1.0, 0.45, smoothstep(0.0, 0.35, -dir.y));
+    if (dir.y < 0.0) col *= mix(1.0, 0.92, smoothstep(0.0, 0.5, -dir.y));
 #endif
     outData = vec4(col, 1.0);
 }

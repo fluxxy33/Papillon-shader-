@@ -35,7 +35,7 @@ vec3 lightDirW() { return normalize(mat3(gbufferModelViewInverse) * shadowLightP
 // - brume matinale au ras du sol, irrégulière (bruit), qui se lève dans la journée
 float fogDensity(vec3 wp, float morning) {
     float h = wp.y - 63.0;
-    float haze = exp(-max(h, 0.0) / 90.0) * (0.0010 + 0.0016 * morning);
+    float haze = exp(-max(h, 0.0) / 90.0) * (0.0006 + 0.0016 * morning);
     float mist = 0.0;
     if (morning > 0.01 && h < 40.0) {
         vec2 q = wrapWorld(wp.xz) * 0.012 + frameTimeCounter * 0.004;
@@ -62,6 +62,12 @@ vec4 atmosphereVolume(vec3 dirW, float dist, float dither, bool sky) {
     // pas plus courts près de la caméra (distribution quadratique)
     vec3 start = gbufferModelViewInverse[3].xyz;
     float phaseSun = phaseHG(mu, 0.72) * 0.55 + phaseHG(mu, -0.25) * 0.15 + 0.30 / (4.0 * PI);
+    // la nuit, rayons de lune très discrets (lune au zénith = colonnes verticales)
+    float nightVL = VL_STRENGTH * 1.4 * mix(0.2, 1.0, smoothstep(-0.05, 0.12, sunH));
+    // la brume diffuse la lumière du ciel : sa couleur suit le ciel d'horizon
+    // (bleuté le jour, orangé au couchant), pas un gris uniforme
+    vec3 hz = skyFromLut(normalize(vec3(dirW.x, max(dirW.y, 0.0) + 0.03, dirW.z)));
+    vec3 ambF = mix(skyAmb * 0.09, hz * 0.75, 0.8);
     vec3 S = vec3(0.0);
     float T = 1.0;
     float tPrev = 0.0;
@@ -82,7 +88,7 @@ vec4 atmosphereVolume(vec3 dirW, float dist, float dither, bool sky) {
 #if defined CLOUD_SHADOWS && defined VOLUMETRIC_CLOUDS
         vis *= cloudShadow(wp, Lw);
 #endif
-        vec3 Li = lightCol * vis * phaseSun * VL_STRENGTH * 1.4 + skyAmb * 0.09;
+        vec3 Li = lightCol * vis * phaseSun * nightVL + ambF;
         float a = exp(-sigma * dt);
         S += T * Li * (1.0 - a);
         T *= a;
@@ -92,7 +98,7 @@ vec4 atmosphereVolume(vec3 dirW, float dist, float dither, bool sky) {
         vec3 wp = start + dirW * maxD + cameraPosition;
         float sigma = fogDensity(wp, morning) * 0.6;
         float a = exp(-sigma * (dist - maxD));
-        S += T * (lightCol * phaseSun * 0.6 + skyAmb * 0.09) * (1.0 - a);
+        S += T * (lightCol * phaseSun * 0.6 * nightVL / (VL_STRENGTH * 1.4) + hz * 0.9) * (1.0 - a);
         T *= a;
     }
     // sous terre : pas de rayons de soleil
@@ -164,17 +170,24 @@ void main() {
 #else
         // brume + rayons de lumière (les nuages et le ciel sont aussi voilés au loin)
         float pixelSky = sky ? 1.0 : unpackLightmap(texelFetch(colortex1, px, 0).z).y;
-        vec4 vol = atmosphereVolume(dirW, sky ? 2500.0 : dist, dither, sky);
         // dans les grottes, la brume s'assombrit (lumière du ciel du pixel)
         float caveF = mix(0.05, 1.0, smoothstep(0.0, 0.7, pixelSky));
-        col = col * vol.a + vol.rgb * caveF;
+        // le ciel contient déjà sa diffusion : on ne le voile que sur une distance
+        // comparable au terrain, pour que l'horizon et le bord du monde se fondent
+        float skyFogDist = max(far * 1.5, 400.0);
+        float volDist = sky ? skyFogDist : dist;
 #ifdef BORDER_FOG
+        // bord de la distance de rendu : le terrain devient exactement un pixel de ciel
+        // (même couleur de fond, même brume), la fin du monde ne se voit plus
         if (!sky) {
-            vec3 fogCol = skyFromLut(dirW) * caveF;
-            float border = smoothstep(far * 0.7, far, length(viewToPlayer(viewPos).xz));
-            col = mix(col, fogCol, border);
+            float border = smoothstep(far * 0.6, far, length(viewToPlayer(viewPos).xz));
+            border *= border * (3.0 - 2.0 * border);
+            col = mix(col, skyFromLut(dirW) * caveF, border);
+            volDist = mix(dist, skyFogDist, border);
         }
 #endif
+        vec4 vol = atmosphereVolume(dirW, volDist, dither, sky);
+        col = col * vol.a + vol.rgb * caveF;
 #endif
     }
 
