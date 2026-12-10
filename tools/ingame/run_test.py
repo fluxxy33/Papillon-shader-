@@ -102,29 +102,34 @@ def shot(name, settle):
 
 
 def build_scene():
-    """Bassin, verres, scène de lumières, relatifs au point d'arrivée du joueur."""
-    # water pool + glass walls in front (south, +Z) of the player
-    cmd("execute at Dev run fill ~-5 ~-3 ~3 ~5 ~-1 ~13 water")
-    cmd("execute at Dev run fill ~-5 ~ ~3 ~5 ~6 ~13 air")
-    cmd("execute at Dev run fill ~-6 ~ ~15 ~-1 ~4 ~15 glass")
-    cmd("execute at Dev run fill ~1 ~ ~15 ~6 ~4 ~15 light_blue_stained_glass")
-    cmd("execute at Dev run fill ~-1 ~ ~2 ~-1 ~2 ~2 glass_pane")
-    cmd("execute at Dev run setblock ~2 ~ ~2 glowstone")
-    # verre teinté rouge (bloc) et vitre bleue devant l'eau
-    # (face au sud : x négatif à droite de l'écran)
-    cmd("execute at Dev run fill ~-3 ~ ~6 ~-2 ~1 ~6 red_stained_glass")
-    cmd("execute at Dev run fill ~1 ~ ~6 ~3 ~1 ~6 blue_stained_glass_pane")
-    # scène de lumières derrière le joueur (nord) : sol d'herbe, mur de pierre
-    cmd("execute at Dev run fill ~-6 ~ ~-2 ~6 ~6 ~-10 air")
-    cmd("execute at Dev run fill ~-6 ~-1 ~-2 ~6 ~-1 ~-10 grass_block")
-    cmd("execute at Dev run fill ~-6 ~ ~-11 ~6 ~5 ~-11 stone")
-    cmd("execute at Dev run setblock ~-5 ~ ~-8 torch")
-    cmd("execute at Dev run setblock ~-3 ~ ~-9 soul_torch")
-    cmd("execute at Dev run setblock ~-1 ~ ~-8 redstone_torch")
-    cmd("execute at Dev run setblock ~1 ~ ~-9 glowstone")
-    cmd("execute at Dev run setblock ~5 ~1 ~-10 wall_torch[facing=south]")
-    cmd("execute at Dev run setblock ~-5 ~2 ~-10 soul_wall_torch[facing=south]")
-    cmd("execute at Dev run fill ~3 ~-1 ~-7 ~5 ~-1 ~-9 lava")
+    """Plateforme fixe à y=150 autour de (0, 0) : bassin, verres, mur de lumières.
+    Coordonnées absolues : identique d'une passe à l'autre, indépendante du relief.
+    Le joueur finit en (0.5, 151, 0.5), face au sud (bassin) ; le mur est au nord."""
+    for c in [
+        "fill -16 140 -16 16 165 16 air",
+        "fill -16 149 -16 16 149 16 stone",
+        "fill -16 150 -16 16 150 16 grass_block",
+        # bassin et murs de verre (sud)
+        "fill -5 148 3 5 150 13 water",
+        "fill -6 151 15 -1 155 15 glass",
+        "fill 1 151 15 6 155 15 light_blue_stained_glass",
+        "fill -1 151 2 -1 153 2 glass_pane",
+        "setblock 2 151 2 glowstone",
+        # verre teinté rouge (bloc) et vitre bleue devant l'eau (face au sud : x<0 à droite)
+        "fill -3 151 6 -2 152 6 red_stained_glass",
+        "fill 1 151 6 3 152 6 blue_stained_glass_pane",
+        # mur de lumières (nord), sol d'herbe
+        "fill -6 151 -11 6 156 -11 stone",
+        "setblock -5 151 -8 torch",
+        "setblock -3 151 -9 soul_torch",
+        "setblock -1 151 -8 redstone_torch",
+        "setblock 1 151 -9 glowstone",
+        "setblock 5 152 -10 wall_torch[facing=south]",
+        "setblock -5 153 -10 soul_wall_torch[facing=south]",
+        "fill 3 150 -9 5 150 -7 lava",
+    ]:
+        cmd(c)
+    cmd("tp Dev 0.5 151 0.5 0 15")
 
 def set_pack_options(opts):
     """Écrit shaderpacks/Papillon-Shaders.zip.txt puis recharge les shaders (touche R d'Iris)."""
@@ -160,10 +165,38 @@ def run_probe():
     cmd("execute as Dev at @s run tp @s ~ ~ ~ 180 -20")
     cmd("execute as Dev at @s run tp @s ~ ~ ~ 180 -20 "); time.sleep(1)
     cmd("time set 18000")
-    cmd("gamemode creative Dev"); cmd("spreadplayers 0 0 0 1 false Dev"); time.sleep(30)
+    cmd("gamemode creative Dev"); cmd("tp Dev 0.5 151 0.5 0 15"); time.sleep(30)
     cmd("execute as Dev at @s run tp @s ~ ~1 ~ 180 22"); shot("night_lights", 25)
     cmd("time set 6000"); shot("day_lights", 20)
     key("F1"); key("F3"); shot("day_lights_f3", 10)
+
+
+def run_v5():
+    """Ciel nocturne (colonne), lumières, verre teinté, vues hautes, coucher de soleil."""
+    cmd("op Dev")
+    for g in ("doDaylightCycle false", "doWeatherCycle false", "minecraft:advance_time false",
+              "minecraft:advance_weather false"):
+        cmd("gamerule " + g)
+    cmd("weather clear"); cmd("time set 18000")
+    cmd("tp Dev 0 200 0"); cmd("spreadplayers 0 0 0 1 false Dev")
+    time.sleep(5); build_scene()
+    cmd("spreadplayers 300 300 0 1 false Dev"); time.sleep(5)
+    cmd("gamemode spectator Dev")
+    cmd("execute as Dev at @s run tp @s ~ ~2 ~ 180 -20")
+    time.sleep(60); key("F1")
+    shot("a_night_sky", 20)
+    cmd("execute as Dev at @s run tp @s ~ ~ ~ 180 -70"); shot("g_toward_zenith", 20)
+    cmd("gamemode creative Dev"); cmd("tp Dev 0.5 151 0.5 0 15"); time.sleep(30)
+    cmd("execute as Dev at @s run tp @s ~ ~1 ~ 180 22"); shot("night_lights", 25)
+    cmd("time set 6000"); shot("day_lights", 20)
+    cmd("execute as Dev at @s run tp @s ~ ~-1 ~ 0 18"); shot("stained_glass_water", 20)
+    cmd("gamemode spectator Dev")
+    cmd("execute as Dev at @s run tp @s ~ ~22 ~ 135 22"); shot("noon_hill", 30)
+    cmd("execute as Dev at @s run tp @s ~ ~ ~ 135 -8"); shot("noon_clouds", 15)
+    cmd("execute as Dev at @s run tp @s ~ ~-22 ~ 0 15")
+    cmd("gamemode creative Dev")
+    cmd("time set 12600"); shot("overworld_sunset", 20)
+    key("F1"); key("F3"); shot("overworld_f3", 10)
 
 try:
     ok = wait_log(os.path.join(out, "server.log"), "Dev joined the game", 900)
@@ -172,6 +205,8 @@ try:
     log("joined")
     if os.environ.get("SCENARIO") == "probe":
         run_probe(); raise SystemExit(0)
+    if os.environ.get("SCENARIO") == "v5":
+        run_v5(); raise SystemExit(0)
     cmd("op Dev")
     for g in ("doDaylightCycle false", "doWeatherCycle false", "minecraft:advance_time false",
               "minecraft:advance_weather false"):
