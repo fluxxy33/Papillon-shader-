@@ -16,8 +16,12 @@ flat out int blockId;
 
 void main() {
 #if defined NETHER || defined END
+    // pas d'ombres ici : géométrie rejetée, sorties initialisées (évite les avertissements d'Iris)
+    texcoord = vec2(0.0);
+    glcolor = vec4(0.0);
+    worldPos = vec3(0.0);
+    blockId = 0;
     gl_Position = vec4(-10.0, -10.0, -10.0, 1.0);
-    return;
 #else
     texcoord = (gl_TextureMatrix[0] * gl_MultiTexCoord0).xy;
     glcolor = gl_Color;

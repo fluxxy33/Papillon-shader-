@@ -19,6 +19,10 @@ float fetchDepth1(vec2 uv) {
 
 // renvoie (couleur, confiance)
 vec4 traceSSR(vec3 viewPos, vec3 R, float dither) {
+    // rayons revenant vers la caméra (verre vu de face) : le tampon de profondeur ne
+    // contient pas ce qu'ils devraient toucher -> faux impacts étirés ; on les ignore
+    float towardCam = 1.0 - smoothstep(0.0, 0.35, R.z);
+    if (towardCam <= 0.0) return vec4(0.0);
     float stepLen = 0.35 + length(viewPos) * 0.012;
     vec3 pos = viewPos + R * stepLen * dither;
     vec3 prev = pos;
@@ -41,7 +45,7 @@ vec4 traceSSR(vec3 viewPos, vec3 R, float dither) {
             }
             vec3 hs = viewToScreen(b);
             float edge = smoothstep(0.0, 0.06, min(min(hs.x, 1.0 - hs.x), min(hs.y, 1.0 - hs.y)));
-            return vec4(texture(colortex6, hs.xy).rgb, edge);
+            return vec4(texture(colortex6, hs.xy).rgb, edge * towardCam);
         }
     }
     return vec4(0.0);

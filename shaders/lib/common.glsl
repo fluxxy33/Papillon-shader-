@@ -82,9 +82,17 @@ const float TIME_WRAP = 3600.0;
 float timeWrapBlend() { return smoothstep(TIME_WRAP - 60.0, TIME_WRAP, frameTimeCounter); }
 
 // Coordonnées monde ramenées dans une plage précise (évite tremblements et
-// motifs pixelisés à des milliers de blocs du spawn)
-vec2 wrapWorld(vec2 p) { return mod(p, 16384.0); }
-vec3 wrapWorld(vec3 p) { return vec3(mod(p.x, 16384.0), p.y, mod(p.z, 16384.0)); }
+// motifs pixelisés à des milliers de blocs du spawn). Le repli se fait sur la
+// position de la caméra et non point par point : un mod() par point créait une
+// couture visible en x = 0 / z = 0 (le bruit n'a pas une période de 16384 blocs).
+// Le seul saut restant survient quand la caméra franchit x ou z = ±8192 (+16384k).
+const float WORLD_WRAP = 16384.0;
+vec2 cameraWrapOffset() {
+    vec2 c = cameraPosition.xz;
+    return (mod(c + WORLD_WRAP * 0.5, WORLD_WRAP) - WORLD_WRAP * 0.5) - c;
+}
+vec2 wrapWorld(vec2 p) { return p + cameraWrapOffset(); }
+vec3 wrapWorld(vec3 p) { vec2 o = cameraWrapOffset(); return vec3(p.x + o.x, p.y, p.z + o.y); }
 
 // Bruit "interleaved gradient" (dithering)
 float ign(vec2 p) {
