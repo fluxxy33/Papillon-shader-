@@ -186,18 +186,36 @@ void main() {
         vec3 lit = shadeSurface(s, dither);
 
         float a = albedo.a;
-        float F = 0.0;
-        vec3 refl = vec3(0.0);
         if (blockId == ID_GLASS) {
+            // ---- verre teinté : vrai filtre coloré + reflets ----
             float cosT = saturate(dot(N, V));
-            F = 0.04 + 0.96 * pow(1.0 - cosT, 5.0);
+            float F = 0.04 + 0.96 * pow(1.0 - cosT, 5.0);
+            vec3 tint = s.albedo / max(max(s.albedo.r, max(s.albedo.g, s.albedo.b)), 1e-3);
+            // transmittance par canal : plus le texel est opaque, plus la couleur filtre
+            float k = saturate(a * 1.5);
+            vec3 T = mix(vec3(1.0), tint * 0.92, k) * (1.0 - F);
             float ssrHit;
-            refl = reflection(vViewPos, N, lmcoord.y, dither, ssrHit);
+            vec3 refl = reflection(vViewPos, N, lmcoord.y, dither, ssrHit) * mix(vec3(1.0), tint, k * 0.6);
+            vec3 E = refl * F + lit * a * 0.12; // reflet + léger voile éclairé (poussière)
+#if !defined NETHER && !defined END
+            vec3 Lg = normalize(shadowLightPosition);
+            float sunSpec = ggxSpecular(N, V, Lg, 0.05) * saturate(dot(N, Lg)) * F;
+            E += skyLightColor() * mix(vec3(1.0), tint, k * 0.5) * sunSpec * (1.0 - rainStrength)
+               * smoothstep(0.3, 0.9, lmcoord.y) * getShadowOpaque(viewToPlayer(vViewPos)) * 0.5;
+#endif
+            // sortie : dst * (1 - alpha) + src * alpha = scène * T + E (quand dst = scène opaque).
+            // alpha = 1 - min(T) : seule la part "uniforme" du filtre passe par le mélange,
+            // la part colorée vient de la copie opaque (colortex6). Un translucide situé
+            // derrière garde ainsi au moins min(T) de sa contribution.
+            float minT = min(T.r, min(T.g, T.b));
+            float alphaOut = saturate(1.0 - minT);
+            vec3 behind = texture(colortex6, gl_FragCoord.xy / vec2(viewWidth, viewHeight)).rgb;
+            vec3 src = behind * (T - minT) + E;
+            outColor = alphaOut > 1e-3 ? vec4(src / alphaOut, alphaOut) : vec4(0.0);
+        } else {
+            // autres translucides : mélange alpha classique
+            outColor = vec4(lit, a);
         }
-        // composition : surface teintée + reflet, en mélange alpha
-        float alphaOut = 1.0 - (1.0 - a) * (1.0 - F);
-        vec3 rgb = (lit * a * (1.0 - F) + refl * F) / max(alphaOut, 1e-4);
-        outColor = vec4(rgb, alphaOut);
         outLight = vec4(encodeNormal(N), packLightmap(lmcoord), 1.0);
     }
 }

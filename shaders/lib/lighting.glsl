@@ -5,6 +5,7 @@
 #include "/lib/shadows.glsl"
 #include "/lib/clouds.glsl"
 #include "/lib/skydata.glsl"
+#include "/lib/voxel.glsl"
 
 vec3 blockLightColor() {
 #if BLOCKLIGHT_TEMP == 0
@@ -21,6 +22,20 @@ float blockLightFalloff(float lx) {
     if (lx <= 0.0) return 0.0;
     float d = 15.0 * (1.0 - lx);
     return smoothstep(0.0, 0.25, lx) / sqr(1.0 + 0.40 * d);
+}
+
+uniform int heldItemId;
+uniform int heldItemId2;
+
+// couleur de la lumière tenue en main (même couleur que le bloc posé)
+vec3 handLightColor() {
+    int id = heldBlockLightValue >= heldBlockLightValue2 ? heldItemId : heldItemId2;
+    if (id >= 10100 && id <= 10129) {
+        vec3 c = voxelLightColor(uint(id - 10100 + 1));
+        return c / max(max(c.r, max(c.g, c.b)), 1e-3);
+    }
+    if (id == 10123) return vec3(1.0, 0.45, 0.12);
+    return blockLightColor();
 }
 
 float handLight(vec3 viewPos) {
@@ -131,8 +146,19 @@ vec3 shadeSurface(SurfaceData s, float dither) {
     float upF = foliage ? 0.85 : 0.62 + 0.38 * worldN.y;
     vec3 ambient = skyAmb * skyL * upF;
 
-    float lx = max(s.lightmap.x, handLight(s.viewPos));
-    vec3 block = blockLightColor() * blockLightFalloff(lx) * BLOCKLIGHT_INTENSITY * 2.0;
+    vec3 block = blockLightColor() * blockLightFalloff(s.lightmap.x) * BLOCKLIGHT_INTENSITY * 2.0;
+#ifdef USE_VOXEL_LIGHT
+    // lumière colorée propagée (avec repli sur la lumière vanilla aux bords du volume)
+    vec4 vl = sampleColoredLight(playerPos + worldN * 0.55);
+    if (vl.a > 0.0) {
+        vec3 colored = vl.rgb * vl.rgb * 2.6 * BLOCKLIGHT_INTENSITY;
+        // la lumière vanilla limite les fuites à travers les murs fins
+        colored *= smoothstep(0.0, 0.2, s.lightmap.x);
+        block = mix(block, colored, vl.a);
+    }
+#endif
+    vec3 handCol = handLightColor() * blockLightFalloff(handLight(s.viewPos)) * BLOCKLIGHT_INTENSITY * 2.0;
+    block = max(block, handCol);
     vec3 minLight = vec3(0.7, 0.8, 1.0) * 0.008 * MIN_LIGHT + vec3(0.35) * nightVision;
 
     vec3 diffuseLight = direct + (ambient + block + minLight) * s.ao;

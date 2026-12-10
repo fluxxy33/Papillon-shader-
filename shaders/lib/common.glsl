@@ -18,6 +18,7 @@ uniform vec3 skyColor;
 uniform float frameTimeCounter;
 uniform float frameTime;
 uniform float rainStrength;
+uniform float thunderStrength;
 uniform float wetness;
 uniform float viewWidth;
 uniform float viewHeight;

@@ -26,10 +26,20 @@ def resolve(path, seen_stack):
             out.append(line)
     return "".join(out)
 
+# macros présentes quand Iris prend en charge les images personnalisées / compute
+FEATURE_MACROS = """#define IRIS_FEATURE_CUSTOM_IMAGES
+#define IRIS_FEATURE_COMPUTE_SHADERS
+#define MC_RENDER_STAGE_TERRAIN_SOLID 6
+#define MC_RENDER_STAGE_TERRAIN_CUTOUT_MIPPED 7
+#define MC_RENDER_STAGE_TERRAIN_CUTOUT 8
+#define MC_RENDER_STAGE_TERRAIN_TRANSLUCENT 13
+"""
+EXTRA = ""
+
 def prep(full, ext):
     src = resolve(full, [])
     lines = src.split("\n")
-    src = lines[0] + "\n" + IRIS_MACROS + "\n".join(lines[1:])
+    src = lines[0] + "\n" + IRIS_MACROS + EXTRA + "\n".join(lines[1:])
     d = tempfile.mkdtemp()
     tmp = os.path.join(d, "s." + ext)
     open(tmp, "w").write(src)
@@ -37,18 +47,23 @@ def prep(full, ext):
 
 fails = 0
 count = 0
-for dirpath, _, files in os.walk(ROOT):
+for EXTRA in ("", FEATURE_MACROS):
+  for dirpath, _, files in os.walk(ROOT):
     for fn in sorted(files):
-        if not fn.endswith(".vsh"):
+        if fn.endswith(".csh"):
+            c = prep(os.path.join(dirpath, fn), "comp")
+            r = subprocess.run(["glslangValidator", c], capture_output=True, text=True)
+        elif fn.endswith(".vsh"):
+            base = os.path.join(dirpath, fn[:-4])
+            v = prep(base + ".vsh", "vert")
+            f = prep(base + ".fsh", "frag")
+            r = subprocess.run(["glslangValidator", "-l", v, f], capture_output=True, text=True)
+        else:
             continue
-        base = os.path.join(dirpath, fn[:-4])
-        v = prep(base + ".vsh", "vert")
-        f = prep(base + ".fsh", "frag")
-        r = subprocess.run(["glslangValidator", "-l", v, f], capture_output=True, text=True)
         count += 1
         if r.returncode != 0:
             fails += 1
-            print("ECHEC", os.path.relpath(base, ROOT))
+            print("ECHEC", os.path.relpath(os.path.join(dirpath, fn), ROOT), "(fonctions Iris)" if EXTRA else "")
             print("\n".join(l for l in r.stdout.splitlines() if "ERROR" in l)[:3000])
 print(f"{count - fails}/{count} programmes OK (vertex + fragment liés)")
 sys.exit(1 if fails else 0)

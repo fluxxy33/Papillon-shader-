@@ -36,7 +36,18 @@ PROGRAMS = {
 
 DIMENSIONS = {"": [], "world-1": ["NETHER"], "world1": ["END"]}
 
+COMPUTE = {"shadowcomp": "shadowcomp"}
+
 for folder, dimdefs in DIMENSIONS.items():
+    outdir = os.path.join(ROOT, folder) if folder else ROOT
+    os.makedirs(outdir, exist_ok=True)
+    for name, src in COMPUTE.items():
+        lines = ["#version 430 compatibility", "#define CSH"]
+        lines += [f"#define {d}" for d in dimdefs]
+        lines.append(f'#include "/program/{src}.glsl"')
+        with open(os.path.join(outdir, f"{name}.csh"), "w") as f:
+            f.write("\n".join(lines) + "\n")
+
     outdir = os.path.join(ROOT, folder) if folder else ROOT
     os.makedirs(outdir, exist_ok=True)
     for name, (src, defs) in PROGRAMS.items():

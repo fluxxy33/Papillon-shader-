@@ -1,5 +1,10 @@
 // Passe d'ombre : carte de profondeur distordue + couleur des translucides
+// + écriture des blocs dans le volume de voxels (lumière colorée)
+#ifdef IRIS_FEATURE_CUSTOM_IMAGES
+#extension GL_ARB_shader_image_load_store : enable
+#endif
 #include "/lib/common.glsl"
+#include "/lib/voxel.glsl"
 #include "/lib/shadows.glsl"
 #include "/lib/waving.glsl"
 #include "/lib/materials.glsl"
@@ -7,6 +12,23 @@
 uniform mat4 shadowModelViewInverse;
 
 #ifdef VSH
+#ifdef USE_VOXEL_LIGHT
+layout(r32ui) uniform uimage3D voxelImg;
+in vec4 at_midBlock;
+uniform int renderStage;
+
+void writeVoxel(vec3 playerPos, int id) {
+#ifdef MC_RENDER_STAGE_TERRAIN_SOLID
+    if (renderStage != MC_RENDER_STAGE_TERRAIN_SOLID && renderStage != MC_RENDER_STAGE_TERRAIN_CUTOUT
+     && renderStage != MC_RENDER_STAGE_TERRAIN_CUTOUT_MIPPED && renderStage != MC_RENDER_STAGE_TERRAIN_TRANSLUCENT) return;
+#endif
+    vec3 center = playerPos + cameraPosition + at_midBlock.xyz / 64.0;
+    ivec3 v = ivec3(floor(center)) - voxelOrigin(cameraPosition);
+    if (any(lessThan(v, ivec3(0))) || any(greaterThanEqual(v, VOXEL_SIZE))) return;
+    uint code = voxelCodeFromId(id);
+    if (code != 0u) imageAtomicMax(voxelImg, v, code);
+}
+#endif
 in vec4 mc_Entity;
 in vec2 mc_midTexCoord;
 out vec2 texcoord;
@@ -20,7 +42,10 @@ void main() {
     texcoord = vec2(0.0);
     glcolor = vec4(0.0);
     worldPos = vec3(0.0);
-    blockId = 0;
+    blockId = int(mc_Entity.x + 0.5);
+#ifdef USE_VOXEL_LIGHT
+    writeVoxel((shadowModelViewInverse * (gl_ModelViewMatrix * gl_Vertex)).xyz, blockId);
+#endif
     gl_Position = vec4(-10.0, -10.0, -10.0, 1.0);
 #else
     texcoord = (gl_TextureMatrix[0] * gl_MultiTexCoord0).xy;
@@ -30,6 +55,9 @@ void main() {
 
     vec4 viewPos = gl_ModelViewMatrix * gl_Vertex;
     vec3 playerPos = (shadowModelViewInverse * viewPos).xyz;
+#ifdef USE_VOXEL_LIGHT
+    writeVoxel(playerPos, blockId);
+#endif
     vec3 waved = applyWaving(playerPos, blockId, texcoord.y < mc_midTexCoord.y, lm.y);
     worldPos = waved + cameraPosition;
     if (waved != playerPos) gl_Position = gl_ProjectionMatrix * shadowModelView * vec4(waved, 1.0);
