@@ -155,8 +155,10 @@ vec3 shadeSurface(SurfaceData s, float dither) {
         // vanilla (portée et ombres de murs identiques au jeu, pas de "nappe" saturée)
         float vm = max(max(vl.r, vl.g), vl.b);
         if (vm > 1e-3) {
-            vec3 hue = vl.rgb / vm;
-            hue = mix(vec3(luma(hue)), hue, 0.85);
+            // saturation renforcée : la source dominante l'emporte sur le mélange
+            vec3 hue = pow(vl.rgb / vm, vec3(2.2));
+            hue /= max(luma(hue), 0.05) * 1.6;
+            hue = min(hue, vec3(1.6));
             vec3 colored = hue * blockLightFalloff(s.lightmap.x) * BLOCKLIGHT_INTENSITY * 2.0;
             block = mix(block, colored, vl.a * smoothstep(0.0, 0.06, vm));
         }
@@ -184,7 +186,9 @@ vec3 shadeSurface(SurfaceData s, float dither) {
         col = mix(col, env * (metal ? s.albedo * 0.5 + 0.5 : vec3(1.0)), F * k);
     }
     col += spec;
-    col += s.albedo * s.emission * EMISSIVE_STRENGTH * 4.0;
+    // émission saturée (albedo^1.6) : lave et flammes gardent leur couleur
+    // au lieu de virer au blanc quand l'exposition monte la nuit
+    col += pow(s.albedo, vec3(1.6)) * s.emission * EMISSIVE_STRENGTH * 5.0;
     return col;
 }
 #endif

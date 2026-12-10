@@ -92,8 +92,18 @@ float cloudLightOD(vec3 p, vec3 Lw, float dither) {
     float od = 0.0;
     float stepL = CLOUD_THICKNESS * 0.045;
     float t = stepL * (0.5 + dither * 0.5);
+    // cône d'échantillonnage autour de la lumière : évite les stries alignées
+    // sur la lune/le soleil (surtout au zénith, où tous les pas restaient dans
+    // la même colonne verticale que le rayon de vue)
+    vec3 hlp = abs(Lw.y) < 0.95 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
+    vec3 e1 = normalize(cross(Lw, hlp));
+    vec3 e2 = cross(Lw, e1);
+    float rnd = hash13(floor(p * 0.5) + dither * 17.0);
     for (int i = 0; i < 6; i++) {
-        vec3 q = p + Lw * t;
+        float ang = (float(i) * 2.39996 + rnd * 6.2832);
+        float rad = 0.12 * (float(i) + 0.5) / 6.0;
+        vec3 dir = normalize(Lw + (e1 * cos(ang) + e2 * sin(ang)) * rad);
+        vec3 q = p + dir * t;
         od += cloudDensity(q, i < 2) * stepL;
         stepL *= 1.75;
         t += stepL;
