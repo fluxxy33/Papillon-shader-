@@ -21,7 +21,7 @@ vec3 blockLightColor() {
 float blockLightFalloff(float lx) {
     if (lx <= 0.0) return 0.0;
     float d = 15.0 * (1.0 - lx);
-    return smoothstep(0.0, 0.25, lx) / sqr(1.0 + 0.40 * d);
+    return smoothstep(0.0, 0.25, lx) / sqr(1.0 + 0.65 * d);
 }
 
 uniform int heldItemId;
@@ -145,6 +145,8 @@ vec3 shadeSurface(SurfaceData s, float dither) {
 #endif
     float upF = foliage ? 0.85 : 0.62 + 0.38 * worldN.y;
     vec3 ambient = skyAmb * skyL * upF;
+    // rebond chaud du sol éclairé sur les faces verticales et inférieures
+    ambient += lightCol * vec3(0.9, 0.8, 0.6) * 0.06 * (1.0 - max(worldN.y, 0.0)) * skyL * skyL;
 
     vec3 block = blockLightColor() * blockLightFalloff(s.lightmap.x) * BLOCKLIGHT_INTENSITY * 2.0;
 #ifdef USE_VOXEL_LIGHT

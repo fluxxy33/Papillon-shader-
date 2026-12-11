@@ -124,8 +124,10 @@ void computeLightColors(out vec3 lightCol, out vec3 skyAmbient) {
     vec3 hs  = atmosphereScatter(normalize(vec3(sunDir.x, 0.3, sunDir.z)), sunDir, moonDir, 8);
     vec3 ha  = atmosphereScatter(normalize(vec3(-sunDir.x, 0.3, -sunDir.z)), sunDir, moonDir, 8);
     skyAmbient = (up * 0.5 + hs * 0.25 + ha * 0.25) * PI * 0.5 * SKY_LIGHT_INTENSITY;
-    skyAmbient = mix(skyAmbient, vec3(luma(skyAmbient)), 0.12); // ombres légèrement bleutées
-    skyAmbient += vec3(0.010, 0.012, 0.02) * 0.08; // lueur nocturne minimale
+    skyAmbient = mix(skyAmbient, vec3(luma(skyAmbient)), 0.35); // ombres bleutées sans virer au violet
+    // nuit : la lune éclaire aussi le ciel (sol lisible, gris-bleu)
+    if (sunDir.y <= 0.0) skyAmbient += lightCol * vec3(0.8, 0.9, 1.1) * 0.35;
+    skyAmbient += vec3(0.010, 0.012, 0.02) * 0.15; // lueur nocturne minimale
 #endif
 }
 

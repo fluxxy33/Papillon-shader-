@@ -132,13 +132,16 @@ void main() {
         surfShadow = getShadowOpaque(playerPos + mat3(gbufferModelViewInverse) * geoN * 0.05);
 #endif
         if (!underwater) {
-            vec3 absorb = exp(-WATER_ABSORB * thickR / WATER_CLARITY);
+            // milieu absorbant + diffusant : albédo de diffusion faible, l'eau profonde
+            // est sombre et le fond reste visible en eau peu profonde
+            vec3 ext = WATER_ABSORB + WATER_SCATTER;
+            vec3 absorb = exp(-ext * thickR / WATER_CLARITY);
             vec3 scatterLight = skyAmb * (skyL * skyL) * 0.9 + lightCol * surfShadow * 0.35
                               + blockLightColor() * blockLightFalloff(lmcoord.x) * 0.3;
             // teinte du biome (eau vanilla par défaut = #3F76E4)
             vec3 biomeTint = clamp(glcolor.rgb / vec3(0.247, 0.463, 0.894), vec3(0.4), vec3(1.8));
             biomeTint /= max(luma(biomeTint), 0.25);
-            vec3 scatter = WATER_SCATTER * biomeTint * scatterLight * 4.0 * (1.0 - exp(-thickR * 0.12 / WATER_CLARITY));
+            vec3 scatter = WATER_SCATTER / ext * biomeTint * scatterLight * 0.25 * (1.0 - absorb);
             refracted = behind * absorb + scatter;
         } else {
             // fenêtre de Snell : au-delà de l'angle critique, réflexion totale

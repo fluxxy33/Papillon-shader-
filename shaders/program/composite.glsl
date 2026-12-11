@@ -174,7 +174,8 @@ void main() {
         float caveF = mix(0.05, 1.0, smoothstep(0.0, 0.7, pixelSky));
         // le ciel contient déjà sa diffusion : on ne le voile que sur une distance
         // comparable au terrain, pour que l'horizon et le bord du monde se fondent
-        float skyFogDist = max(far * 1.5, 400.0);
+        // vers le haut, presque pas de voile : ciel bleu profond, couchant coloré
+        float skyFogDist = max(far * 1.5, 400.0) * (1.0 - 0.9 * smoothstep(0.02, 0.3, dirW.y));
         float volDist = sky ? skyFogDist : dist;
 #ifdef BORDER_FOG
         // bord de la distance de rendu : le terrain devient exactement un pixel de ciel

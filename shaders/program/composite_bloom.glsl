@@ -66,7 +66,7 @@ void main() {
             }
         }
         float avg = exp(logSum / wSum);
-        float target = clamp(0.115 / avg, 0.06, 4.5);
+        float target = clamp(0.15 / avg, 0.06, 4.5);
         if (!(prev > 0.0) || isinf(prev) || isnan(prev)) prev = target;
         float speed = target > prev ? 1.1 : 2.2; // les yeux s'adaptent plus vite à la lumière
         exposure = mix(prev, target, 1.0 - exp(-frameTime * speed));

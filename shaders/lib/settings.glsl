@@ -80,7 +80,7 @@ const int noiseTextureResolution = 256;
 #define AUTO_EXPOSURE
 #define EXPOSURE 1.0 // [0.25 0.5 0.75 1.0 1.25 1.5 2.0 3.0]
 #define TONEMAP 0 // [0 1 2]
-#define SATURATION 1.05 // [0.0 0.5 0.8 0.9 1.0 1.05 1.1 1.2 1.3 1.5]
+#define SATURATION 1.15 // [0.0 0.5 0.8 0.9 1.0 1.05 1.1 1.15 1.2 1.3 1.5]
 #define CONTRAST 1.05 // [0.8 0.9 1.0 1.05 1.1 1.2]
 #define VIGNETTE 0.3 // [0.0 0.15 0.3 0.45 0.6]
 #define SHARPEN 0.35 // [0.0 0.1 0.2 0.35 0.5 0.75 1.0]
