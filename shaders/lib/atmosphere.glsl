@@ -7,8 +7,8 @@
 const float earthR = 6360e3;
 const float atmoR  = 6420e3;
 const vec3 betaR  = vec3(5.802e-6, 13.558e-6, 33.1e-6);
-const vec3 betaMs = vec3(3.996e-6);
-const vec3 betaMe = vec3(4.440e-6);
+const vec3 betaMs = vec3(3.996e-6) * 0.55; // moins de Mie : horizon bleu, pas laiteux
+const vec3 betaMe = vec3(4.440e-6) * 0.55;
 const vec3 betaOz = vec3(0.650e-6, 1.881e-6, 0.085e-6) * 2.2; // ozone renforcé : zénith mauve au couchant
 
 const float SKY_ILLUM  = 18.0;

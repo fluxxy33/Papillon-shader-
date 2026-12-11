@@ -141,7 +141,8 @@ void main() {
             // teinte du biome (eau vanilla par défaut = #3F76E4)
             vec3 biomeTint = clamp(glcolor.rgb / vec3(0.247, 0.463, 0.894), vec3(0.4), vec3(1.8));
             biomeTint /= max(luma(biomeTint), 0.25);
-            vec3 scatter = WATER_SCATTER / ext * biomeTint * scatterLight * 0.16 * (1.0 - absorb);
+            vec3 scatter = WATER_SCATTER / ext * biomeTint * scatterLight * 0.1 * (1.0 - absorb);
+            scatter = mix(vec3(luma(scatter)), scatter, 0.7);
             refracted = behind * absorb + scatter;
         } else {
             // fenêtre de Snell : au-delà de l'angle critique, réflexion totale
@@ -150,7 +151,10 @@ void main() {
         }
 
         // --- réflexion ---
-        float F = 0.02 + 0.98 * pow(1.0 - cosT, 5.0);
+        // Fresnel adouci vers celui de la surface plane : pas de creux de vagues
+        // qui laissent voir la diffusion cyan au coucher
+        float cosG = saturate(dot(geoN, V));
+        float F = mix(0.02 + 0.98 * pow(1.0 - cosT, 5.0), 0.02 + 0.98 * pow(1.0 - cosG, 5.0), 0.45);
         vec3 col = refracted;
         if (!underwater) {
             float ssrHit;

@@ -12,7 +12,7 @@ uniform sampler2D cloudWeatherTex; // 256^2 : R couverture, G type, B couche hau
 
 const float CLOUD_TOP = CLOUD_HEIGHT + CLOUD_THICKNESS;
 const float CLOUD_HIGH = CLOUD_HEIGHT + CLOUD_THICKNESS + 900.0; // couche haute (plane)
-const float CLOUD_SIGMA = 0.075; // coefficient d'extinction pour une densité de 1
+const float CLOUD_SIGMA = 0.11; // coefficient d'extinction pour une densité de 1
 
 float cloudCoverage() { return CLOUD_COVERAGE + rainStrength * 0.35 + wetness * 0.1; }
 
@@ -52,12 +52,12 @@ float cloudDensityAt(vec3 wp, bool detail, float time) {
 
     if (detail) {
         // tourbillons : la texture de détail est légèrement décalée avec la hauteur
-        vec3 q = p * (1.0 / 110.0) + vec3(h * 0.6, -time * CLOUD_SPEED * 0.004, h * 0.4);
+        vec3 q = p * (1.0 / 85.0) + vec3(h * 0.6, -time * CLOUD_SPEED * 0.004, h * 0.4);
         vec3 dn = texture(cloudDetailTex, q).rgb;
         float dfbm = dn.r * 0.625 + dn.g * 0.25 + dn.b * 0.125;
         // bords vaporeux en bas, bourgeonnants en haut
         float er = mix(dfbm, 1.0 - dfbm, saturate(h * 5.0));
-        d = saturate(remap(d, er * 0.32, 1.0, 0.0, 1.0));
+        d = saturate(remap(d, er * 0.45, 1.0, 0.0, 1.0));
     }
     // plus dense vers le haut (bases plus claires, coeur plus épais)
     return d * mix(0.7, 1.4, saturate(h * 1.6));
@@ -165,7 +165,7 @@ vec4 renderClouds(vec3 dirW, vec3 Lw, vec3 lightCol, vec3 skyAmb, float dither, 
                     float powder = mix(1.0, 1.0 - exp(-sigma * 28.0), powderMix * 0.9);
                     vec3 sun = cloudScatter(od, mu, powder, lightCol) * sunBoost;
                     // ciel : plus clair en haut, sombre à la base ; un peu de rebond du sol
-                    vec3 amb = skyAmb * (0.22 + 0.78 * h * h) * 0.95 * mix(0.4, 1.0, nightF) + lightCol * 0.03 * (1.0 - h) * saturate(Lw.y * 3.0);
+                    vec3 amb = skyAmb * (0.12 + 0.88 * h * h) * 0.95 * mix(0.4, 1.0, nightF) + lightCol * 0.03 * (1.0 - h) * saturate(Lw.y * 3.0);
                     float a = exp(-sigma * stepLen);
                     // intégration à énergie conservée
                     S += T * (sun + amb) * (1.0 - a);
@@ -190,7 +190,7 @@ vec4 renderClouds(vec3 dirW, vec3 Lw, vec3 lightCol, vec3 skyAmb, float dither, 
         vec3 ph = ro + dirW * th;
         float dh = highCloudDensity(ph.xz);
         if (dh > 0.001) {
-            float ah = 1.0 - exp(-dh * 1.6);
+            float ah = 1.0 - exp(-dh * 0.8);
             float odh = highCloudDensity(ph.xz + Lw.xz * 60.0) * 1.2;
             vec3 colH = cloudScatter(odh, mu, 1.0, lightCol) * 1.6 + skyAmb * 0.55;
             float fh = exp(-th * 0.00005) * smoothstep(0.0, 0.08, dirW.y);
