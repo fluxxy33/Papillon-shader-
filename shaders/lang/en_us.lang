@@ -106,3 +106,7 @@ value.BLOCKLIGHT_TEMP.2=Cool
 value.TONEMAP.0=Filmic (AgX)
 value.TONEMAP.1=ACES
 value.TONEMAP.2=Soft (Reinhard)
+option.WATER_CLOUD_REFLECTIONS=Clouds in Reflections
+option.WATER_CLOUD_REFLECTIONS.comment=Real volumetric clouds reflected by water (more expensive).
+option.WATER_FOAM=Shore Foam
+option.WATER_FOAM.comment=Light foam where water is shallow.

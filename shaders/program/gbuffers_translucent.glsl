@@ -52,7 +52,7 @@ const vec3 WATER_ABSORB = vec3(0.22, 0.06, 0.045);
 const vec3 WATER_SCATTER = vec3(0.012, 0.055, 0.075);
 
 // reflet : SSR + ciel + nuages + halo solaire
-vec3 reflection(vec3 viewPos, vec3 N, float skylight, float dither, out float ssrHit) {
+vec3 reflection(vec3 viewPos, vec3 N, float skylight, float dither, out float ssrHit, bool fullClouds) {
     vec3 R = reflect(normalize(viewPos), N);
     vec3 Rw = mat3(gbufferModelViewInverse) * R;
 #if defined NETHER || defined END
@@ -60,7 +60,14 @@ vec3 reflection(vec3 viewPos, vec3 N, float skylight, float dither, out float ss
 #else
     vec3 sky = skyFromLut(vec3(Rw.x, abs(Rw.y), Rw.z));
 #ifdef VOLUMETRIC_CLOUDS
-    vec4 cl = renderCloudsCheap(vec3(Rw.x, abs(Rw.y), Rw.z), skyLightColor(), skyAmbientColor());
+    vec3 Rs = normalize(vec3(Rw.x, max(abs(Rw.y), 0.02), Rw.z));
+    vec4 cl;
+#ifdef WATER_CLOUD_REFLECTIONS
+    // eau : vrais nuages volumétriques dans le reflet (peu de pas, le reflet est flou)
+    if (fullClouds) cl = renderClouds(Rs, lightDirWorld(), skyLightColor(), skyAmbientColor(), dither, 10, 1e9);
+    else
+#endif
+    cl = renderCloudsCheap(Rs, skyLightColor(), skyAmbientColor());
     sky = sky * cl.a + cl.rgb;
 #endif
 #endif
@@ -92,9 +99,12 @@ void main() {
         if (dot(geoN, V) < 0.0) geoN = -geoN; // face tournée vers la caméra
         vec3 worldGeoN = mat3(gbufferModelViewInverse) * geoN;
         vec3 Nw = worldGeoN;
+        float crest = 0.0;
 #ifdef WATER_WAVES
         if (abs(worldGeoN.y) > 0.5) {
-            vec3 wn = waterNormal(vWorldPos.xz);
+            vec4 wnh = waterNormalH(vWorldPos.xz);
+            vec3 wn = wnh.xyz;
+            crest = wnh.w * (1.0 - smoothstep(40.0, 160.0, dist));
             float rain = rainStrength * smoothstep(0.85, 0.97, lmcoord.y);
             if (rain > 0.01 && worldGeoN.y > 0.0) {
                 wn.xz += rainRipples(vWorldPos.xz) * 0.35 * rain;
@@ -150,6 +160,27 @@ void main() {
             refracted = mix(deep, behind, smoothstep(0.62, 0.72, cosT));
         }
 
+        // --- lumière à travers les crêtes (contre-jour) et écume du rivage ---
+        if (!underwater && worldGeoN.y > 0.5) {
+            vec3 Vw = mat3(gbufferModelViewInverse) * V;
+            vec3 Lw = lightDirWorld();
+            vec3 ext = WATER_ABSORB + WATER_SCATTER;
+            float back = pow(saturate(dot(-Vw, Lw) * 0.5 + 0.5), 4.0) * saturate(Lw.y * 4.0);
+            float tipF = smoothstep(0.35, 0.9, crest);
+            refracted += WATER_SCATTER / ext * lightCol * surfShadow * back * tipF * 0.35;
+#ifdef WATER_FOAM
+            // profondeur verticale sous la surface
+            float bottomY = (gbufferModelViewInverse * vec4(screenToView(refrUV, dr), 1.0)).y + cameraPosition.y;
+            float depthV = dr >= 1.0 ? 99.0 : vWorldPos.y - bottomY;
+            vec2 fp = wrapWorld(vWorldPos.xz);
+            float fn = valueNoise(fp * 1.7 + frameTimeCounter * vec2(0.13, 0.07)) * 0.6
+                     + valueNoise(fp * 4.3 - frameTimeCounter * vec2(0.05, 0.11)) * 0.4;
+            float foam = smoothstep(0.3, 0.0, depthV) * smoothstep(0.45, 0.7, fn + (0.25 - depthV));
+            vec3 foamLight = skyAmb * skyL * 0.8 + lightCol * surfShadow * saturate(Lw.y) * 0.9;
+            refracted = mix(refracted, foamLight * 0.8, foam * 0.5);
+#endif
+        }
+
         // --- réflexion ---
         // Fresnel adouci vers celui de la surface plane : pas de creux de vagues
         // qui laissent voir la diffusion cyan au coucher
@@ -158,10 +189,10 @@ void main() {
         vec3 col = refracted;
         if (!underwater) {
             float ssrHit;
-            vec3 refl = reflection(vViewPos, N, skyL, dither, ssrHit);
+            vec3 refl = reflection(vViewPos, N, skyL, dither, ssrHit, true);
             col = mix(refracted, refl, F);
 #if !defined NETHER && !defined END
-            float spec = ggxSpecular(N, V, L, 0.06) * F * saturate(dot(N, L));
+            float spec = (ggxSpecular(N, V, L, 0.035) + ggxSpecular(N, V, L, 0.12) * 0.5) * F * saturate(dot(N, L));
             float cs = 1.0;
 #if defined CLOUD_SHADOWS && defined VOLUMETRIC_CLOUDS
             cs = cloudShadow(vWorldPos, lightDirWorld());
@@ -202,7 +233,7 @@ void main() {
             float k = saturate(a * 1.5);
             vec3 T = mix(vec3(1.0), tint * 0.92, k) * (1.0 - F);
             float ssrHit;
-            vec3 refl = reflection(vViewPos, N, lmcoord.y, dither, ssrHit) * mix(vec3(1.0), tint, k * 0.6);
+            vec3 refl = reflection(vViewPos, N, lmcoord.y, dither, ssrHit, false) * mix(vec3(1.0), tint, k * 0.6);
             vec3 E = refl * F + lit * a * 0.12; // reflet + léger voile éclairé (poussière)
 #if !defined NETHER && !defined END
             vec3 Lg = normalize(shadowLightPosition);

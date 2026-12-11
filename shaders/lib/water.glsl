@@ -3,40 +3,47 @@
 #define WATER_GLSL
 #include "/lib/noise.glsl"
 
-float waterHeightAt(vec2 p, float time) {
+// Somme de vagues directionnelles à crêtes fines : profil exp(sin(x) - 1)
+// (creux larges, crêtes pointues), dispersion des eaux profondes (w = sqrt(k)),
+// directions tournées de l'angle d'or et léger entraînement des crêtes les unes
+// par les autres. Renvoie (hauteur 0..1, dérivées d/dx, d/dz).
+vec3 waterWavesAt(vec2 p, float time, const int iters) {
     float t = time * WAVE_SPEED;
-    float h = 0.0;
-    // houle directionnelle
-    h += sin(dot(p, vec2(0.62, 0.38)) * 0.9 + t * 1.5) * 0.18;
-    h += sin(dot(p, vec2(-0.30, 0.85)) * 1.4 + t * 2.1) * 0.08;
-    // détails
-    vec2 q = p * 0.35;
-    h += valueNoise(q + vec2(t * 0.45, t * 0.25)) * 0.55;
-    q = ROT_OCT * q * 2.1;
-    h += valueNoise(q - vec2(t * 0.6, -t * 0.35)) * 0.28;
-    q = ROT_OCT * q * 2.2;
-    h += valueNoise(q + vec2(-t * 0.9, t * 0.7)) * 0.13;
-    q = ROT_OCT * q * 2.3;
-    h += valueNoise(q + vec2(t * 1.3, t * 1.1)) * 0.06;
-    return h * 0.18 * WAVE_HEIGHT;
+    float freq = 0.32, amp = 1.0, ang = 0.6;
+    float h = 0.0, sumA = 0.0;
+    vec2 grad = vec2(0.0);
+    for (int i = 0; i < iters; i++) {
+        vec2 d = vec2(cos(ang), sin(ang));
+        float x = dot(d, p) * freq + t * sqrt(freq) * 2.2;
+        float w = exp(sin(x) - 1.0);
+        float dw = w * cos(x);
+        h += w * amp;
+        grad += d * (freq * dw * amp);
+        p -= d * dw * amp * 0.35;   // les grandes vagues entraînent les petites
+        sumA += amp;
+        amp *= 0.78; freq *= 1.24; ang += 2.39996;
+    }
+    return vec3(h, grad) / sumA;
 }
 
-float waterHeight(vec2 p) {
-    float h = waterHeightAt(p, frameTimeCounter);
+vec3 waterWaves(vec2 p, const int iters) {
+    vec3 w = waterWavesAt(p, frameTimeCounter, iters);
     float b = timeWrapBlend();
-    if (b > 0.0) h = mix(h, waterHeightAt(p, frameTimeCounter - TIME_WRAP), b);
-    return h;
+    if (b > 0.0) w = mix(w, waterWavesAt(p, frameTimeCounter - TIME_WRAP, iters), b);
+    return w;
 }
 
-// normale monde de la surface
-vec3 waterNormal(vec2 p) {
-    const float e = 0.06;
-    p = wrapWorld(p);
-    float h0 = waterHeight(p);
-    float hx = waterHeight(p + vec2(e, 0.0));
-    float hz = waterHeight(p + vec2(0.0, e));
-    return normalize(vec3(-(hx - h0) / e, 1.0, -(hz - h0) / e));
+const float WAVE_SCALE = 0.42; // hauteur crête-creux en blocs (x WAVE_HEIGHT)
+
+float waterHeight(vec2 p) { return waterWaves(p, 8).x * WAVE_SCALE * WAVE_HEIGHT; }
+
+// normale monde de la surface (dérivées analytiques), .w = hauteur 0..1 (crêtes)
+vec4 waterNormalH(vec2 p) {
+    vec3 w = waterWaves(wrapWorld(p), 14);
+    vec2 g = w.yz * WAVE_SCALE * WAVE_HEIGHT * 1.8; // relief des normales accentué
+    return vec4(normalize(vec3(-g.x, 1.0, -g.y)), w.x);
 }
+vec3 waterNormal(vec2 p) { return waterNormalH(p).xyz; }
 
 // ronds de pluie : anneaux qui s'étendent (perturbation de la normale en xz)
 vec2 rainRipples(vec2 p) {

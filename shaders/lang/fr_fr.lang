@@ -106,3 +106,7 @@ value.BLOCKLIGHT_TEMP.2=Froide
 value.TONEMAP.0=Filmique (AgX)
 value.TONEMAP.1=ACES
 value.TONEMAP.2=Doux (Reinhard)
+option.WATER_CLOUD_REFLECTIONS=Nuages dans les reflets
+option.WATER_CLOUD_REFLECTIONS.comment=Vrais nuages volumétriques reflétés par l'eau (plus coûteux).
+option.WATER_FOAM=Écume du rivage
+option.WATER_FOAM.comment=Écume légère là où l'eau est peu profonde.
