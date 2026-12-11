@@ -28,7 +28,7 @@ const int noiseTextureResolution = 256;
 #define SUN_INTENSITY 1.0 // [0.5 0.75 1.0 1.25 1.5 2.0]
 #define SKY_LIGHT_INTENSITY 1.0 // [0.5 0.75 1.0 1.25 1.5 2.0]
 #define BLOCKLIGHT_INTENSITY 1.0 // [0.5 0.75 1.0 1.25 1.5 2.0 3.0]
-#define BLOCKLIGHT_TEMP 0 // [0 1 2]
+#define BLOCKLIGHT_TEMP 1 // [0 1 2]
 #define EMISSIVE_STRENGTH 1.0 // [0.0 0.5 1.0 1.5 2.0 3.0 4.0]
 #define MIN_LIGHT 1.0 // [0.0 0.5 1.0 2.0 4.0]
 #define HAND_LIGHT

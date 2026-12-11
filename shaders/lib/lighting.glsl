@@ -149,7 +149,7 @@ vec3 shadeSurface(SurfaceData s, float dither) {
     // rebond chaud du sol éclairé sur les faces verticales et inférieures
     ambient += lightCol * vec3(0.9, 0.8, 0.6) * 0.10 * (1.0 - max(worldN.y, 0.0)) * skyL * skyL;
 
-    vec3 block = blockLightColor() * blockLightFalloff(s.lightmap.x) * BLOCKLIGHT_INTENSITY * 2.0;
+    vec3 block = blockLightColor() * blockLightFalloff(s.lightmap.x) * BLOCKLIGHT_INTENSITY * 1.6;
 #ifdef USE_VOXEL_LIGHT
     // lumière colorée propagée (avec repli sur la lumière vanilla aux bords du volume)
     vec4 vl = sampleColoredLight(playerPos + worldN * 0.55);
@@ -162,12 +162,12 @@ vec3 shadeSurface(SurfaceData s, float dither) {
             vec3 hue = pow(vl.rgb / vm, vec3(2.2));
             hue /= max(luma(hue), 0.05) * 1.6;
             hue = min(hue, vec3(1.6));
-            vec3 colored = hue * blockLightFalloff(s.lightmap.x) * BLOCKLIGHT_INTENSITY * 2.0;
+            vec3 colored = hue * blockLightFalloff(s.lightmap.x) * BLOCKLIGHT_INTENSITY * 1.6;
             block = mix(block, colored, vl.a * smoothstep(0.0, 0.06, vm));
         }
     }
 #endif
-    vec3 handCol = handLightColor() * blockLightFalloff(handLight(s.viewPos)) * BLOCKLIGHT_INTENSITY * 2.0;
+    vec3 handCol = handLightColor() * blockLightFalloff(handLight(s.viewPos)) * BLOCKLIGHT_INTENSITY * 1.6;
     block = max(block, handCol);
     // un bloc émissif (lave, flamme) ne s'éclaire pas lui-même : sinon il
     // sature en blanc rosé quand l'exposition de nuit monte

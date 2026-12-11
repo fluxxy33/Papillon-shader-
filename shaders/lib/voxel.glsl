@@ -22,7 +22,7 @@ ivec3 voxelOrigin(vec3 camPos) { return ivec3(floor(camPos)) - VOXEL_SIZE / 2; }
 // couleur (linéaire) et intensité de la lumière émise, selon le type de source
 vec3 voxelLightColor(uint code) {
     switch (int(code)) {
-        case 1:  return vec3(1.00, 0.50, 0.18) * 1.00; // torche, feu, lanterne
+        case 1:  return vec3(1.00, 0.66, 0.36) * 1.00; // torche, feu, lanterne (jaune chaud, pas orange saturé)
         case 2:  return vec3(0.20, 0.70, 1.00) * 0.90; // âme
         case 3:  return vec3(1.00, 0.10, 0.04) * 0.55; // torche de redstone
         case 4:  return vec3(1.00, 0.72, 0.38) * 1.10; // pierre lumineuse

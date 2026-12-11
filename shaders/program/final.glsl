@@ -87,6 +87,8 @@ void main() {
     float sceneL = luma(col);
     float scotopic = (1.0 - smoothstep(0.0005, 0.05, sceneL)) * 0.85 * (1.0 - nightVision);
     // lumière chaude (torches, lave) : pas de bleuissement, seules les zones au clair de lune virent au bleu
+    // seulement la vraie nuit : au crépuscule, le bleu se mêlait à la lumière orangée (sol violet)
+    scotopic *= smoothstep(-0.02, -0.14, normalize(mat3(gbufferModelViewInverse) * sunPosition).y);
     scotopic *= 1.0 - smoothstep(0.15, 0.5, unpackLightmap(texelFetch(colortex1, ivec2(gl_FragCoord.xy), 0).z).x);
     col = mix(col, sceneL * vec3(0.4, 0.62, 1.5), scotopic);
     col *= exposure * EXPOSURE;
