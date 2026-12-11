@@ -144,7 +144,7 @@ void main() {
             // compense l'exposition auto (x4.5 la nuit) : sinon la lave et les blocs
             // lumineux saturent en blanc rosé dans le tonemap
             float expo = texelFetch(colortex5, ivec2(0), 0).r;
-            float emScale = (expo > 0.0 && !isinf(expo)) ? clamp(pow(0.45 / expo, 0.75), 0.25, 1.2) : 1.0;
+            float emScale = (expo > 0.0 && !isinf(expo)) ? clamp(pow(0.45 / expo, 0.75), 0.12, 1.2) : 1.0;
             s.emission = mat.g * 3.0 * emScale;
             s.smoothness = c3.r;
             s.f0 = c3.g;
