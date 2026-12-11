@@ -167,6 +167,8 @@ vec4 renderClouds(vec3 dirW, vec3 Lw, vec3 lightCol, vec3 skyAmb, float dither, 
             float stepLen = (tmax - tmin) / float(steps);
             float t = tmin + stepLen * dither;
             float firstHit = -1.0;
+            float od = 0.0;
+            int lit = 0;
             for (int i = 0; i < steps; i++) {
                 vec3 p = ro + dirW * t;
                 float d = cloudDensity(p, true);
@@ -174,7 +176,9 @@ vec4 renderClouds(vec3 dirW, vec3 Lw, vec3 lightCol, vec3 skyAmb, float dither, 
                     if (firstHit < 0.0) firstHit = t;
                     float h = saturate((p.y - CLOUD_HEIGHT) / CLOUD_THICKNESS);
                     float sigma = d * CLOUD_SIGMA;
-                    float od = cloudLightOD(p, Lw, dither, t > 1800.0);
+                    // densité vers la lumière : varie lentement le long du rayon, recalculée un pas sur deux
+                    if ((lit & 1) == 0) od = cloudLightOD(p, Lw, dither, t > 1800.0);
+                    lit++;
                     float powder = mix(1.0, 1.0 - exp(-sigma * 28.0), powderMix * 0.9);
                     vec3 sun = cloudScatter(od, phs, powder, lightCol) * sunBoost;
                     // ciel : plus clair en haut, sombre à la base ; un peu de rebond du sol
