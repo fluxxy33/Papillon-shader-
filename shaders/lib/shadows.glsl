@@ -36,6 +36,18 @@ vec3 shadowTap(vec2 uv, float z) {
 #endif
 }
 
+// Teinte des translucides au centre, sans flou : le PCSS ne filtre que l'opaque,
+// sinon les caustiques (cellules de 2 blocs) sont effacées par la pénombre
+vec3 translucentTint(vec2 uv, float z) {
+    if (z <= texture(shadowtex0, uv).r) return vec3(1.0);
+#ifdef COLORED_SHADOWS
+    if (z > texture(shadowtex1, uv).r) return vec3(1.0); // opaque : géré par la visibilité
+    return texture(shadowcolor0, uv).rgb;
+#else
+    return vec3(0.0); // sans ombres colorées, un translucide ombre totalement
+#endif
+}
+
 // playerPos : position relative au joueur, worldN : normale monde
 // renvoie la visibilité (colorée) de la source de lumière
 vec3 getShadow(vec3 playerPos, vec3 worldN, float NdotL, bool foliage, float dither) {
@@ -77,12 +89,13 @@ vec3 getShadow(vec3 playerPos, vec3 worldN, float NdotL, bool foliage, float dit
     float penumbra = (z - blocker) * 0.6 * SHADOW_SOFTNESS / f;
     radius = clamp(baseRadius + penumbra, baseRadius, searchR);
 #endif
-    vec3 sum = vec3(0.0);
+    float vis = 0.0;
     for (int i = 0; i < SHADOW_SAMPLES; i++) {
         vec2 o = vogelDisk(i, SHADOW_SAMPLES, phi) * radius;
-        sum += shadowTap(sc.xy + o, z);
+        vis += step(z, texture(shadowtex1, sc.xy + o).r);
     }
-    return sum / float(SHADOW_SAMPLES);
+    vis /= float(SHADOW_SAMPLES);
+    return vis > 0.0 ? vis * translucentTint(sc.xy, z) : vec3(0.0);
 }
 
 // Ombre opaque seule (surface de l'eau)

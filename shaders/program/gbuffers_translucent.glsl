@@ -48,7 +48,7 @@ flat in int blockId;
 layout(location = 0) out vec4 outColor;
 layout(location = 1) out vec4 outLight; // lumière de la surface (pour le brouillard)
 
-const vec3 WATER_ABSORB = vec3(0.22, 0.06, 0.045);
+const vec3 WATER_ABSORB = vec3(0.15, 0.045, 0.035);
 const vec3 WATER_SCATTER = vec3(0.012, 0.055, 0.075);
 
 // reflet : SSR + ciel + nuages + halo solaire
@@ -153,6 +153,9 @@ void main() {
             biomeTint /= max(luma(biomeTint), 0.25);
             vec3 scatter = WATER_SCATTER / ext * biomeTint * scatterLight * 0.1 * (1.0 - absorb);
             scatter = mix(vec3(luma(scatter)), scatter, 0.7);
+            // soleil bas : la diffusion prend la teinte de la lumière (pas de tache cyan au couchant)
+            vec3 sunHue = lightCol / max(luma(lightCol), 1e-4);
+            scatter *= mix(vec3(1.0), sunHue, 0.6 * (1.0 - smoothstep(0.08, 0.35, lightDirWorld().y)));
             refracted = behind * absorb + scatter;
         } else {
             // fenêtre de Snell : au-delà de l'angle critique, réflexion totale
@@ -187,7 +190,7 @@ void main() {
         float cosG = saturate(dot(geoN, V));
         float F = mix(0.02 + 0.98 * pow(1.0 - cosT, 5.0), 0.02 + 0.98 * pow(1.0 - cosG, 5.0), 0.45);
         // regard rasant au large : surface argentée qui rejoint le ciel à l'horizon
-        F = max(F, smoothstep(0.3, 0.02, cosG) * 0.85);
+        F = max(F, smoothstep(0.35, 0.0, cosG) * 0.95);
         vec3 col = refracted;
         if (!underwater) {
             float ssrHit;

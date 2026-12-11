@@ -66,16 +66,19 @@ vec2 rainRipples(vec2 p) {
     return n;
 }
 
-// caustiques via le laplacien de la hauteur (focalisation de la lumière)
+// caustiques : les crêtes (laplacien négatif) agissent comme des lentilles
+// convergentes et dessinent un réseau de lignes lumineuses. Motif échantillonné
+// 1,8x plus serré que la surface pour des cellules de 2 à 3 blocs.
 float waterCaustics(vec2 p) {
     const float e = 0.12;
-    p = wrapWorld(p);
+    const float k = 1.8;
+    p = wrapWorld(p) * k;
     float h0 = waterHeight(p);
     float lap = waterHeight(p + vec2(e, 0.0)) + waterHeight(p - vec2(e, 0.0))
               + waterHeight(p + vec2(0.0, e)) + waterHeight(p - vec2(0.0, e)) - 4.0 * h0;
-    lap /= e * e;
-    // les vagues exp(sin) ont une courbure faible : gain élevé pour des caustiques lisibles
-    float c = clamp(1.0 + lap * 7.0, 0.08, 3.5);
-    return c * c * 0.55 + 0.25;
+    lap *= k * k / (e * e); // laplacien en coordonnées monde
+    // contraste fort : cellules sombres (~0,25), lignes vives (moyenne ~0,75)
+    float c = clamp(1.0 - lap * 3.0, 0.15, 2.4);
+    return min(c * c * c * 0.5 + 0.1, 4.0);
 }
 #endif

@@ -184,8 +184,8 @@ void main() {
         if (!sky) {
             // seuls les ~15 % derniers de la distance de rendu, et jamais totalement :
             // une île en limite reste visible, voilée, comme dans les références
-            float border = smoothstep(far * 0.84, far, length(viewToPlayer(viewPos).xz));
-            border *= border * (3.0 - 2.0 * border) * 0.88;
+            float border = smoothstep(far * 0.88, far, length(viewToPlayer(viewPos).xz));
+            border *= border * (3.0 - 2.0 * border) * 0.65;
             col = mix(col, skyFromLut(dirW) * caveF, border);
             volDist = mix(dist, skyFogDist, border);
         }
