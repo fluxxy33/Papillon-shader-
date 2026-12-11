@@ -48,6 +48,13 @@ void main() {
     vec3 dirS = dir.y < 0.0 ? normalize(vec3(dir.x, 0.0, dir.z) + vec3(0.0, 1e-3, 0.0)) : dir;
     vec3 col = atmosphereScatter(dirS, sunDirWorld(), moonDirWorld(), 16);
     if (dir.y < 0.0) col *= mix(1.0, 0.92, smoothstep(0.0, 0.5, -dir.y));
+    // le tonemap AgX désature : on rend au ciel de jour un bleu franc (horizon compris)
+    float lc = dot(col, vec3(0.2126, 0.7152, 0.0722));
+    // horizon : teinte rapprochée de celle du zénith (bleu, pas cyan-gris), même luminance
+    vec3 zen = atmosphereScatter(vec3(0.0, 1.0, 0.0), sunDirWorld(), moonDirWorld(), 8);
+    vec3 zenHue = zen / max(dot(zen, vec3(0.2126, 0.7152, 0.0722)), 1e-6);
+    col = mix(col, zenHue * lc, 0.4 * (1.0 - smoothstep(0.0, 0.35, dirS.y)) * smoothstep(-0.05, 0.25, sunDirWorld().y));
+    col = max(vec3(0.0), lc + (col - lc) * mix(1.0, 1.35, smoothstep(-0.05, 0.25, sunDirWorld().y)));
 #endif
     outData = vec4(col, 1.0);
 }
