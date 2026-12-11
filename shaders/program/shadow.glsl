@@ -18,6 +18,8 @@ in vec4 at_midBlock;
 uniform int renderStage;
 
 void writeVoxel(vec3 playerPos, int id) {
+    // les 4 sommets d'une face écrivent la même case : un seul suffit (4 consécutifs contiennent toujours un multiple de 4)
+    if ((gl_VertexID & 3) != 0) return;
 #ifdef MC_RENDER_STAGE_TERRAIN_SOLID
     // terrain seulement (les entités n'écrivent pas) ; NONE accepté au cas où la
     // passe d'ombre ne renseigne pas l'étape de rendu
@@ -72,6 +74,7 @@ void main() {
 #ifdef FSH
 #include "/lib/water.glsl"
 uniform sampler2D gtexture;
+uniform int renderStage;
 in vec2 texcoord;
 in vec4 glcolor;
 in vec3 worldPos;
@@ -91,6 +94,10 @@ void main() {
 #endif
         return;
     }
+#ifdef MC_RENDER_STAGE_TERRAIN_SOLID
+    // blocs pleins : ni test alpha ni teinte (la couleur d'ombre des opaques n'est jamais lue)
+    if (renderStage == MC_RENDER_STAGE_TERRAIN_SOLID) { shadowColorOut = vec4(1.0); return; }
+#endif
     vec4 col = texture(gtexture, texcoord) * vec4(glcolor.rgb, 1.0);
     if (col.a < 0.1) discard;
     // verre teinté : la lumière prend la couleur du verre
