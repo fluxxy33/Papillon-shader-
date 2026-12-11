@@ -52,7 +52,7 @@ void getMaterial(int id, vec3 srgb, out float sss, out float emission) {
     else if (id == ID_EMISSIVE) emission = 0.12 + pow(l, 1.6) * 0.95;
     else if (id == ID_EMISSIVE_SOFT) emission = smoothstep(0.35, 0.9, maxc) * 0.6;
     else if (id == ID_TORCH) emission = smoothstep(0.62, 0.92, maxc) * 1.1;
-    else if (id == ID_LAVA) emission = 0.16 + l * 0.28;
+    else if (id == ID_LAVA) emission = 0.07 + l * l * 0.36; // contraste : croûte sombre, veines vives (texture lisible)
     else if (id == ID_PORTAL) emission = 0.8;
 #ifdef GLOWING_ORES
     else if (id == ID_ORE) {

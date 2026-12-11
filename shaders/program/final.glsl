@@ -31,7 +31,7 @@ vec3 tonemapAgX(vec3 c) {
                              -0.0980208811401368, 1.15190312990417, -0.0980434501171241,
                              -0.0990297440797205, -0.0989611768448433, 1.15107367264116);
     const float minEv = -12.47393;
-    const float maxEv = 4.026069;
+    const float maxEv = 3.3; // épaule plus haute : surfaces claires (sable, neige) moins compressées
     c = agxIn * max(c, vec3(1e-10));
     c = clamp(log2(c), minEv, maxEv);
     c = (c - minEv) / (maxEv - minEv);
