@@ -54,8 +54,9 @@ uniform int moonPhase;
 // réflectance de Lommel-Seeliger (pleine lune plate, sans assombrissement du bord),
 // mers sombres, cratères, lumière cendrée et auréole
 vec3 renderMoon(vec3 dirW, vec3 moonDir, float ang, float aa) {
-    const float r = 0.03;
-    vec3 col = vec3(0.6, 0.72, 1.0) * (exp(-ang * 45.0) * 0.012 + exp(-ang * 10.0) * 0.0025);
+    const float r = 0.034;
+    // auréole bleutée large et douce (lune « lumineuse » comme dans les références)
+    vec3 col = vec3(0.6, 0.72, 1.0) * (exp(-ang * 40.0) * 0.03 + exp(-ang * 9.0) * 0.006);
     if (ang > r + aa) return col;
     vec3 up = abs(moonDir.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
     vec3 e1 = normalize(cross(up, moonDir));
@@ -66,18 +67,20 @@ vec3 renderMoon(vec3 dirW, vec3 moonDir, float ang, float aa) {
     float ph = float(moonPhase) * (PI / 4.0);
     vec3 L = vec3(sin(ph), 0.0, cos(ph));
     float nl = dot(n, L);
-    float lit = smoothstep(-0.04, 0.06, nl) * saturate(nl) / max(saturate(nl) + n.z, 0.05) * 2.0;
+    // Lommel-Seeliger adouci vers Lambert : terminateur progressif, bord éclairé lumineux
+    float ls = saturate(nl) / max(saturate(nl) + n.z, 0.05) * 2.0;
+    float lit = smoothstep(-0.12, 0.2, nl) * mix(ls, saturate(nl) * 1.2, 0.35);
     // albédo : mers (basse fréquence) + régolithe + cratères
     vec2 t = q * 1.6 + 7.3;
     float maria = smoothstep(0.42, 0.68, valueNoise(t) * 0.6 + valueNoise(t * 2.3 + 1.7) * 0.4);
-    float alb = mix(0.7, 0.3, maria) * (0.88 + 0.24 * valueNoise(q * 11.0));
+    float alb = mix(0.8, 0.52, maria) * (0.94 + 0.12 * valueNoise(q * 11.0)); // mers douces, surface lisse
     vec2 cc = q * 5.0;
     vec2 cell = floor(cc);
     vec2 cp = vec2(hash12(cell), hash12(cell + 9.1)) * 0.6 + 0.2;
     float cd = length(fract(cc) - cp) / (0.12 + 0.2 * hash12(cell + 3.3));
-    if (hash12(cell + 5.7) > 0.55) alb *= 1.0 - 0.3 * smoothstep(1.0, 0.6, cd) + 0.25 * smoothstep(0.6, 1.0, cd) * smoothstep(1.3, 1.0, cd);
+    if (hash12(cell + 5.7) > 0.55) alb *= 1.0 - 0.15 * smoothstep(1.0, 0.6, cd) + 0.12 * smoothstep(0.6, 1.0, cd) * smoothstep(1.3, 1.0, cd);
     float disk = 1.0 - smoothstep(r - aa, r + aa, ang);
-    col += vec3(1.0, 0.96, 0.9) * alb * (lit * 0.2 + 0.004) * disk;
+    col += vec3(0.92, 0.96, 1.0) * alb * (lit * 0.3 + 0.004) * disk; // blanc légèrement bleuté
     return col;
 }
 
@@ -91,7 +94,7 @@ vec3 renderSkyBase(vec3 dirW) {
     vec3 col = skyFromLut(dirW);
     vec3 sunDir = normalize(mat3(gbufferModelViewInverse) * sunPosition);
     float cosA = dot(dirW, sunDir);
-    const float r = 0.014;
+    const float r = 0.017;
     float ang = acos(clamp(cosA, -1.0, 1.0));
     float aa = 1.5 / (gbufferProjection[1][1] * viewHeight); // taille angulaire d'un pixel (pas de fwidth : aussi appelé en vertex)
     // le disque plonge derrière l'horizon de la mer
@@ -107,7 +110,7 @@ vec3 renderSkyBase(vec3 dirW) {
         col += sunDiskColor() * disk * limb * 90.0 * mix(0.12, 1.0, smoothstep(0.0, 0.3, sunDir.y)) * (1.0 - rainStrength);
     }
     // couronne / auréole autour du disque (toujours, plus large par temps chargé)
-    col += sunDiskColor() * (exp(-ang * 45.0) * 1.2 + exp(-ang * 9.0) * 0.05) * (1.0 - rainStrength) * smoothstep(-0.05, 0.02, dirW.y);
+    col += sunDiskColor() * (exp(-ang * 40.0) * 1.8 + exp(-ang * 9.0) * 0.07) * (1.0 - rainStrength) * smoothstep(-0.05, 0.02, dirW.y);
     // lune
     vec3 moonDir = normalize(mat3(gbufferModelViewInverse) * moonPosition);
     float angM = acos(clamp(dot(dirW, moonDir), -1.0, 1.0));
