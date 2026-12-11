@@ -72,6 +72,7 @@ vec4 atmosphereVolume(vec3 dirW, float dist, float dither, bool sky) {
     vec3 S = vec3(0.0);
     float T = 1.0;
     float tPrev = 0.0;
+    float cs = 1.0;
     for (int i = 0; i < steps; i++) {
         float f = (float(i) + dither) / float(steps);
         float t = f * f * maxD;
@@ -87,7 +88,9 @@ vec4 atmosphereVolume(vec3 dirW, float dist, float dither, bool sky) {
         else vis = vec3(eyeSky);
 #endif
 #if defined CLOUD_SHADOWS && defined VOLUMETRIC_CLOUDS
-        vis *= cloudShadow(wp, Lw);
+        // l'ombre des nuages varie lentement le long du rayon : un pas sur deux suffit (moitié du coût)
+        if ((i & 1) == 0) cs = cloudShadow(wp, Lw);
+        vis *= cs;
 #endif
         vec3 Li = lightCol * vis * phaseSun * nightVL + ambF;
         float a = exp(-sigma * dt);

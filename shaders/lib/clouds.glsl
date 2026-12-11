@@ -88,7 +88,10 @@ float highCloudDensity(vec2 xz) {
 }
 
 // Densité optique vers la lumière (6 pas de longueur croissante)
-float cloudLightOD(vec3 p, vec3 Lw, float dither) {
+float cloudLightOD(vec3 p, vec3 Lw, float dither, bool far) {
+    // nuages lointains : 4 pas plus longs (même trajet couvert), différence invisible à cette distance
+    int n = far ? 4 : 6;
+    float grow = far ? 2.6 : 1.75;
     float od = 0.0;
     float stepL = CLOUD_THICKNESS * 0.045;
     float t = stepL * (0.5 + dither * 0.5);
@@ -99,13 +102,13 @@ float cloudLightOD(vec3 p, vec3 Lw, float dither) {
     vec3 e1 = normalize(cross(Lw, hlp));
     vec3 e2 = cross(Lw, e1);
     float rnd = hash13(floor(p * 0.5) + dither * 17.0);
-    for (int i = 0; i < 6; i++) {
+    for (int i = 0; i < n; i++) {
         float ang = (float(i) * 2.39996 + rnd * 6.2832);
-        float rad = 0.05 * (float(i) + 0.5) / 6.0;
+        float rad = 0.05 * (float(i) + 0.5) / float(n);
         vec3 dir = normalize(Lw + (e1 * cos(ang) + e2 * sin(ang)) * rad);
         vec3 q = p + dir * t;
         od += cloudDensity(q, i < 2) * stepL;
-        stepL *= 1.75;
+        stepL *= grow;
         t += stepL;
     }
     return od * CLOUD_SIGMA;
@@ -164,7 +167,7 @@ vec4 renderClouds(vec3 dirW, vec3 Lw, vec3 lightCol, vec3 skyAmb, float dither, 
                     if (firstHit < 0.0) firstHit = t;
                     float h = saturate((p.y - CLOUD_HEIGHT) / CLOUD_THICKNESS);
                     float sigma = d * CLOUD_SIGMA;
-                    float od = cloudLightOD(p, Lw, dither);
+                    float od = cloudLightOD(p, Lw, dither, t > 1800.0);
                     float powder = mix(1.0, 1.0 - exp(-sigma * 28.0), powderMix * 0.9);
                     vec3 sun = cloudScatter(od, mu, powder, lightCol) * sunBoost;
                     // ciel : plus clair en haut, sombre à la base ; un peu de rebond du sol
