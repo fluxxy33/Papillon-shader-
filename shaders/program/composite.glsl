@@ -111,7 +111,8 @@ vec3 underwaterRays(vec3 dirW, float dist, float dither) {
 #if defined VOLUMETRIC_LIGHT && defined SHADOWS && !defined NETHER && !defined END
     vec3 lightCol = skyLightColor();
     if (dot(lightCol, vec3(1.0)) < 1e-4) return vec3(0.0);
-    float maxD = min(dist, 48.0);
+    // regard vers la surface : colonne prolongée (le faisceau descend de toute la surface visible)
+    float maxD = min(dirW.y > 0.2 ? max(dist, 18.0) : dist, 48.0);
     float stepLen = maxD / float(VL_STEPS);
     float mu = dot(dirW, lightDirW());
     vec3 start = gbufferModelViewInverse[3].xyz;

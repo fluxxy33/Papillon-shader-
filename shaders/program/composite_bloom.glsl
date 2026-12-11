@@ -67,7 +67,7 @@ void main() {
         }
         float avg = exp(logSum / wSum);
         // scènes de jour (avg élevé) un peu plus lumineuses ; nuit inchangée
-        float target = clamp(mix(0.15, 0.172, smoothstep(0.05, 0.6, avg)) / avg, 0.06, 4.5);
+        float target = clamp(mix(0.15, 0.215, smoothstep(0.05, 0.6, avg)) / avg, 0.06, 4.5);
         if (!(prev > 0.0) || isinf(prev) || isnan(prev)) prev = target;
         float speed = target > prev ? 1.1 : 2.2; // les yeux s'adaptent plus vite à la lumière
         exposure = mix(prev, target, 1.0 - exp(-frameTime * speed));
