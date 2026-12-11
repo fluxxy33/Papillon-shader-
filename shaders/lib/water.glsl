@@ -3,22 +3,32 @@
 #define WATER_GLSL
 #include "/lib/noise.glsl"
 
+// Train de vagues à crête pointue : exp(sin - 1) donne des crêtes fines et des creux
+// larges (allure de houle), plutôt qu'un sinus symétrique et mou
+float sharpWave(vec2 p, vec2 dir, float freq, float speed, float t) {
+    float x = dot(p, dir) * freq + t * speed;
+    return exp(sin(x) - 1.0);
+}
+
 float waterHeightAt(vec2 p, float time) {
     float t = time * WAVE_SPEED;
     float h = 0.0;
-    // houle directionnelle
-    h += sin(dot(p, vec2(0.62, 0.38)) * 0.9 + t * 1.5) * 0.18;
-    h += sin(dot(p, vec2(-0.30, 0.85)) * 1.4 + t * 2.1) * 0.08;
-    // détails
-    vec2 q = p * 0.35;
-    h += valueNoise(q + vec2(t * 0.45, t * 0.25)) * 0.55;
+    // houle : plusieurs trains directionnels, longueurs d'onde de ~7 à ~1,5 bloc
+    h += sharpWave(p, vec2( 0.86,  0.51), 0.85, 1.35, t) * 0.34;
+    h += sharpWave(p, vec2( 0.31,  0.95), 1.30, 1.70, t) * 0.22;
+    h += sharpWave(p, vec2( 0.97, -0.24), 1.90, 2.15, t) * 0.14;
+    h += sharpWave(p, vec2(-0.55,  0.83), 2.80, 2.70, t) * 0.09;
+    h += sharpWave(p, vec2( 0.68,  0.73), 4.10, 3.40, t) * 0.05;
+    // vaguelettes irrégulières (casse la régularité des trains)
+    vec2 q = p * 0.42;
+    h += valueNoise(q + vec2(t * 0.45, t * 0.25)) * 0.30;
     q = ROT_OCT * q * 2.1;
-    h += valueNoise(q - vec2(t * 0.6, -t * 0.35)) * 0.28;
+    h += valueNoise(q - vec2(t * 0.6, -t * 0.35)) * 0.16;
     q = ROT_OCT * q * 2.2;
-    h += valueNoise(q + vec2(-t * 0.9, t * 0.7)) * 0.13;
+    h += valueNoise(q + vec2(-t * 0.9, t * 0.7)) * 0.08;
     q = ROT_OCT * q * 2.3;
-    h += valueNoise(q + vec2(t * 1.3, t * 1.1)) * 0.06;
-    return h * 0.18 * WAVE_HEIGHT;
+    h += valueNoise(q + vec2(t * 1.3, t * 1.1)) * 0.04;
+    return h * 0.24 * WAVE_HEIGHT;
 }
 
 float waterHeight(vec2 p) {

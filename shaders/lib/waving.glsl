@@ -18,7 +18,7 @@ vec3 windOffsetAt(vec3 wp, float time) {
     float sway = sin(t * 1.9 + dot(wp.xz, vec2(0.55, 0.37)) + wp.y * 0.3) * 0.45
                + sin(t * 3.3 + wp.x * 1.17 - wp.z * 0.83) * 0.2;
     float flutter = sin(t * 8.5 + wp.x * 3.1 + wp.z * 2.7 + wp.y * 4.0) * 0.12 * (0.4 + gust);
-    vec2 bend = windDir * (gust * 0.8 + sway * strength * 1.0);
+    vec2 bend = windDir * (gust * 0.8 + sway * strength * 1.4);
     return vec3(bend.x + flutter, -gust * 0.15, bend.y - flutter * 0.6);
 }
 
@@ -33,13 +33,13 @@ vec3 windOffset(vec3 wp) {
 vec3 applyWaving(vec3 playerPos, int id, bool isTop, float skylight) {
     float amt = 0.0;
 #ifdef WAVING_PLANTS
-    if (id == 10001 && isTop) amt = 0.24;
-    else if (id == 10002) amt = isTop ? 0.34 : 0.17;
-    else if (id == 10003 && isTop) amt = 0.18;
+    if (id == 10001 && isTop) amt = 0.30;
+    else if (id == 10002) amt = isTop ? 0.42 : 0.21;
+    else if (id == 10003 && isTop) amt = 0.22;
     else if (id == 10008) amt = 0.04;
 #endif
 #ifdef WAVING_LEAVES
-    if (id == 10004) amt = 0.09;
+    if (id == 10004) amt = 0.12;
 #endif
     if (amt <= 0.0) return playerPos;
     amt *= WAVING_STRENGTH * smoothstep(0.2, 0.7, skylight);
