@@ -1,4 +1,4 @@
-// Carte d'ombre des nuages (colortex11, 512x512 fixe) : calculée une fois par image
+// Carte d'ombre des nuages (colortex11, 256x256 fixe) : calculée une fois par image
 // dans le plan des nuages, centrée sur la projection de la caméra le long de la lumière.
 // Les ombres au sol, le volumétrique et l'eau la lisent en une seule texture.
 #define NO_CLOUD_SHADOW_MAP // ce pass écrit la carte, il ne la lit pas

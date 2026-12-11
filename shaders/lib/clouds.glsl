@@ -234,8 +234,8 @@ vec4 renderCloudsCheap(vec3 dirW, vec3 lightCol, vec3 skyAmb) {
 
 // Ombre des nuages au sol, à partir du point du plan des nuages touché le long de la lumière
 const float CLOUD_SHADOW_PLANE = CLOUD_HEIGHT + CLOUD_THICKNESS * 0.25;
-const int CLOUD_SHADOW_MAP_RES = 512;
-const float CLOUD_SHADOW_MAP_RANGE = 1024.0; // demi-largeur couverte (blocs) : 4 blocs par texel
+const int CLOUD_SHADOW_MAP_RES = 256;
+const float CLOUD_SHADOW_MAP_RANGE = 1024.0; // demi-largeur couverte (blocs) : 8 blocs par texel (ombres de nuages très floues de toute façon)
 float cloudShadowAtPlane(vec3 p, vec3 Lw) {
     float d = cloudDensity(p, false) + cloudDensity(p + Lw * (CLOUD_THICKNESS * 0.35 / Lw.y), false);
     return mix(1.0, exp(-d * CLOUD_THICKNESS * CLOUD_SIGMA * 0.6), 0.85);
