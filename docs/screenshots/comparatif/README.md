@@ -6,7 +6,7 @@ mêmes positions de caméra, **réglages par défaut de chaque pack**.
 
 | Pack | Version |
 |---|---|
-| Papillon | branche `ccr-42b2d82f-otrrh9` (planches 1 à 4 : db8a6b3, mise à jour en cours vers la tête) |
+| Papillon | branche `ccr-42b2d82f-otrrh9` (planches : 05187fb) |
 | Bliss | v2.1.2 (Modrinth) |
 | Complementary Reimagined | r5.10.1 (Modrinth) |
 
@@ -22,5 +22,6 @@ mêmes positions de caméra, **réglages par défaut de chaque pack**.
 | planche_2.jpg | couchant, ciel de nuit, lumières la nuit, lune sur l'océan |
 | planche_3.jpg | océan au soleil, dos au soleil, couchant sur l'océan, rivage, bassin et arbres |
 | planche_4.jpg | sous l'eau (vers la surface, à l'horizontale) |
+| planche_6.jpg | soleil et lune en gros plan (longue-vue ×10) : soleil à midi, au couchant, pleine lune, dernier quartier |
 
 Tableau des mesures et classement par scène : à venir (grotte, intérieur, forêt, pluie, soleil et lune en cours de capture).
