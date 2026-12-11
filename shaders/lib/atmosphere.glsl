@@ -9,7 +9,7 @@ const float atmoR  = 6420e3;
 const vec3 betaR  = vec3(5.802e-6, 13.558e-6, 33.1e-6);
 const vec3 betaMs = vec3(3.996e-6);
 const vec3 betaMe = vec3(4.440e-6);
-const vec3 betaOz = vec3(0.650e-6, 1.881e-6, 0.085e-6);
+const vec3 betaOz = vec3(0.650e-6, 1.881e-6, 0.085e-6) * 2.2; // ozone renforcé : zénith mauve au couchant
 
 const float SKY_ILLUM  = 18.0;
 const float MOON_RATIO = 0.0045;
@@ -124,7 +124,7 @@ void computeLightColors(out vec3 lightCol, out vec3 skyAmbient) {
     vec3 hs  = atmosphereScatter(normalize(vec3(sunDir.x, 0.3, sunDir.z)), sunDir, moonDir, 8);
     vec3 ha  = atmosphereScatter(normalize(vec3(-sunDir.x, 0.3, -sunDir.z)), sunDir, moonDir, 8);
     skyAmbient = (up * 0.5 + hs * 0.25 + ha * 0.25) * PI * 0.5 * SKY_LIGHT_INTENSITY;
-    skyAmbient = mix(skyAmbient, vec3(luma(skyAmbient)), 0.35); // ombres bleutées sans virer au violet
+    skyAmbient = mix(skyAmbient, vec3(luma(skyAmbient)), 0.5); // ombres légèrement bleutées, murs gris neutres
     // nuit : la lune éclaire aussi le ciel (sol lisible, gris-bleu)
     if (sunDir.y <= 0.0) skyAmbient += lightCol * vec3(0.8, 0.9, 1.1) * 0.35;
     skyAmbient += vec3(0.010, 0.012, 0.02) * 0.15; // lueur nocturne minimale

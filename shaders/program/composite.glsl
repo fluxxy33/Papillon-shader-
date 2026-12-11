@@ -35,7 +35,7 @@ vec3 lightDirW() { return normalize(mat3(gbufferModelViewInverse) * shadowLightP
 // - brume matinale au ras du sol, irrégulière (bruit), qui se lève dans la journée
 float fogDensity(vec3 wp, float morning) {
     float h = wp.y - 63.0;
-    float haze = exp(-max(h, 0.0) / 90.0) * (0.0006 + 0.0016 * morning);
+    float haze = exp(-max(h, 0.0) / 90.0) * (0.0003 + 0.0014 * morning);
     float mist = 0.0;
     if (morning > 0.01 && h < 40.0) {
         vec2 q = wrapWorld(wp.xz) * 0.012 + frameTimeCounter * 0.004;

@@ -21,7 +21,8 @@ vec3 blockLightColor() {
 float blockLightFalloff(float lx) {
     if (lx <= 0.0) return 0.0;
     float d = 15.0 * (1.0 - lx);
-    return smoothstep(0.0, 0.25, lx) / sqr(1.0 + 0.65 * d);
+    // coupure progressive : la lumière retombe dans le noir à ~8 blocs (comme les références)
+    return smoothstep(0.3, 0.8, lx) / sqr(1.0 + 0.65 * d);
 }
 
 uniform int heldItemId;
@@ -146,7 +147,7 @@ vec3 shadeSurface(SurfaceData s, float dither) {
     float upF = foliage ? 0.85 : 0.62 + 0.38 * worldN.y;
     vec3 ambient = skyAmb * skyL * upF;
     // rebond chaud du sol éclairé sur les faces verticales et inférieures
-    ambient += lightCol * vec3(0.9, 0.8, 0.6) * 0.06 * (1.0 - max(worldN.y, 0.0)) * skyL * skyL;
+    ambient += lightCol * vec3(0.9, 0.8, 0.6) * 0.10 * (1.0 - max(worldN.y, 0.0)) * skyL * skyL;
 
     vec3 block = blockLightColor() * blockLightFalloff(s.lightmap.x) * BLOCKLIGHT_INTENSITY * 2.0;
 #ifdef USE_VOXEL_LIGHT
@@ -168,6 +169,9 @@ vec3 shadeSurface(SurfaceData s, float dither) {
 #endif
     vec3 handCol = handLightColor() * blockLightFalloff(handLight(s.viewPos)) * BLOCKLIGHT_INTENSITY * 2.0;
     block = max(block, handCol);
+    // un bloc émissif (lave, flamme) ne s'éclaire pas lui-même : sinon il
+    // sature en blanc rosé quand l'exposition de nuit monte
+    block *= 1.0 - 0.9 * smoothstep(0.0, 0.05, s.emission);
     vec3 minLight = vec3(0.7, 0.8, 1.0) * 0.008 * MIN_LIGHT + vec3(0.35) * nightVision;
 
     vec3 diffuseLight = direct + (ambient + block + minLight) * s.ao;

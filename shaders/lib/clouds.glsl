@@ -43,7 +43,7 @@ float cloudDensityAt(vec3 wp, bool detail, float time) {
     if (prof <= 0.0) return 0.0;
 
     vec3 p = vec3(xz.x, wp.y - h * wind.x * 0.15, xz.y);
-    vec4 s = texture(cloudShapeTex, p * (1.0 / 780.0));
+    vec4 s = texture(cloudShapeTex, p * (1.0 / 950.0));
     float lowFbm = s.g * 0.625 + s.b * 0.25 + s.a * 0.125;
     float base = remap(s.r, lowFbm - 1.0, 1.0, 0.0, 1.0);
     base *= prof;
@@ -135,7 +135,8 @@ vec4 renderClouds(vec3 dirW, vec3 Lw, vec3 lightCol, vec3 skyAmb, float dither, 
     // nuit : nuages discrets ; soleil bas : les nuages (en altitude) captent
     // encore la lumière et s'embrasent
     float sunH = normalize(mat3(gbufferModelViewInverse) * sunPosition).y;
-    float sunBoost = 6.5 * mix(0.3, 1.0, smoothstep(-0.05, 0.08, sunH))
+    float nightF = mix(0.15, 1.0, smoothstep(-0.05, 0.08, sunH));
+    float sunBoost = 6.5 * nightF
                    * (1.0 + 1.5 * (1.0 - smoothstep(0.0, 0.3, sunH)) * step(0.0, sunH));
 
     if (abs(dirW.y) > 1e-4) {
@@ -164,7 +165,7 @@ vec4 renderClouds(vec3 dirW, vec3 Lw, vec3 lightCol, vec3 skyAmb, float dither, 
                     float powder = mix(1.0, 1.0 - exp(-sigma * 28.0), powderMix * 0.9);
                     vec3 sun = cloudScatter(od, mu, powder, lightCol) * sunBoost;
                     // ciel : plus clair en haut, sombre à la base ; un peu de rebond du sol
-                    vec3 amb = skyAmb * (0.22 + 0.78 * h * h) * 0.95 + lightCol * 0.03 * (1.0 - h) * saturate(Lw.y * 3.0);
+                    vec3 amb = skyAmb * (0.22 + 0.78 * h * h) * 0.95 * mix(0.4, 1.0, nightF) + lightCol * 0.03 * (1.0 - h) * saturate(Lw.y * 3.0);
                     float a = exp(-sigma * stepLen);
                     // intégration à énergie conservée
                     S += T * (sun + amb) * (1.0 - a);

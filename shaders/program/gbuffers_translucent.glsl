@@ -48,7 +48,7 @@ flat in int blockId;
 layout(location = 0) out vec4 outColor;
 layout(location = 1) out vec4 outLight; // lumière de la surface (pour le brouillard)
 
-const vec3 WATER_ABSORB = vec3(0.30, 0.085, 0.065);
+const vec3 WATER_ABSORB = vec3(0.22, 0.06, 0.045);
 const vec3 WATER_SCATTER = vec3(0.012, 0.055, 0.075);
 
 // reflet : SSR + ciel + nuages + halo solaire
@@ -141,7 +141,7 @@ void main() {
             // teinte du biome (eau vanilla par défaut = #3F76E4)
             vec3 biomeTint = clamp(glcolor.rgb / vec3(0.247, 0.463, 0.894), vec3(0.4), vec3(1.8));
             biomeTint /= max(luma(biomeTint), 0.25);
-            vec3 scatter = WATER_SCATTER / ext * biomeTint * scatterLight * 0.25 * (1.0 - absorb);
+            vec3 scatter = WATER_SCATTER / ext * biomeTint * scatterLight * 0.16 * (1.0 - absorb);
             refracted = behind * absorb + scatter;
         } else {
             // fenêtre de Snell : au-delà de l'angle critique, réflexion totale

@@ -46,9 +46,9 @@ const int noiseTextureResolution = 256;
 #define VOLUMETRIC_CLOUDS
 #define CLOUD_STEPS 40 // [16 24 32 40 48 64 96]
 #define CLOUD_HEIGHT 260.0 // [160.0 192.0 220.0 260.0 320.0 400.0 500.0]
-#define CLOUD_THICKNESS 200.0 // [100.0 140.0 200.0 260.0 320.0]
+#define CLOUD_THICKNESS 320.0 // [100.0 140.0 200.0 260.0 320.0]
 #define HIGH_CLOUDS
-#define CLOUD_HIGH_AMOUNT 0.7 // [0.0 0.3 0.5 0.7 1.0]
+#define CLOUD_HIGH_AMOUNT 0.3 // [0.0 0.3 0.5 0.7 1.0]
 #define CLOUD_COVERAGE 0.45 // [0.2 0.3 0.35 0.4 0.45 0.5 0.55 0.6 0.7 0.8]
 #define CLOUD_SPEED 1.0 // [0.0 0.5 1.0 2.0 4.0]
 #define VOLUMETRIC_LIGHT
