@@ -72,7 +72,11 @@ vec3 renderMoon(vec3 dirW, vec3 moonDir, float ang, float aa, out float cover) {
     float ls = saturate(nl) / max(saturate(nl) + n.z, 0.05) * 2.0;
     // quasi lambertien : bord éclairé le plus lumineux, long dégradé vers la face sombre
     // lumière concentrée vers le bord éclairé, long dégradé vers le terminateur (comme Bliss)
-    float lit = mix(ls * smoothstep(-0.05, 0.4, nl), pow(saturate(nl), 1.7) * 1.7, 0.85);
+    // pleine lune : réflectance plate (léger assombrissement du bord) ;
+    // vers le quartier : quasi lambertien enveloppant, long dégradé jusqu'au terminateur
+    float lamb = pow(saturate((nl + 0.15) / 1.15), 1.7) * 1.7;
+    float k = mix(0.2, 0.85, abs(sin(ph)));
+    float lit = mix(ls * smoothstep(-0.05, 0.4, nl), lamb, k) * mix(0.8, 1.0, n.z);
     // albédo : mers (basse fréquence) + régolithe + cratères
     vec2 t = q * 1.6 + 7.3;
     float maria = smoothstep(0.42, 0.68, valueNoise(t) * 0.6 + valueNoise(t * 2.3 + 1.7) * 0.4);
