@@ -154,7 +154,7 @@ void main() {
             vec3 biomeTint = clamp(glcolor.rgb / vec3(0.247, 0.463, 0.894), vec3(0.4), vec3(1.8));
             biomeTint /= max(luma(biomeTint), 0.25);
             vec3 scatter = WATER_SCATTER / ext * biomeTint * scatterLight * 0.18 * (1.0 - absorb);
-            scatter = mix(vec3(luma(scatter)), scatter, 0.7);
+            scatter = mix(vec3(luma(scatter)), scatter, 0.6); // un peu plus trouble, bleu moins saturé
             // soleil bas : la diffusion prend la teinte de la lumière (pas de tache cyan au couchant)
             vec3 sunHue = lightCol / max(luma(lightCol), 1e-4);
             float lowSun = 1.0 - smoothstep(0.08, 0.35, lightDirWorld().y);

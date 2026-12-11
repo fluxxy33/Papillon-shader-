@@ -70,7 +70,9 @@ void main() {
         // sombres que les références) ; plafond relevé pour des nuits lisibles
         // sous l'eau : clé plus basse, ambiance plus sombre et plus dense
         // (sinon l'exposition auto rattrape tout assombrissement du brouillard)
-        float key = isEyeInWater == 1 ? 0.15 : 0.21; // un peu moins lumineux partout (~ -9 %)
+        // le jour un peu plus bas (0,19), la nuit inchangée (0,21)
+        float sunY = normalize(mat3(gbufferModelViewInverse) * sunPosition).y;
+        float key = isEyeInWater == 1 ? 0.15 : mix(0.21, 0.19, smoothstep(-0.05, 0.15, sunY));
         float target = clamp(key / avg, 0.06, 3.6); // plafond : nuits sombres mais lisibles (entre Bliss et l'ancien 6,0)
         if (!(prev > 0.0) || isinf(prev) || isnan(prev)) prev = target;
         float speed = target > prev ? 1.1 : 2.2; // les yeux s'adaptent plus vite à la lumière
