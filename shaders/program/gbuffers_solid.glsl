@@ -33,6 +33,7 @@ void main() {
     blockId = entityId;
 #endif
     vec4 viewPos = gl_ModelViewMatrix * gl_Vertex;
+    plantH = 1.0; // entités / blocs-entités : pas d'occlusion de plante (sinon Iris l'initialise à 0)
 #ifdef TERRAIN
     vec3 playerPos = (gbufferModelViewInverse * viewPos).xyz;
     // hauteur dans la plante (0 pied, 1 sommet) : occlusion entre les brins
