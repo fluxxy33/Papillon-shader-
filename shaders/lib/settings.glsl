@@ -11,7 +11,7 @@ const int shadowMapResolution = 2048; // [1024 1536 2048 3072 4096 6144 8192]
 const float shadowDistance = 160.0; // [64.0 96.0 128.0 160.0 192.0 224.0 256.0 320.0]
 const float shadowDistanceRenderMul = 1.0;
 const float voxelDistance = 64.0; // blocs toujours rendus dans la passe d'ombre (lumière colorée)
-const float sunPathRotation = -25.0; // [-45.0 -40.0 -35.0 -30.0 -25.0 -20.0 -15.0 -10.0 -5.0 0.0 5.0 10.0 15.0 20.0 25.0 30.0 35.0 40.0 45.0]
+const float sunPathRotation = -32.0; // [-45.0 -40.0 -35.0 -32.0 -30.0 -25.0 -20.0 -15.0 -10.0 -5.0 0.0 5.0 10.0 15.0 20.0 25.0 30.0 35.0 40.0 45.0]
 const float ambientOcclusionLevel = 0.6; // [0.0 0.2 0.4 0.6 0.8 1.0]
 const int noiseTextureResolution = 256;
 #define SHADOW_DISTORT 0.85
