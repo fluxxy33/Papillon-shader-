@@ -55,6 +55,14 @@ void main() {
     vec3 zenHue = zen / max(dot(zen, vec3(0.2126, 0.7152, 0.0722)), 1e-6);
     col = mix(col, zenHue * lc, 0.4 * (1.0 - smoothstep(0.0, 0.35, dirS.y)) * smoothstep(-0.05, 0.25, sunDirWorld().y));
     col = max(vec3(0.0), lc + (col - lc) * mix(1.0, 1.35, smoothstep(-0.05, 0.25, sunDirWorld().y)));
+    // nuit : bleu nuit profond et saturé (vision scotopique), plus dense vers le zénith ;
+    // l'horizon reste plus clair mais bleuté au lieu de gris
+    float nightF = smoothstep(0.02, -0.18, sunDirWorld().y) * (1.0 - 0.7 * rainStrength);
+    if (nightF > 0.0) {
+        float upF = smoothstep(-0.05, 0.6, dirS.y);
+        vec3 tint = mix(vec3(0.55, 1.0, 2.6), vec3(1.1, 1.7, 5.5), upF);
+        col = mix(col, col * tint, nightF);
+    }
 #endif
     outData = vec4(col, 1.0);
 }

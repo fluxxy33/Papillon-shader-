@@ -129,7 +129,7 @@ void computeLightColors(out vec3 lightCol, out vec3 skyAmbient) {
     skyAmbient = (up * 0.5 + hs * 0.25 + ha * 0.25) * PI * 0.5 * SKY_LIGHT_INTENSITY;
     skyAmbient = mix(skyAmbient, vec3(luma(skyAmbient)), 0.5); // ombres légèrement bleutées, murs gris neutres
     // nuit : la lune éclaire aussi le ciel (sol lisible, gris-bleu)
-    if (sunDir.y <= 0.0) skyAmbient += lightCol * vec3(0.8, 0.9, 1.1) * 0.35;
+    if (sunDir.y <= 0.0) skyAmbient += lightCol * vec3(0.7, 0.85, 1.3) * 0.35; // clair de lune bleuté
     skyAmbient += vec3(0.010, 0.012, 0.02) * 0.15; // lueur nocturne minimale
 #endif
 }
