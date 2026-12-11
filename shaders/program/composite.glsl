@@ -132,7 +132,7 @@ vec3 underwaterRays(vec3 dirW, float dist, float dither) {
     // vers la surface la colonne d'eau est courte : on garde des puits lisibles
     sum *= stepLen * mix(3.0, 1.0, smoothstep(6.0, 30.0, maxD));
     float phase = phaseHG(mu, 0.55) * 0.5 + phaseHG(mu, 0.25) * 0.3 + 0.2 / (4.0 * PI);
-    return lightCol * vec3(0.25, 0.75, 1.0) * phase * sum * 0.06 * VL_STRENGTH;
+    return lightCol * vec3(0.25, 0.75, 1.0) * phase * sum * 0.09 * VL_STRENGTH;
 #else
     return vec3(0.0);
 #endif
