@@ -80,16 +80,17 @@ vec3 renderMoon(vec3 dirW, vec3 moonDir, float ang, float aa, out float cover) {
     // albédo : mers (basse fréquence) + régolithe + cratères
     vec2 t = q * 1.6 + 7.3;
     float maria = smoothstep(0.42, 0.68, valueNoise(t) * 0.6 + valueNoise(t * 2.3 + 1.7) * 0.4);
-    float alb = mix(0.8, 0.52, maria) * (0.94 + 0.12 * valueNoise(q * 11.0)); // mers douces, surface lisse
+    float alb = mix(0.82, 0.62, maria) * (0.96 + 0.08 * valueNoise(q * 11.0)); // mers douces, surface lisse
     vec2 cc = q * 5.0;
     vec2 cell = floor(cc);
     vec2 cp = vec2(hash12(cell), hash12(cell + 9.1)) * 0.6 + 0.2;
     float cd = length(fract(cc) - cp) / (0.12 + 0.2 * hash12(cell + 3.3));
-    if (hash12(cell + 5.7) > 0.55) alb *= 1.0 - 0.15 * smoothstep(1.0, 0.6, cd) + 0.12 * smoothstep(0.6, 1.0, cd) * smoothstep(1.3, 1.0, cd);
+    if (hash12(cell + 5.7) > 0.55) alb *= 1.0 - 0.07 * smoothstep(1.0, 0.6, cd) + 0.05 * smoothstep(0.6, 1.0, cd) * smoothstep(1.3, 1.0, cd);
     // bord légèrement flou (diffusion atmosphérique), la lune masque l'auréole derrière elle
     float disk = 1.0 - smoothstep(r - max(aa, r * 0.09), r + max(aa, r * 0.09), ang);
-    col *= 1.0 - disk;
-    cover = disk;
+    // masque progressif : pas d'anneau sombre dans la bande floue du bord
+    col *= 1.0 - disk * disk * disk;
+    cover = disk * disk;
     // assez sombre pour que le tonemap garde le dégradé (sinon tout le disque sature en blanc) ;
     // face sombre : disque gris terne (lumière cendrée), distinct du ciel
     col += vec3(0.86, 0.9, 1.0) * alb * (lit * 0.14 + 0.0045) * disk; // gris lavande lumineux
