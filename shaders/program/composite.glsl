@@ -122,7 +122,7 @@ vec3 underwaterRays(vec3 dirW, float dist, float dither) {
     }
     sum *= stepLen;
     float phase = phaseHG(mu, 0.55) * 0.7 + 0.3 / (4.0 * PI);
-    return lightCol * vec3(0.25, 0.75, 1.0) * phase * sum * 0.014 * VL_STRENGTH;
+    return lightCol * vec3(0.25, 0.75, 1.0) * phase * sum * 0.04 * VL_STRENGTH;
 #else
     return vec3(0.0);
 #endif
@@ -147,7 +147,7 @@ void main() {
         float d = sky ? 96.0 : dist;
         vec3 scatterLight = skyAmb * (0.25 + 0.75 * eyeSky) * 0.9 + lightCol * 0.3 * eyeSky;
         // plus clair vers la surface, bleu sombre vers le fond
-        vec3 fogCol = WATER_SCATTER * scatterLight * 5.0 * mix(0.25, 1.3, smoothstep(-0.7, 0.8, dirW.y));
+        vec3 fogCol = WATER_SCATTER * scatterLight * 5.0 * mix(0.12, 1.5, smoothstep(-0.7, 0.8, dirW.y));
         col = col * exp(-WATER_ABSORB * d * 1.2 / WATER_CLARITY) + fogCol * (1.0 - exp(-d * 0.12 / WATER_CLARITY));
         if (!hand) col += underwaterRays(dirW, d, dither);
     } else if (isEyeInWater == 2) {
@@ -184,8 +184,8 @@ void main() {
         if (!sky) {
             // seuls les ~15 % derniers de la distance de rendu, et jamais totalement :
             // une île en limite reste visible, voilée, comme dans les références
-            float border = smoothstep(far * 0.88, far, length(viewToPlayer(viewPos).xz));
-            border *= border * (3.0 - 2.0 * border) * 0.65;
+            float border = smoothstep(far * 0.93, far + 8.0, length(viewToPlayer(viewPos).xz));
+            border *= border * (3.0 - 2.0 * border) * 0.8;
             col = mix(col, skyFromLut(dirW) * caveF, border);
             volDist = mix(dist, skyFogDist, border);
         }

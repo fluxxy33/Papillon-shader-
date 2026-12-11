@@ -93,7 +93,8 @@ void main() {
     vec4 col = texture(gtexture, texcoord) * vec4(glcolor.rgb, 1.0);
     if (col.a < 0.1) discard;
     // verre teinté : la lumière prend la couleur du verre
-    vec3 tint = mix(vec3(1.0), toLinear(col.rgb), sqrt(col.a));
+    vec3 lin = toLinear(col.rgb);
+    vec3 tint = mix(vec3(1.0), lin / max(max(lin.r, max(lin.g, lin.b)), 1e-3), sqrt(col.a)); // teinte saturée
     shadowColorOut = vec4(tint * (1.0 - col.a * 0.25), 1.0);
 }
 #endif

@@ -145,7 +145,8 @@ void main() {
             // milieu absorbant + diffusant : albédo de diffusion faible, l'eau profonde
             // est sombre et le fond reste visible en eau peu profonde
             vec3 ext = WATER_ABSORB + WATER_SCATTER;
-            vec3 absorb = exp(-ext * thickR / WATER_CLARITY);
+            // eau très peu profonde plus claire (sable lumineux au rivage)
+            vec3 absorb = exp(-ext * thickR * mix(0.55, 1.0, smoothstep(0.5, 4.0, thickR)) / WATER_CLARITY);
             vec3 scatterLight = skyAmb * (skyL * skyL) * 0.9 + lightCol * surfShadow * 0.35
                               + blockLightColor() * blockLightFalloff(lmcoord.x) * 0.3;
             // teinte du biome (eau vanilla par défaut = #3F76E4)
@@ -155,7 +156,10 @@ void main() {
             scatter = mix(vec3(luma(scatter)), scatter, 0.7);
             // soleil bas : la diffusion prend la teinte de la lumière (pas de tache cyan au couchant)
             vec3 sunHue = lightCol / max(luma(lightCol), 1e-4);
-            scatter *= mix(vec3(1.0), sunHue, 0.6 * (1.0 - smoothstep(0.08, 0.35, lightDirWorld().y)));
+            float lowSun = 1.0 - smoothstep(0.08, 0.35, lightDirWorld().y);
+            scatter *= mix(vec3(1.0), sunHue, 0.6 * lowSun);
+            // contre-jour au couchant : le reflet domine, la diffusion s'efface
+            scatter *= 1.0 - 0.6 * lowSun * saturate(dot(-V, L));
             refracted = behind * absorb + scatter;
         } else {
             // fenêtre de Snell : au-delà de l'angle critique, réflexion totale
@@ -190,7 +194,7 @@ void main() {
         float cosG = saturate(dot(geoN, V));
         float F = mix(0.02 + 0.98 * pow(1.0 - cosT, 5.0), 0.02 + 0.98 * pow(1.0 - cosG, 5.0), 0.45);
         // regard rasant au large : surface argentée qui rejoint le ciel à l'horizon
-        F = max(F, smoothstep(0.35, 0.0, cosG) * 0.95);
+        F = max(F, smoothstep(0.5, 0.0, cosG) * 0.92);
         vec3 col = refracted;
         if (!underwater) {
             float ssrHit;
