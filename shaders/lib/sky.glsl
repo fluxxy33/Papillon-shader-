@@ -48,6 +48,39 @@ vec3 endSky(vec3 d) {
     return col;
 }
 
+uniform int moonPhase;
+
+// Lune procédurale : sphère vue de face, éclairée selon la phase (0 = pleine),
+// réflectance de Lommel-Seeliger (pleine lune plate, sans assombrissement du bord),
+// mers sombres, cratères, lumière cendrée et auréole
+vec3 renderMoon(vec3 dirW, vec3 moonDir, float ang, float aa) {
+    const float r = 0.03;
+    vec3 col = vec3(0.6, 0.72, 1.0) * (exp(-ang * 45.0) * 0.012 + exp(-ang * 10.0) * 0.0025);
+    if (ang > r + aa) return col;
+    vec3 up = abs(moonDir.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
+    vec3 e1 = normalize(cross(up, moonDir));
+    vec3 e2 = cross(moonDir, e1);
+    vec2 q = vec2(dot(dirW, e1), dot(dirW, e2)) / r;
+    float d2 = dot(q, q);
+    vec3 n = vec3(q, sqrt(max(1.0 - d2, 0.0)));
+    float ph = float(moonPhase) * (PI / 4.0);
+    vec3 L = vec3(sin(ph), 0.0, cos(ph));
+    float nl = dot(n, L);
+    float lit = smoothstep(-0.04, 0.06, nl) * saturate(nl) / max(saturate(nl) + n.z, 0.05) * 2.0;
+    // albédo : mers (basse fréquence) + régolithe + cratères
+    vec2 t = q * 1.6 + 7.3;
+    float maria = smoothstep(0.42, 0.68, valueNoise(t) * 0.6 + valueNoise(t * 2.3 + 1.7) * 0.4);
+    float alb = mix(0.7, 0.3, maria) * (0.88 + 0.24 * valueNoise(q * 11.0));
+    vec2 cc = q * 5.0;
+    vec2 cell = floor(cc);
+    vec2 cp = vec2(hash12(cell), hash12(cell + 9.1)) * 0.6 + 0.2;
+    float cd = length(fract(cc) - cp) / (0.12 + 0.2 * hash12(cell + 3.3));
+    if (hash12(cell + 5.7) > 0.55) alb *= 1.0 - 0.3 * smoothstep(1.0, 0.6, cd) + 0.25 * smoothstep(0.6, 1.0, cd) * smoothstep(1.3, 1.0, cd);
+    float disk = 1.0 - smoothstep(r - aa, r + aa, ang);
+    col += vec3(1.0, 0.96, 0.9) * alb * (lit * 0.2 + 0.004) * disk;
+    return col;
+}
+
 // Ciel complet SANS nuages (les nuages sont ajoutés par l'appelant)
 vec3 renderSkyBase(vec3 dirW) {
 #if defined NETHER
@@ -58,15 +91,27 @@ vec3 renderSkyBase(vec3 dirW) {
     vec3 col = skyFromLut(dirW);
     vec3 sunDir = normalize(mat3(gbufferModelViewInverse) * sunPosition);
     float cosA = dot(dirW, sunDir);
-    const float r = 0.0095;
-    float disk = smoothstep(cos(r * 1.2), cos(r * 0.8), cosA);
+    const float r = 0.014;
+    float ang = acos(clamp(cosA, -1.0, 1.0));
+    float aa = 1.5 / (gbufferProjection[1][1] * viewHeight); // taille angulaire d'un pixel (pas de fwidth : aussi appelé en vertex)
+    // le disque plonge derrière l'horizon de la mer
+    float disk = (1.0 - smoothstep(r - aa, r + aa, ang)) * smoothstep(-0.003, 0.003, dirW.y);
     // halo brumeux autour du soleil bas (diffusion de Mie dans l'air chargé)
     float lowSun = (1.0 - smoothstep(0.0, 0.35, sunDir.y)) * smoothstep(-0.06, 0.02, sunDir.y);
     col += sunDiskColor() * phaseHG(cosA, 0.88) * 0.05 * lowSun * (1.0 - rainStrength);
     if (disk > 0.0) {
-        float limb = sqrt(saturate(1.0 - sqr(acos(clamp(cosA, -1.0, 1.0)) / r)));
-        col += sunDiskColor() * disk * (0.45 + 0.55 * limb) * 90.0 * (1.0 - rainStrength);
+        // assombrissement centre-bord de la photosphère (plus rouge sur le bord)
+        float mu = sqrt(saturate(1.0 - sqr(ang / r)));
+        vec3 limb = 1.0 - vec3(0.45, 0.6, 0.75) * (1.0 - mu);
+        // soleil bas : disque moins éblouissant, il garde sa teinte orangée dans le tonemap
+        col += sunDiskColor() * disk * limb * 90.0 * mix(0.12, 1.0, smoothstep(0.0, 0.3, sunDir.y)) * (1.0 - rainStrength);
     }
+    // couronne / auréole autour du disque (toujours, plus large par temps chargé)
+    col += sunDiskColor() * (exp(-ang * 45.0) * 1.2 + exp(-ang * 9.0) * 0.05) * (1.0 - rainStrength) * smoothstep(-0.05, 0.02, dirW.y);
+    // lune
+    vec3 moonDir = normalize(mat3(gbufferModelViewInverse) * moonPosition);
+    float angM = acos(clamp(dot(dirW, moonDir), -1.0, 1.0));
+    col += renderMoon(dirW, moonDir, angM, aa) * (1.0 - rainStrength * 0.9) * smoothstep(-0.02, 0.01, dirW.y);
 #ifdef STARS
     float night = smoothstep(0.05, -0.2, sunDir.y) * (1.0 - rainStrength);
     if (night > 0.0 && dirW.y > -0.05) {
