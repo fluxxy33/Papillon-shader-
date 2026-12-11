@@ -101,7 +101,7 @@ float cloudLightOD(vec3 p, vec3 Lw, float dither) {
     float rnd = hash13(floor(p * 0.5) + dither * 17.0);
     for (int i = 0; i < 6; i++) {
         float ang = (float(i) * 2.39996 + rnd * 6.2832);
-        float rad = 0.12 * (float(i) + 0.5) / 6.0;
+        float rad = 0.05 * (float(i) + 0.5) / 6.0;
         vec3 dir = normalize(Lw + (e1 * cos(ang) + e2 * sin(ang)) * rad);
         vec3 q = p + dir * t;
         od += cloudDensity(q, i < 2) * stepL;

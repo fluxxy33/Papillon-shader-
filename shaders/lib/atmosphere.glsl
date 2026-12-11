@@ -58,6 +58,9 @@ vec3 atmosphereScatter(vec3 dir, vec3 sunDir, vec3 moonDir, const int steps) {
         h = l > 1e-4 ? h / l : vec2(1.0, 0.0);
         d = vec3(h.x, 0.0, h.y);
     }
+    // horizon relevé de quelques degrés : trajet optique moins long, l'horizon
+    // reste bleu au lieu de blanchir (le voile vient ensuite de la brume)
+    d = normalize(vec3(d.x, max(d.y, 0.06), d.z));
     vec3 ro = ATMO_ORIGIN;
     float tmax = raySphere(ro, d, atmoR).y;
 
