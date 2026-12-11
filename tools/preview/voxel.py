@@ -114,5 +114,5 @@ if __name__=="__main__":
         scene.CAM=np.array(camW)
         geo=sim.geometry
         sim.geometry=lambda qs: geometry_uv(sim,qs)
-        r=scene.render(sim,el,frames=12,cam=camW,out=f"/tmp/claude-0/s/311072928033/scratchpad/{out}_{name}.png",**kw)
+        r=scene.render(sim,el,frames=int(__import__("os").environ.get("PF","12")),cam=camW,out=f"/tmp/claude-0/s/311072928033/scratchpad/{out}_{name}.png",**kw)
         print(name,"NaN",r[0],"moy",round(r[1],3),"expo",round(r[2],3))
