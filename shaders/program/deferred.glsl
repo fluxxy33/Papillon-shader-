@@ -4,6 +4,7 @@
 #include "/lib/taa.glsl"
 #include "/lib/lighting.glsl"
 #include "/lib/sky.glsl"
+uniform sampler2D colortex5; // exposition (texel 0,0) écrite par composite_bloom
 
 /*
 const int colortex0Format = RGBA16F;
@@ -140,7 +141,11 @@ void main() {
             s.normal = decodeNormal(c1.xy);
             s.lightmap = unpackLightmap(c1.z);
             s.sss = mat.r;
-            s.emission = mat.g * 3.0;
+            // compense l'exposition auto (x4.5 la nuit) : sinon la lave et les blocs
+            // lumineux saturent en blanc rosé dans le tonemap
+            float expo = texelFetch(colortex5, ivec2(0), 0).r;
+            float emScale = (expo > 0.0 && !isinf(expo)) ? clamp(pow(0.45 / expo, 0.75), 0.25, 1.2) : 1.0;
+            s.emission = mat.g * 3.0 * emScale;
             s.smoothness = c3.r;
             s.f0 = c3.g;
             float vao = mix(1.0, c3.b, 0.85);
