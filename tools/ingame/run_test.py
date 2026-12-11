@@ -239,7 +239,89 @@ def run_v6():
     for i, f in enumerate(new[:2]):
         shutil.move(f, os.path.join(out, f"wind_{i}.png"))
     log("wind shots", len(new))
+    if os.environ.get("ENTITY_PROBE") == "1":
+        # ombres d'entités : villageois NoAI + porte-armure à 4 blocs devant la caméra,
+        # matin (soleil bas = ombres longues), joueur au sol sur la plateforme
+        cmd("time set 3000")
+        cmd("gamemode creative Dev")
+        cmd("tp Dev 0.5 151 -1 180 20")
+        cmd("summon villager -0.5 151 -5 {NoAI:1b,Rotation:[0f,0f]}")
+        cmd("summon armor_stand 2.5 151 -5 {Rotation:[0f,0f]}")
+        shot("entity_shadow", settle + 10)
+        key("F5"); shot("entity_shadow_f5", settle)
+        key("F5"); key("F5")
     key("F1"); key("F3"); shot("ground_f3", 10)
+
+
+def locate(what):
+    """/locate biome via la console ; renvoie (x, z) lu dans server.log."""
+    import re
+    path = os.path.join(out, "server.log")
+    n0 = len(open(path, errors="replace").read())
+    cmd(f"locate biome {what}")
+    for _ in range(60):
+        time.sleep(2)
+        txt = open(path, errors="replace").read()[n0:]
+        m = re.search(r"nearest " + re.escape(what) + r" is at \[(-?\d+), [^,]+, (-?\d+)\]", txt)
+        if m:
+            return int(m.group(1)), int(m.group(2))
+    return None
+
+def build_water_scenes():
+    """Rivage peu profond (sable sous 1-3 blocs) et arbres autour du bassin, coordonnées fixes."""
+    for c in [
+        "fill 28 144 -12 52 160 12 air",
+        "fill 28 144 -12 52 147 12 stone",
+        "fill 29 148 -11 51 150 11 stone",
+        "fill 30 148 -10 50 150 10 sand",
+        "fill 34 150 -10 38 150 10 water",
+        "fill 39 149 -10 44 149 10 air", "fill 39 149 -10 44 150 10 water",
+        "fill 45 148 -10 50 150 10 water",
+        "fill 30 151 -10 33 151 10 sand",
+        "place feature minecraft:oak -9 151 6", "place feature minecraft:birch -9 151 13",
+        "place feature minecraft:oak 9 151 8", "place feature minecraft:fancy_oak 10 151 14",
+    ]:
+        cmd(c)
+
+def wshot(name, settle):
+    shot(name, settle)
+
+def run_water():
+    settle = int(os.environ.get("SETTLE", "20"))
+    cmd("op Dev")
+    for g in ("doDaylightCycle false", "doWeatherCycle false", "minecraft:advance_time false",
+              "minecraft:advance_weather false"):
+        cmd("gamerule " + g)
+    cmd("weather clear"); cmd("time set 4000")
+    cmd("tp Dev 0 200 0"); cmd("spreadplayers 0 0 0 1 false Dev")
+    time.sleep(5); build_scene(); build_water_scenes()
+    oc = locate("minecraft:ocean") or locate("minecraft:deep_ocean")
+    log("ocean", oc)
+    cmd("gamemode spectator Dev")
+    ox, oz = oc if oc else (0, 0)
+    # (1) océan, matin haut, regard vers le soleil (est)
+    cmd(f"tp Dev {ox} 66 {oz} -90 8")
+    time.sleep(int(os.environ.get("FIRST_WAIT", "60"))); key("F1")
+    shot("w1_ocean_sun", settle + 10)
+    # animation : deux images à 1 s
+    before = set(glob.glob(os.path.join(game, "screenshots", "*.png")))
+    key("F2"); time.sleep(1.0); key("F2"); time.sleep(5)
+    new = sorted(set(glob.glob(os.path.join(game, "screenshots", "*.png"))) - before)
+    for i, f in enumerate(new[:2]):
+        shutil.move(f, os.path.join(out, f"w_anim_{i}.png"))
+    # (2) dos au soleil, nuages reflétés
+    cmd(f"tp Dev {ox} 66 {oz} 90 6"); shot("w2_ocean_backsun", settle)
+    # (3) coucher vers le soleil (ouest)
+    cmd("time set 12200"); cmd(f"tp Dev {ox} 66 {oz} 90 6"); shot("w3_ocean_sunset", settle)
+    # (7) nuit, lune (à l'est en début de nuit)
+    cmd("time set 14500"); cmd(f"tp Dev {ox} 66 {oz} -90 6"); shot("w7_ocean_moon", settle)
+    # (6) sous l'eau, regard vers la surface
+    cmd("time set 6000"); cmd(f"tp Dev {ox} 57 {oz} -90 -55"); shot("w6_underwater", settle)
+    # (4) rivage peu profond vu à 45°
+    cmd("tp Dev 29.5 156 0.5 -90 45"); shot("w4_shore", settle + 10)
+    # (5) bassin avec arbres (reflets)
+    cmd("gamemode creative Dev"); cmd("tp Dev 0.5 152 0.5 0 22"); shot("w5_pond_trees", settle)
+    key("F1"); key("F3"); cmd(f"gamemode spectator Dev"); cmd(f"tp Dev {ox} 66 {oz} -90 8"); shot("w_ocean_f3", settle)
 
 try:
     ok = wait_log(os.path.join(out, "server.log"), "Dev joined the game", 900)
@@ -252,6 +334,8 @@ try:
         run_v5(); raise SystemExit(0)
     if os.environ.get("SCENARIO") == "v6":
         run_v6(); raise SystemExit(0)
+    if os.environ.get("SCENARIO") == "water":
+        run_water(); raise SystemExit(0)
     cmd("op Dev")
     for g in ("doDaylightCycle false", "doWeatherCycle false", "minecraft:advance_time false",
               "minecraft:advance_weather false"):
