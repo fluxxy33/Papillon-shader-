@@ -128,8 +128,9 @@ vec3 underwaterRays(vec3 dirW, float dist, float dither) {
         float shaft = 0.15 + 3.0 * smoothstep(0.55, 0.78, n);
         sum += vec3(getShadowOpaque(p) * shaft * exp(-float(i) * stepLen * 0.06));
     }
-    sum *= stepLen;
-    float phase = phaseHG(mu, 0.55) * 0.7 + 0.3 / (4.0 * PI);
+    // vers la surface la colonne d'eau est courte : on garde des puits lisibles
+    sum *= stepLen * mix(3.0, 1.0, smoothstep(6.0, 30.0, maxD));
+    float phase = phaseHG(mu, 0.55) * 0.5 + phaseHG(mu, 0.25) * 0.3 + 0.2 / (4.0 * PI);
     return lightCol * vec3(0.25, 0.75, 1.0) * phase * sum * 0.06 * VL_STRENGTH;
 #else
     return vec3(0.0);
@@ -160,7 +161,7 @@ void main() {
         if (!hand) col += underwaterRays(dirW, d, dither);
         // halo du soleil vu d'en dessous (diffusion vers l'avant) : éventail lumineux vers la surface
         float muS = dot(dirW, lightDirW());
-        col += lightCol * vec3(0.35, 0.8, 1.0) * phaseHG(muS, 0.8) * 0.035 * eyeSky * (1.0 - exp(-d * 0.2)) * VL_STRENGTH;
+        col += lightCol * vec3(0.35, 0.8, 1.0) * (phaseHG(muS, 0.8) * 0.035 + phaseHG(muS, 0.3) * 0.05) * eyeSky * (1.0 - exp(-d * 0.2)) * VL_STRENGTH;
     } else if (isEyeInWater == 2) {
         col = mix(col, vec3(1.0, 0.28, 0.04) * 2.0, 1.0 - exp(-dist * 1.5));
     } else if (isEyeInWater == 3) {
