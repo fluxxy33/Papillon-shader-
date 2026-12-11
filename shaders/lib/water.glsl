@@ -39,8 +39,12 @@ float waterHeight(vec2 p) { return waterWaves(p, 8).x * WAVE_SCALE * WAVE_HEIGHT
 
 // normale monde de la surface (dérivées analytiques), .w = hauteur 0..1 (crêtes)
 vec4 waterNormalH(vec2 p) {
-    vec3 w = waterWaves(wrapWorld(p), 14);
+    vec2 pw = wrapWorld(p);
+    vec3 w = waterWaves(pw, 14);
     vec2 g = w.yz * WAVE_SCALE * WAVE_HEIGHT * 1.8; // relief des normales accentué
+    // vaguelettes fines (reflets brisés même sur l'eau calme d'un bassin)
+    vec3 r = waterWaves(pw * 2.7 + vec2(13.1, 7.3), 5);
+    g += r.yz * 2.7 * WAVE_SCALE * WAVE_HEIGHT * 0.3;
     return vec4(normalize(vec3(-g.x, 1.0, -g.y)), w.x);
 }
 vec3 waterNormal(vec2 p) { return waterNormalH(p).xyz; }

@@ -158,6 +158,9 @@ void main() {
         vec3 fogCol = WATER_SCATTER * scatterLight * 5.0 * mix(0.12, 1.5, smoothstep(-0.7, 0.8, dirW.y));
         col = col * exp(-WATER_ABSORB * d * 1.2 / WATER_CLARITY) + fogCol * (1.0 - exp(-d * 0.12 / WATER_CLARITY));
         if (!hand) col += underwaterRays(dirW, d, dither);
+        // halo du soleil vu d'en dessous (diffusion vers l'avant) : éventail lumineux vers la surface
+        float muS = dot(dirW, lightDirW());
+        col += lightCol * vec3(0.35, 0.8, 1.0) * phaseHG(muS, 0.8) * 0.035 * eyeSky * (1.0 - exp(-d * 0.2)) * VL_STRENGTH;
     } else if (isEyeInWater == 2) {
         col = mix(col, vec3(1.0, 0.28, 0.04) * 2.0, 1.0 - exp(-dist * 1.5));
     } else if (isEyeInWater == 3) {

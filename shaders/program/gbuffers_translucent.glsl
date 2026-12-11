@@ -48,7 +48,7 @@ flat in int blockId;
 layout(location = 0) out vec4 outColor;
 layout(location = 1) out vec4 outLight; // lumière de la surface (pour le brouillard)
 
-const vec3 WATER_ABSORB = vec3(0.15, 0.045, 0.035);
+const vec3 WATER_ABSORB = vec3(0.15, 0.036, 0.034);
 const vec3 WATER_SCATTER = vec3(0.010, 0.046, 0.085);
 
 // reflet : SSR + ciel + nuages + halo solaire
@@ -152,7 +152,7 @@ void main() {
             // teinte du biome (eau vanilla par défaut = #3F76E4)
             vec3 biomeTint = clamp(glcolor.rgb / vec3(0.247, 0.463, 0.894), vec3(0.4), vec3(1.8));
             biomeTint /= max(luma(biomeTint), 0.25);
-            vec3 scatter = WATER_SCATTER / ext * biomeTint * scatterLight * 0.1 * (1.0 - absorb);
+            vec3 scatter = WATER_SCATTER / ext * biomeTint * scatterLight * 0.13 * (1.0 - absorb);
             scatter = mix(vec3(luma(scatter)), scatter, 0.7);
             // soleil bas : la diffusion prend la teinte de la lumière (pas de tache cyan au couchant)
             vec3 sunHue = lightCol / max(luma(lightCol), 1e-4);

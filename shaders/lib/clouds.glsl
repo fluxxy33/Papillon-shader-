@@ -35,7 +35,7 @@ float cloudDensityAt(vec3 wp, bool detail, float time) {
     // carte météo : grandes zones nuageuses et éclaircies
     vec4 wm = texture(cloudWeatherTex, xz * (1.0 / 9000.0));
     float cov = saturate(cloudCoverage() + (wm.r - 0.5) * 1.1);
-    float type = wm.g; // 0 = étalé (stratocumulus), 1 = bourgeonnant (cumulus)
+    float type = saturate(wm.g * 1.2 + 0.08); // 0 = étalé (stratocumulus), 1 = bourgeonnant (cumulus)
 
     // profil vertical : base nette et plate, sommet arrondi qui monte avec le type
     float topH = mix(0.45, 1.0, type) * mix(0.75, 1.0, cov);
