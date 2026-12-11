@@ -53,8 +53,9 @@ uniform int moonPhase;
 // Lune procédurale : sphère vue de face, éclairée selon la phase (0 = pleine),
 // réflectance de Lommel-Seeliger (pleine lune plate, sans assombrissement du bord),
 // mers sombres, cratères, lumière cendrée et auréole
-vec3 renderMoon(vec3 dirW, vec3 moonDir, float ang, float aa) {
+vec3 renderMoon(vec3 dirW, vec3 moonDir, float ang, float aa, out float cover) {
     const float r = 0.034;
+    cover = 0.0;
     // auréole bleutée large et douce (lune « lumineuse » comme dans les références)
     vec3 col = vec3(0.6, 0.72, 1.0) * (exp(-ang * 40.0) * 0.03 + exp(-ang * 9.0) * 0.006);
     if (ang > r + max(aa, r * 0.09)) return col;
@@ -70,7 +71,8 @@ vec3 renderMoon(vec3 dirW, vec3 moonDir, float ang, float aa) {
     // Lommel-Seeliger adouci vers Lambert : terminateur progressif, bord éclairé lumineux
     float ls = saturate(nl) / max(saturate(nl) + n.z, 0.05) * 2.0;
     // quasi lambertien : bord éclairé le plus lumineux, long dégradé vers la face sombre
-    float lit = smoothstep(-0.35, 0.6, nl) * mix(ls, saturate(nl) * 1.3, 0.85);
+    // lumière concentrée vers le bord éclairé, long dégradé vers le terminateur (comme Bliss)
+    float lit = mix(ls * smoothstep(-0.05, 0.4, nl), pow(saturate(nl), 1.7) * 1.7, 0.85);
     // albédo : mers (basse fréquence) + régolithe + cratères
     vec2 t = q * 1.6 + 7.3;
     float maria = smoothstep(0.42, 0.68, valueNoise(t) * 0.6 + valueNoise(t * 2.3 + 1.7) * 0.4);
@@ -83,8 +85,10 @@ vec3 renderMoon(vec3 dirW, vec3 moonDir, float ang, float aa) {
     // bord légèrement flou (diffusion atmosphérique), la lune masque l'auréole derrière elle
     float disk = 1.0 - smoothstep(r - max(aa, r * 0.09), r + max(aa, r * 0.09), ang);
     col *= 1.0 - disk;
-    // assez sombre pour que le tonemap garde le dégradé (sinon tout le disque sature en blanc)
-    col += vec3(0.86, 0.9, 1.0) * alb * (lit * 0.14 + 0.002) * disk; // gris lavande lumineux
+    cover = disk;
+    // assez sombre pour que le tonemap garde le dégradé (sinon tout le disque sature en blanc) ;
+    // face sombre : disque gris terne (lumière cendrée), distinct du ciel
+    col += vec3(0.86, 0.9, 1.0) * alb * (lit * 0.14 + 0.0045) * disk; // gris lavande lumineux
     return col;
 }
 
@@ -118,12 +122,16 @@ vec3 renderSkyBase(vec3 dirW) {
     // lune
     vec3 moonDir = normalize(mat3(gbufferModelViewInverse) * moonPosition);
     float angM = acos(clamp(dot(dirW, moonDir), -1.0, 1.0));
-    col += renderMoon(dirW, moonDir, angM, aa) * (1.0 - rainStrength * 0.9) * smoothstep(-0.02, 0.01, dirW.y);
+    float moonCover;
+    vec3 moonCol = renderMoon(dirW, moonDir, angM, aa, moonCover);
+    float moonVis = (1.0 - rainStrength * 0.9) * smoothstep(-0.02, 0.01, dirW.y);
+    // le disque lunaire cache le ciel (et les étoiles) situés derrière lui
+    col = col * (1.0 - 0.8 * moonCover * moonVis) + moonCol * moonVis;
 #ifdef STARS
     float night = smoothstep(0.05, -0.2, sunDir.y) * (1.0 - rainStrength);
     if (night > 0.0 && dirW.y > -0.05) {
         vec3 c = celestialCoord(dirW);
-        col += starField(c) * starColor(c) * night * 0.03 * smoothstep(-0.05, 0.15, dirW.y);
+        col += starField(c) * starColor(c) * night * 0.03 * smoothstep(-0.05, 0.15, dirW.y) * (1.0 - moonCover);
     }
 #endif
     return col;
