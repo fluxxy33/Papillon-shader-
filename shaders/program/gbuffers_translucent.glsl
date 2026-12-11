@@ -209,7 +209,7 @@ void main() {
             spec *= 1.0 + 1.5 * (1.0 - smoothstep(0.05, 0.3, lightDirWorld().y)); // soleil bas : traînée dorée plus marquée
             float cs = 1.0;
 #if defined CLOUD_SHADOWS && defined VOLUMETRIC_CLOUDS
-            cs = cloudShadow(vWorldPos, lightDirWorld());
+            if (spec * surfShadow > 0.0) cs = cloudShadow(vWorldPos, lightDirWorld()); // pas de reflet : inutile
 #endif
             col += lightCol * spec * surfShadow * cs * (1.0 - ssrHit * 0.8) * (1.0 - rainStrength) * smoothstep(0.3, 0.9, skyL);
 #endif

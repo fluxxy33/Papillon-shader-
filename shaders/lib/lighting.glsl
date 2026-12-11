@@ -81,7 +81,7 @@ vec3 shadowVisibility(vec3 playerPos, vec3 worldN, float NdotL, bool foliage, fl
     shadow = vec3(skyFallback);
 #endif
 #if defined CLOUD_SHADOWS && defined VOLUMETRIC_CLOUDS
-    shadow *= cloudShadow(playerPos + cameraPosition, lightDirWorld());
+    if (max(shadow.r, max(shadow.g, shadow.b)) > 0.0) shadow *= cloudShadow(playerPos + cameraPosition, lightDirWorld()); // déjà dans l'ombre : inutile
 #endif
     // évite les fuites de lumière dans les grottes profondes
     shadow *= saturate(skylight * 8.0);
