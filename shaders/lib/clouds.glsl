@@ -139,7 +139,8 @@ vec4 renderClouds(vec3 dirW, vec3 Lw, vec3 lightCol, vec3 skyAmb, float dither, 
     // soleil haut : lumière plus blanche dans les nuages (cumulus blancs, pas beiges)
     lightCol = mix(lightCol, vec3(luma(lightCol)), 0.4 * smoothstep(0.15, 0.6, sunH));
     float sunBoost = 6.5 * nightF
-                   * (1.0 + 1.5 * (1.0 - smoothstep(0.0, 0.3, sunH)) * step(0.0, sunH));
+                   * (1.0 + 1.5 * (1.0 - smoothstep(0.0, 0.3, sunH)) * step(0.0, sunH))
+                   * mix(1.0, 0.78, smoothstep(0.3, 0.7, sunH)); // midi : sommets moins cramés, volume lisible
 
     if (abs(dirW.y) > 1e-4) {
         float tA = (CLOUD_HEIGHT - ro.y) / dirW.y;
@@ -167,7 +168,7 @@ vec4 renderClouds(vec3 dirW, vec3 Lw, vec3 lightCol, vec3 skyAmb, float dither, 
                     float powder = mix(1.0, 1.0 - exp(-sigma * 28.0), powderMix * 0.9);
                     vec3 sun = cloudScatter(od, mu, powder, lightCol) * sunBoost;
                     // ciel : plus clair en haut, sombre à la base ; un peu de rebond du sol
-                    vec3 amb = skyAmb * (0.12 + 0.88 * h * h) * 0.95 * mix(0.4, 1.0, nightF) + lightCol * 0.03 * (1.0 - h) * saturate(Lw.y * 3.0);
+                    vec3 amb = skyAmb * (0.06 + 0.94 * h * h) * 0.9 * mix(0.4, 1.0, nightF) + lightCol * 0.03 * (1.0 - h) * saturate(Lw.y * 3.0);
                     float a = exp(-sigma * stepLen);
                     // intégration à énergie conservée
                     S += T * (sun + amb) * (1.0 - a);
