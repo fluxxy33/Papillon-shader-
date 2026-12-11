@@ -186,13 +186,15 @@ void main() {
         // qui laissent voir la diffusion cyan au coucher
         float cosG = saturate(dot(geoN, V));
         float F = mix(0.02 + 0.98 * pow(1.0 - cosT, 5.0), 0.02 + 0.98 * pow(1.0 - cosG, 5.0), 0.45);
+        // regard rasant au large : surface argentée qui rejoint le ciel à l'horizon
+        F = max(F, smoothstep(0.3, 0.02, cosG) * 0.85);
         vec3 col = refracted;
         if (!underwater) {
             float ssrHit;
             vec3 refl = reflection(vViewPos, N, skyL, dither, ssrHit, true);
             col = mix(refracted, refl, F);
 #if !defined NETHER && !defined END
-            float spec = (ggxSpecular(N, V, L, 0.035) + ggxSpecular(N, V, L, 0.12) * 0.5) * F * saturate(dot(N, L));
+            float spec = (ggxSpecular(N, V, L, 0.035) + ggxSpecular(N, V, L, 0.12) * 0.5 + ggxSpecular(N, V, L, 0.35) * 0.25) * F * saturate(dot(N, L));
             float cs = 1.0;
 #if defined CLOUD_SHADOWS && defined VOLUMETRIC_CLOUDS
             cs = cloudShadow(vWorldPos, lightDirWorld());

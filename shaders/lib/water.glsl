@@ -74,6 +74,8 @@ float waterCaustics(vec2 p) {
     float lap = waterHeight(p + vec2(e, 0.0)) + waterHeight(p - vec2(e, 0.0))
               + waterHeight(p + vec2(0.0, e)) + waterHeight(p - vec2(0.0, e)) - 4.0 * h0;
     lap /= e * e;
-    return clamp(1.0 + lap * 0.9, 0.15, 3.0);
+    // les vagues exp(sin) ont une courbure faible : gain élevé pour des caustiques lisibles
+    float c = clamp(1.0 + lap * 7.0, 0.08, 3.5);
+    return c * c * 0.55 + 0.25;
 }
 #endif
