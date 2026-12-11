@@ -11,6 +11,7 @@ void main() {
 
 #ifdef FSH
 uniform sampler2D colortex0;
+uniform sampler2D colortex1;
 uniform sampler2D colortex4;
 uniform sampler2D colortex5;
 
@@ -85,6 +86,8 @@ void main() {
     // vision nocturne (effet Purkinje) : les zones très sombres virent au bleu et se désaturent
     float sceneL = luma(col);
     float scotopic = (1.0 - smoothstep(0.0005, 0.05, sceneL)) * 0.85 * (1.0 - nightVision);
+    // lumière chaude (torches, lave) : pas de bleuissement, seules les zones au clair de lune virent au bleu
+    scotopic *= 1.0 - smoothstep(0.15, 0.5, unpackLightmap(texelFetch(colortex1, ivec2(gl_FragCoord.xy), 0).z).x);
     col = mix(col, sceneL * vec3(0.4, 0.62, 1.5), scotopic);
     col *= exposure * EXPOSURE;
 
