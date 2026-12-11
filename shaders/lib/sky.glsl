@@ -60,6 +60,9 @@ vec3 renderSkyBase(vec3 dirW) {
     float cosA = dot(dirW, sunDir);
     const float r = 0.0095;
     float disk = smoothstep(cos(r * 1.2), cos(r * 0.8), cosA);
+    // halo brumeux autour du soleil bas (diffusion de Mie dans l'air chargé)
+    float lowSun = (1.0 - smoothstep(0.0, 0.35, sunDir.y)) * smoothstep(-0.06, 0.02, sunDir.y);
+    col += sunDiskColor() * phaseHG(cosA, 0.88) * 0.05 * lowSun * (1.0 - rainStrength);
     if (disk > 0.0) {
         float limb = sqrt(saturate(1.0 - sqr(acos(clamp(cosA, -1.0, 1.0)) / r)));
         col += sunDiskColor() * disk * (0.45 + 0.55 * limb) * 90.0 * (1.0 - rainStrength);

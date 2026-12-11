@@ -110,7 +110,8 @@ void main() {
                 wn.xz += rainRipples(vWorldPos.xz) * 0.35 * rain;
                 wn = normalize(wn);
             }
-            wn = normalize(mix(wn, vec3(0.0, 1.0, 0.0), smoothstep(40.0, 160.0, dist)));
+            // au loin les vagues s'aplanissent sans disparaître : scintillement argenté vers l'horizon
+            wn = normalize(mix(wn, vec3(0.0, 1.0, 0.0), 0.7 * smoothstep(40.0, 160.0, dist)));
             Nw = worldGeoN.y > 0.0 ? wn : vec3(wn.x, -wn.y, wn.z);
         }
 #endif
