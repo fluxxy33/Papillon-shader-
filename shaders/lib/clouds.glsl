@@ -232,13 +232,27 @@ vec4 renderCloudsCheap(vec3 dirW, vec3 lightCol, vec3 skyAmb) {
     return vec4(col * a * fade, 1.0 - a * fade);
 }
 
-// Ombre des nuages au sol (deux échantillons dans la couche)
-float cloudShadow(vec3 wp, vec3 Lw) {
-    if (Lw.y < 0.03) return 1.0;
-    float t = (CLOUD_HEIGHT + CLOUD_THICKNESS * 0.25 - wp.y) / Lw.y;
-    if (t <= 0.0) return 1.0;
-    vec3 p = wp + Lw * t;
+// Ombre des nuages au sol, à partir du point du plan des nuages touché le long de la lumière
+const float CLOUD_SHADOW_PLANE = CLOUD_HEIGHT + CLOUD_THICKNESS * 0.25;
+const int CLOUD_SHADOW_MAP_RES = 512;
+const float CLOUD_SHADOW_MAP_RANGE = 1024.0; // demi-largeur couverte (blocs) : 4 blocs par texel
+float cloudShadowAtPlane(vec3 p, vec3 Lw) {
     float d = cloudDensity(p, false) + cloudDensity(p + Lw * (CLOUD_THICKNESS * 0.35 / Lw.y), false);
     return mix(1.0, exp(-d * CLOUD_THICKNESS * CLOUD_SIGMA * 0.6), 0.85);
+}
+#ifndef NO_CLOUD_SHADOW_MAP
+uniform sampler2D colortex11; // carte précalculée (prepare1)
+#endif
+float cloudShadow(vec3 wp, vec3 Lw) {
+    if (Lw.y < 0.03) return 1.0;
+    float t = (CLOUD_SHADOW_PLANE - wp.y) / Lw.y;
+    if (t <= 0.0) return 1.0;
+#ifndef NO_CLOUD_SHADOW_MAP
+    // position relative à la projection de la caméra (précision indépendante des coordonnées monde)
+    vec2 rel = (wp.xz - cameraPosition.xz) + Lw.xz * ((cameraPosition.y - wp.y) / Lw.y);
+    vec2 uv = rel / (2.0 * CLOUD_SHADOW_MAP_RANGE) + 0.5;
+    if (all(greaterThan(uv, vec2(0.002))) && all(lessThan(uv, vec2(0.998)))) return texture(colortex11, uv).r;
+#endif
+    return cloudShadowAtPlane(wp + Lw * t, Lw);
 }
 #endif

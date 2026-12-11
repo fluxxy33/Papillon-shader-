@@ -74,6 +74,7 @@ def load_custom(ctx):
 class Sim:
     def bufsize(s,i):
         sx,sy=s.scale.get(i,(1.0,1.0))
+        if sx>4: return (int(sx),int(sy))  # taille absolue (ex. 512 512)
         return (max(1,int(s.W*sx)),max(1,int(s.H*sy)))
     def __init__(s, W=640, H=360, folder="", shadowRes=1024):
         s.W,s.H=W,H; s.folder=folder

@@ -85,6 +85,7 @@ def render(sim, sunEl, frames=6, cam=(0.0,70.0,0.0), yawSpeed=0.0, yaw=0.0, pitc
         # ---- prepare ----
         sim.ct[8]=ctx.texture((W,H),4,dtype='f4')
         sim.fullscreen("prepare")
+        sim.fullscreen("prepare1")
         # ---- gbuffers opaques ----
         for i in (0,1,2,3):
             sim.ct[i]=ctx.texture((W,H),4,dtype='f4'); sim.ct[i].filter=(moderngl.LINEAR,moderngl.LINEAR)
