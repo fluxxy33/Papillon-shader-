@@ -317,6 +317,9 @@ def run_water():
     cmd("time set 14500"); cmd(f"tp Dev {ox} 66 {oz} -90 6"); shot("w7_ocean_moon", settle)
     # (6) sous l'eau, regard vers la surface
     cmd("time set 6000"); cmd(f"tp Dev {ox} 57 {oz} -90 -55"); shot("w6_underwater", settle)
+    # sous l'eau à l'horizontale, soleil du matin (rayons obliques)
+    cmd("time set 3500"); cmd(f"tp Dev {ox} 55 {oz} 90 0"); shot("w6h_underwater_horizontal", settle + 5)
+    cmd("time set 6000")
     # (4) rivage peu profond vu à 45°
     cmd("tp Dev 29.5 156 0.5 -90 45"); shot("w4_shore", settle + 10)
     # (5) bassin avec arbres (reflets)
@@ -349,6 +352,30 @@ def run_glass():
     shot("glass_shadow_morning", settle + 10)
     cmd("time set 4500"); shot("glass_shadow_late_morning", settle)
 
+
+def run_water_min():
+    """Rivage (w4) et sous l'eau (w6 vers la surface, w6h à l'horizontale)."""
+    settle = int(os.environ.get("SETTLE", "20"))
+    cmd("op Dev")
+    for g in ("doDaylightCycle false", "doWeatherCycle false", "minecraft:advance_time false",
+              "minecraft:advance_weather false"):
+        cmd("gamerule " + g)
+    cmd("weather clear"); cmd("time set 6000")
+    cmd("tp Dev 0 200 0"); cmd("spreadplayers 0 0 0 1 false Dev")
+    time.sleep(5); build_scene(); build_water_scenes()
+    oc = locate("minecraft:ocean") or locate("minecraft:deep_ocean")
+    log("ocean", oc)
+    ox, oz = oc if oc else (0, 0)
+    cmd("gamemode spectator Dev")
+    cmd("tp Dev 29.5 156 0.5 -90 45")
+    time.sleep(int(os.environ.get("FIRST_WAIT", "60"))); key("F1")
+    shot("w4_shore", settle + 10)
+    cmd(f"tp Dev {ox} 57 {oz} -90 -55"); shot("w6_underwater", settle + 10)
+    # le matin : soleil bas à l'est, rayons obliques ; vue horizontale vers l'ouest et vers l'est
+    cmd("time set 3500")
+    cmd(f"tp Dev {ox} 55 {oz} 90 0"); shot("w6h_underwater_horizontal", settle + 5)
+    cmd(f"tp Dev {ox} 55 {oz} 0 0"); shot("w6h_underwater_side", settle)
+
 try:
     ok = wait_log(os.path.join(out, "server.log"), "Dev joined the game", 900)
     if not ok:
@@ -364,6 +391,8 @@ try:
         run_water(); raise SystemExit(0)
     if os.environ.get("SCENARIO") == "glass":
         run_glass(); raise SystemExit(0)
+    if os.environ.get("SCENARIO") == "water_min":
+        run_water_min(); raise SystemExit(0)
     cmd("op Dev")
     for g in ("doDaylightCycle false", "doWeatherCycle false", "minecraft:advance_time false",
               "minecraft:advance_weather false"):
