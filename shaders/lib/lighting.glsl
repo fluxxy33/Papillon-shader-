@@ -171,7 +171,7 @@ vec3 shadeSurface(SurfaceData s, float dither) {
     block = max(block, handCol);
     // un bloc émissif (lave, flamme) ne s'éclaire pas lui-même : sinon il
     // sature en blanc rosé quand l'exposition de nuit monte
-    block *= 1.0 - 0.9 * smoothstep(0.0, 0.05, s.emission);
+    block *= 1.0 - 0.9 * smoothstep(0.0, 0.004, s.emission); // émission déjà réduite par emScale la nuit (min 0,12)
     vec3 minLight = vec3(0.7, 0.8, 1.0) * 0.008 * MIN_LIGHT + vec3(0.35) * nightVision;
 
     vec3 diffuseLight = direct + (ambient + block + minLight) * s.ao;
