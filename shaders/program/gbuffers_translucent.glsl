@@ -200,6 +200,7 @@ void main() {
         if (!underwater) {
             float ssrHit;
             vec3 refl = reflection(vViewPos, N, skyL, dither, ssrHit, true);
+            refl = mix(vec3(luma(refl)), refl, 0.78); // reflet du ciel un peu moins saturé : océan moins "bleu vif"
             col = mix(refracted, refl, F);
 #if !defined NETHER && !defined END
             // au loin, les vagues sous le pixel élargissent le reflet : traînée de soleil scintillante

@@ -68,7 +68,7 @@ const int noiseTextureResolution = 256;
 #define WATER_FOAM
 #define SSR_STEPS 24 // [12 16 24 32 48]
 #define WATER_REFRACTION
-#define WATER_CLARITY 0.8 // [0.25 0.5 0.75 0.8 1.0 1.5 2.0 3.0]
+#define WATER_CLARITY 0.7 // [0.25 0.5 0.7 1.0 1.5 2.0 3.0]
 
 // ---------- Végétation ----------
 #define WAVING_PLANTS
