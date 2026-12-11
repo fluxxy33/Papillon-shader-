@@ -336,8 +336,11 @@ def run_glass():
     time.sleep(5); build_scene()
     # verre à l'est (x=10..11) : le soleil du matin (est) projette les ombres vers l'ouest,
     # sur l'herbe entre la caméra (x=1,5) et le verre
-    for c in ["fill 10 151 -6 11 153 -5 red_stained_glass",
-              "fill 10 151 -3 11 153 -2 lime_stained_glass",
+    red, lime = ("red_stained_glass", "lime_stained_glass")
+    if os.environ.get("GLASS_SWAP") == "1":
+        red, lime = lime, red  # échange des emplacements du rouge et du vert
+    for c in [f"fill 10 151 -6 11 153 -5 {red}",
+              f"fill 10 151 -3 11 153 -2 {lime}",
               "fill 10 151 0 10 153 2 blue_stained_glass_pane",
               "fill 10 151 -9 11 153 -8 glass"]:
         cmd(c)
