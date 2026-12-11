@@ -111,4 +111,4 @@ option.WATER_CLOUD_REFLECTIONS.comment=Vrais nuages volumétriques reflétés pa
 option.WATER_FOAM=Écume du rivage
 option.WATER_FOAM.comment=Écume légère là où l'eau est peu profonde.
 option.CLOUD_TEMPORAL=Nuages temporels
-option.CLOUD_TEMPORAL.comment=Recalcule un quart des nuages par image et reprojette le reste : beaucoup plus rapide, aspect identique.
+option.CLOUD_TEMPORAL.comment=Expérimental : recalcule un quart des nuages par image et reprojette le reste. Plus rapide sur certaines cartes, léger retard des nuages quand on tourne vite.

@@ -111,4 +111,4 @@ option.WATER_CLOUD_REFLECTIONS.comment=Real volumetric clouds reflected by water
 option.WATER_FOAM=Shore Foam
 option.WATER_FOAM.comment=Light foam where water is shallow.
 option.CLOUD_TEMPORAL=Temporal Clouds
-option.CLOUD_TEMPORAL.comment=Renders a quarter of the clouds each frame and reprojects the rest: much faster, same look.
+option.CLOUD_TEMPORAL.comment=Experimental: renders a quarter of the clouds each frame and reprojects the rest. Faster on some GPUs, slight cloud lag when turning fast.

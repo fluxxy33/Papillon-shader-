@@ -26,10 +26,10 @@ in vec2 texcoord;
 layout(location = 0) out vec4 outClouds;
 layout(location = 1) out vec4 outHistory;
 
-// historique : alpha = 0,5 + T/2 si valide, -1 = terrain, 0 = vide (démarrage)
+// historique : alpha = 0,25 + T/2 si valide, -1 = terrain ; 0 ou 1 (contenu initial du tampon) = invalide
 void writeOut(vec4 c) {
     outClouds = c;
-    outHistory = c.a < 0.0 ? c : vec4(c.rgb, 0.5 + 0.5 * c.a);
+    outHistory = c.a < 0.0 ? c : vec4(c.rgb, 0.25 + 0.5 * c.a);
 }
 
 vec3 lightDirW() { return normalize(mat3(gbufferModelViewInverse) * shadowLightPosition); }
@@ -69,7 +69,7 @@ void main() {
             vec2 puv = pc.xy / pc.w * 0.5 + 0.5;
             if (all(greaterThan(puv, vec2(0.0))) && all(lessThan(puv, vec2(1.0)))) {
                 vec4 h = texelFetch(colortex10, ivec2(puv * vec2(viewWidth, viewHeight) * 0.5), 0);
-                if (h.a >= 0.5) hist = vec4(h.rgb, (h.a - 0.5) * 2.0);
+                if (h.a > 0.2 && h.a < 0.8) hist = vec4(h.rgb, (h.a - 0.25) * 2.0);
             }
         }
     }
