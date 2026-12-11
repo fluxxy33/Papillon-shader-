@@ -175,7 +175,7 @@ void main() {
             vec2 fp = wrapWorld(vWorldPos.xz);
             float fn = valueNoise(fp * 1.7 + frameTimeCounter * vec2(0.13, 0.07)) * 0.6
                      + valueNoise(fp * 4.3 - frameTimeCounter * vec2(0.05, 0.11)) * 0.4;
-            float foam = smoothstep(0.3, 0.0, depthV) * smoothstep(0.45, 0.7, fn + (0.25 - depthV));
+            float foam = smoothstep(0.2, 0.0, depthV) * smoothstep(0.5, 0.75, fn + (0.2 - depthV));
             vec3 foamLight = skyAmb * skyL * 0.8 + lightCol * surfShadow * saturate(Lw.y) * 0.9;
             refracted = mix(refracted, foamLight * 0.8, foam * 0.5);
 #endif
