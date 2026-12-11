@@ -116,14 +116,20 @@ float cloudLightOD(vec3 p, vec3 Lw, float dither, bool far) {
 
 // Diffusion multiple (approximation par octaves) : chaque octave est moins
 // atténuée, contribue moins et est moins orientée vers l'avant
-vec3 cloudScatter(float od, float mu, float powder, vec3 lightCol) {
-    float s = 0.0;
-    float a = 1.0, b = 1.0, c = 1.0;
+// phases des 4 octaves : ne dépendent que de l'angle, calculées une fois par rayon
+vec4 cloudPhases(float mu) {
+    vec4 ph;
+    float c = 1.0;
     for (int i = 0; i < 4; i++) {
-        float ph = mix(phaseHG(mu, 0.82 * c), phaseHG(mu, -0.25 * c), 0.28);
-        s += b * exp(-od * a) * ph;
-        a *= 0.45; b *= 0.5; c *= 0.5;
+        ph[i] = mix(phaseHG(mu, 0.82 * c), phaseHG(mu, -0.25 * c), 0.28);
+        c *= 0.5;
     }
+    return ph;
+}
+vec3 cloudScatter(float od, vec4 ph, float powder, vec3 lightCol) {
+    // octaves : atténuation a = 0.45^i, poids b = 0.5^i
+    float s = exp(-od) * ph.x + 0.5 * exp(-od * 0.45) * ph.y
+            + 0.25 * exp(-od * 0.2025) * ph.z + 0.125 * exp(-od * 0.091125) * ph.w;
     return lightCol * s * powder;
 }
 
@@ -135,6 +141,7 @@ vec4 renderClouds(vec3 dirW, vec3 Lw, vec3 lightCol, vec3 skyAmb, float dither, 
     float mu = dot(dirW, Lw);
     // dos au soleil : effet poudre (bords sombres, coeur clair) ; face au soleil : bords argentés
     float powderMix = saturate(0.5 - mu * 0.5);
+    vec4 phs = cloudPhases(mu);
     // nuit : nuages discrets ; soleil bas : les nuages (en altitude) captent
     // encore la lumière et s'embrasent
     float sunH = normalize(mat3(gbufferModelViewInverse) * sunPosition).y;
@@ -169,7 +176,7 @@ vec4 renderClouds(vec3 dirW, vec3 Lw, vec3 lightCol, vec3 skyAmb, float dither, 
                     float sigma = d * CLOUD_SIGMA;
                     float od = cloudLightOD(p, Lw, dither, t > 1800.0);
                     float powder = mix(1.0, 1.0 - exp(-sigma * 28.0), powderMix * 0.9);
-                    vec3 sun = cloudScatter(od, mu, powder, lightCol) * sunBoost;
+                    vec3 sun = cloudScatter(od, phs, powder, lightCol) * sunBoost;
                     // ciel : plus clair en haut, sombre à la base ; un peu de rebond du sol
                     vec3 amb = skyAmb * (0.06 + 0.94 * h * h) * 0.9 * mix(0.4, 1.0, nightF) + lightCol * 0.03 * (1.0 - h) * saturate(Lw.y * 3.0);
                     float a = exp(-sigma * stepLen);
@@ -198,7 +205,7 @@ vec4 renderClouds(vec3 dirW, vec3 Lw, vec3 lightCol, vec3 skyAmb, float dither, 
         if (dh > 0.001) {
             float ah = 1.0 - exp(-dh * 0.8);
             float odh = highCloudDensity(ph.xz + Lw.xz * 60.0) * 1.2;
-            vec3 colH = cloudScatter(odh, mu, 1.0, lightCol) * 1.6 + skyAmb * 0.55;
+            vec3 colH = cloudScatter(odh, phs, 1.0, lightCol) * 1.6 + skyAmb * 0.55;
             float fh = exp(-th * 0.00005) * smoothstep(0.0, 0.08, dirW.y);
             S += T * colH * ah * fh;
             T *= 1.0 - ah * fh;

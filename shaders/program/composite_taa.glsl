@@ -50,7 +50,7 @@ vec2 reproject(vec2 uv, float depth) {
     return pc.xy / pc.w * 0.5 + 0.5;
 }
 
-// Catmull-Rom bicubique en 9 échantillons bilinéaires (historique net)
+// Catmull-Rom bicubique en 5 échantillons bilinéaires (historique net)
 vec3 sampleHistory(vec2 uv) {
     vec2 res = vec2(viewWidth, viewHeight);
     vec2 pos = uv * res;
@@ -65,16 +65,13 @@ vec3 sampleHistory(vec2 uv) {
     vec2 t0 = (c - 1.0) / res;
     vec2 t3 = (c + 2.0) / res;
     vec2 t12 = (c + o12) / res;
-    vec3 r = vec3(0.0);
-    r += texture(colortex7, vec2(t0.x,  t0.y)).rgb  * w0.x  * w0.y;
-    r += texture(colortex7, vec2(t12.x, t0.y)).rgb  * w12.x * w0.y;
-    r += texture(colortex7, vec2(t3.x,  t0.y)).rgb  * w3.x  * w0.y;
-    r += texture(colortex7, vec2(t0.x,  t12.y)).rgb * w0.x  * w12.y;
-    r += texture(colortex7, vec2(t12.x, t12.y)).rgb * w12.x * w12.y;
-    r += texture(colortex7, vec2(t3.x,  t12.y)).rgb * w3.x  * w12.y;
-    r += texture(colortex7, vec2(t0.x,  t3.y)).rgb  * w0.x  * w3.y;
-    r += texture(colortex7, vec2(t12.x, t3.y)).rgb  * w12.x * w3.y;
-    r += texture(colortex7, vec2(t3.x,  t3.y)).rgb  * w3.x  * w3.y;
+    // 5 échantillons : les 4 coins (poids négligeables) sont omis, poids renormalisés
+    vec3 r = texture(colortex7, vec2(t12.x, t0.y)).rgb  * (w12.x * w0.y)
+           + texture(colortex7, vec2(t0.x,  t12.y)).rgb * (w0.x  * w12.y)
+           + texture(colortex7, vec2(t12.x, t12.y)).rgb * (w12.x * w12.y)
+           + texture(colortex7, vec2(t3.x,  t12.y)).rgb * (w3.x  * w12.y)
+           + texture(colortex7, vec2(t12.x, t3.y)).rgb  * (w12.x * w3.y);
+    r /= w12.x * w0.y + w0.x * w12.y + w12.x * w12.y + w3.x * w12.y + w12.x * w3.y;
     return max(r, vec3(0.0));
 }
 

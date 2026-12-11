@@ -66,7 +66,7 @@ const int noiseTextureResolution = 256;
 #define WATER_REFLECTIONS
 #define WATER_CLOUD_REFLECTIONS
 #define WATER_FOAM
-#define SSR_STEPS 24 // [12 16 24 32 48]
+#define SSR_STEPS 16 // [12 16 24 32 48]
 #define WATER_REFRACTION
 #define WATER_CLARITY 0.7 // [0.25 0.5 0.7 1.0 1.5 2.0 3.0]
 

@@ -29,7 +29,7 @@ vec4 traceSSR(vec3 viewPos, vec3 R, float dither) {
     for (int i = 0; i < SSR_STEPS; i++) {
         prev = pos;
         pos += R * stepLen;
-        stepLen *= 1.24;
+        stepLen *= 1.0 + 5.76 / float(SSR_STEPS); // portée similaire quel que soit le nombre de pas (24 -> 1,24)
         if (pos.z > -near) break;
         vec3 sp = viewToScreen(pos);
         if (sp.x < 0.0 || sp.x > 1.0 || sp.y < 0.0 || sp.y > 1.0) break;
@@ -38,7 +38,7 @@ vec4 traceSSR(vec3 viewPos, vec3 R, float dither) {
         float diff = depthToViewZ(sd) - pos.z;
         if (diff > 0.0 && diff < stepLen * 2.0 + 0.4) {
             vec3 a = prev, b = pos;
-            for (int j = 0; j < 5; j++) {
+            for (int j = 0; j < 6; j++) {
                 vec3 m = (a + b) * 0.5;
                 vec3 ms = viewToScreen(m);
                 if (depthToViewZ(fetchDepth1(ms.xy)) - m.z > 0.0) b = m; else a = m;
