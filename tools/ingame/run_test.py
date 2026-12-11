@@ -52,10 +52,13 @@ game = os.path.join(base, "game")
 for d in ("shaderpacks", "config", "screenshots"):
     os.makedirs(os.path.join(game, d), exist_ok=True)
 for f in glob.glob(os.path.join(game, "screenshots", "*")): os.remove(f)
-shutil.copy(pack, os.path.join(game, "shaderpacks", "Papillon-Shaders.zip"))
-open(os.path.join(game, "shaderpacks", "Papillon-Shaders.zip.txt"), "w").close()
+PACK_NAME = os.environ.get("PACK_NAME", "Papillon-Shaders.zip")
+for old in glob.glob(os.path.join(game, "shaderpacks", "*")):
+    os.remove(old)
+shutil.copy(pack, os.path.join(game, "shaderpacks", PACK_NAME))
+open(os.path.join(game, "shaderpacks", PACK_NAME + ".txt"), "w").close()
 open(os.path.join(game, "config", "iris.properties"), "w").write(
-    "enableShaders=true\nshaderPack=Papillon-Shaders.zip\ndisableUpdateMessage=true\n")
+    "enableShaders=true\nshaderPack=" + PACK_NAME + "\ndisableUpdateMessage=true\n")
 open(os.path.join(game, "options.txt"), "w").write("\n".join([
     "version:4671", "renderDistance:6", "simulationDistance:5", "pauseOnLostFocus:false",
     "onboardAccessibility:false", "skipMultiplayerWarning:true", "joinedFirstServer:true",
@@ -133,7 +136,7 @@ def build_scene():
 
 def set_pack_options(opts):
     """Écrit shaderpacks/Papillon-Shaders.zip.txt puis recharge les shaders (touche R d'Iris)."""
-    path = os.path.join(game, "shaderpacks", "Papillon-Shaders.zip.txt")
+    path = os.path.join(game, "shaderpacks", PACK_NAME + ".txt")
     open(path, "w").write("".join(f"{k}={v}\n" for k, v in opts.items()))
     log("options", opts)
     key("r"); time.sleep(45)
@@ -198,6 +201,46 @@ def run_v5():
     cmd("time set 12600"); shot("overworld_sunset", 20)
     key("F1"); key("F3"); shot("overworld_f3", 10)
 
+
+def run_v6():
+    """Plateforme (lumières, verre), ciel nocturne, vues au sol naturelles, vent dans l'herbe."""
+    settle = int(os.environ.get("SETTLE", "20"))
+    cmd("op Dev")
+    for g in ("doDaylightCycle false", "doWeatherCycle false", "minecraft:advance_time false",
+              "minecraft:advance_weather false"):
+        cmd("gamerule " + g)
+    cmd("weather clear"); cmd("time set 18000")
+    cmd("tp Dev 0 200 0"); cmd("spreadplayers 0 0 0 1 false Dev")
+    time.sleep(5); build_scene()
+    time.sleep(int(os.environ.get("FIRST_WAIT", "60"))); key("F1")
+    cmd("execute as Dev at @s run tp @s ~ ~1 ~ 180 22"); shot("night_lights", settle + 5)
+    cmd("time set 6000"); shot("day_lights", settle)
+    cmd("tp Dev 0.5 151 0.5 0 18"); shot("stained_glass_water", settle)
+    cmd("tp Dev 0.5 151 0.5 0 8"); shot("overworld_noon", settle)
+    cmd("time set 12600"); shot("overworld_sunset", settle)
+    # ciel nocturne loin de la plateforme
+    cmd("time set 18000")
+    cmd("spreadplayers 300 300 0 1 false Dev"); time.sleep(5)
+    cmd("gamemode spectator Dev")
+    cmd("execute as Dev at @s run tp @s ~ ~2 ~ 180 -20"); shot("a_night_sky", settle + 25)
+    # vue au sol, terrain naturel (loin de l'ombre de la plateforme)
+    cmd("gamemode creative Dev")
+    cmd("time set 6000")
+    cmd("spreadplayers 160 -160 0 1 false Dev"); time.sleep(5)
+    cmd("execute as Dev at @s run tp @s ~ ~ ~ 200 4"); shot("ground_noon", settle + 25)
+    cmd("time set 12600"); shot("ground_sunset", settle)
+    # vent : herbe haute devant le joueur, deux images à 1 s d'intervalle
+    cmd("time set 6000")
+    cmd("execute at Dev run fill ~-5 ~ ~-1 ~5 ~ ~-8 short_grass replace air")
+    cmd("execute as Dev at @s run tp @s ~ ~ ~ 180 30"); time.sleep(settle + 5)
+    before = set(glob.glob(os.path.join(game, "screenshots", "*.png")))
+    key("F2"); time.sleep(1.0); key("F2"); time.sleep(5)
+    new = sorted(set(glob.glob(os.path.join(game, "screenshots", "*.png"))) - before)
+    for i, f in enumerate(new[:2]):
+        shutil.move(f, os.path.join(out, f"wind_{i}.png"))
+    log("wind shots", len(new))
+    key("F1"); key("F3"); shot("ground_f3", 10)
+
 try:
     ok = wait_log(os.path.join(out, "server.log"), "Dev joined the game", 900)
     if not ok:
@@ -207,6 +250,8 @@ try:
         run_probe(); raise SystemExit(0)
     if os.environ.get("SCENARIO") == "v5":
         run_v5(); raise SystemExit(0)
+    if os.environ.get("SCENARIO") == "v6":
+        run_v6(); raise SystemExit(0)
     cmd("op Dev")
     for g in ("doDaylightCycle false", "doWeatherCycle false", "minecraft:advance_time false",
               "minecraft:advance_weather false"):
