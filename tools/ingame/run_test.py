@@ -376,6 +376,24 @@ def run_water_min():
     cmd(f"tp Dev {ox} 55 {oz} 90 0"); shot("w6h_underwater_horizontal", settle + 5)
     cmd(f"tp Dev {ox} 55 {oz} 0 0"); shot("w6h_underwater_side", settle)
 
+
+def run_player_shadow():
+    """Ombre du joueur en première personne : midi, survie, debout sur l'herbe, regard vers les pieds."""
+    settle = int(os.environ.get("SETTLE", "20"))
+    cmd("op Dev")
+    for g in ("doDaylightCycle false", "doWeatherCycle false", "minecraft:advance_time false",
+              "minecraft:advance_weather false"):
+        cmd("gamerule " + g)
+    cmd("weather clear"); cmd("time set 6000"); cmd("difficulty peaceful")
+    cmd("tp Dev 0 200 0"); cmd("spreadplayers 0 0 0 1 false Dev")
+    time.sleep(5); build_scene()
+    cmd("gamemode survival Dev")
+    cmd("tp Dev 0.5 151 -3.5 180 60")
+    time.sleep(int(os.environ.get("FIRST_WAIT", "60"))); key("F1")
+    shot("ps_noon_down60", settle + 5)
+    cmd("tp Dev 0.5 151 -3.5 180 85"); shot("ps_noon_down85", settle)
+    cmd("time set 3000"); cmd("tp Dev 0.5 151 -3.5 90 50"); shot("ps_morning_west50", settle)
+
 try:
     ok = wait_log(os.path.join(out, "server.log"), "Dev joined the game", 900)
     if not ok:
@@ -393,6 +411,8 @@ try:
         run_glass(); raise SystemExit(0)
     if os.environ.get("SCENARIO") == "water_min":
         run_water_min(); raise SystemExit(0)
+    if os.environ.get("SCENARIO") == "player_shadow":
+        run_player_shadow(); raise SystemExit(0)
     cmd("op Dev")
     for g in ("doDaylightCycle false", "doWeatherCycle false", "minecraft:advance_time false",
               "minecraft:advance_weather false"):
