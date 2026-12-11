@@ -323,6 +323,29 @@ def run_water():
     cmd("gamemode creative Dev"); cmd("tp Dev 0.5 152 0.5 0 22"); shot("w5_pond_trees", settle)
     key("F1"); key("F3"); cmd(f"gamemode spectator Dev"); cmd(f"tp Dev {ox} 66 {oz} -90 8"); shot("w_ocean_f3", settle)
 
+
+def run_glass():
+    """Ombres colorées du verre teinté sur l'herbe : soleil du matin (ombres longues vers l'ouest)."""
+    settle = int(os.environ.get("SETTLE", "20"))
+    cmd("op Dev")
+    for g in ("doDaylightCycle false", "doWeatherCycle false", "minecraft:advance_time false",
+              "minecraft:advance_weather false"):
+        cmd("gamerule " + g)
+    cmd("weather clear"); cmd("time set 2500")
+    cmd("tp Dev 0 200 0"); cmd("spreadplayers 0 0 0 1 false Dev")
+    time.sleep(5); build_scene()
+    # verre à l'est (x=10..11) : le soleil du matin (est) projette les ombres vers l'ouest,
+    # sur l'herbe entre la caméra (x=1,5) et le verre
+    for c in ["fill 10 151 -6 11 153 -5 red_stained_glass",
+              "fill 10 151 -3 11 153 -2 lime_stained_glass",
+              "fill 10 151 0 10 153 2 blue_stained_glass_pane",
+              "fill 10 151 -9 11 153 -8 glass"]:
+        cmd(c)
+    cmd("tp Dev 1.5 155 -3 -90 32")
+    time.sleep(int(os.environ.get("FIRST_WAIT", "60"))); key("F1")
+    shot("glass_shadow_morning", settle + 10)
+    cmd("time set 4500"); shot("glass_shadow_late_morning", settle)
+
 try:
     ok = wait_log(os.path.join(out, "server.log"), "Dev joined the game", 900)
     if not ok:
@@ -336,6 +359,8 @@ try:
         run_v6(); raise SystemExit(0)
     if os.environ.get("SCENARIO") == "water":
         run_water(); raise SystemExit(0)
+    if os.environ.get("SCENARIO") == "glass":
+        run_glass(); raise SystemExit(0)
     cmd("op Dev")
     for g in ("doDaylightCycle false", "doWeatherCycle false", "minecraft:advance_time false",
               "minecraft:advance_weather false"):
