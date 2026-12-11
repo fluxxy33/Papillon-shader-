@@ -119,7 +119,7 @@ vec3 cloudScatter(float od, float mu, float powder, vec3 lightCol) {
     for (int i = 0; i < 4; i++) {
         float ph = mix(phaseHG(mu, 0.82 * c), phaseHG(mu, -0.25 * c), 0.28);
         s += b * exp(-od * a) * ph;
-        a *= 0.3; b *= 0.6; c *= 0.5;
+        a *= 0.45; b *= 0.5; c *= 0.5;
     }
     return lightCol * s * powder;
 }

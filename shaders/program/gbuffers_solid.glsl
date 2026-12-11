@@ -16,6 +16,7 @@ out vec2 lmcoord;
 out vec4 glcolor;
 out vec3 vNormal;
 out vec4 vTangent;
+out float plantH;
 flat out int blockId;
 
 void main() {
@@ -34,6 +35,9 @@ void main() {
     vec4 viewPos = gl_ModelViewMatrix * gl_Vertex;
 #ifdef TERRAIN
     vec3 playerPos = (gbufferModelViewInverse * viewPos).xyz;
+    // hauteur dans la plante (0 pied, 1 sommet) : occlusion entre les brins
+    float top = texcoord.y < mc_midTexCoord.y ? 1.0 : 0.0;
+    plantH = blockId == ID_PLANT ? top : blockId == ID_TALL_LOWER ? top * 0.5 : blockId == ID_TALL_UPPER ? 0.5 + 0.5 * top : 1.0;
     vec3 waved = applyWaving(playerPos, blockId, texcoord.y < mc_midTexCoord.y, lmcoord.y);
     if (waved != playerPos) gl_Position = gl_ProjectionMatrix * (gbufferModelView * vec4(waved, 1.0));
     else gl_Position = gl_ProjectionMatrix * viewPos;
@@ -55,6 +59,7 @@ in vec2 lmcoord;
 in vec4 glcolor;
 in vec3 vNormal;
 in vec4 vTangent;
+in float plantH;
 flat in int blockId;
 
 /* RENDERTARGETS: 0,1,2,3 */
@@ -85,7 +90,7 @@ void main() {
     vec4 albedo = texture(gtexture, texcoord);
 #ifdef TERRAIN
     albedo.rgb *= glcolor.rgb;
-    float vao = glcolor.a; // separateAo = true
+    float vao = glcolor.a * mix(0.45, 1.0, sqrt(saturate(plantH))); // separateAo = true
 #else
     albedo *= glcolor;
     float vao = 1.0;
