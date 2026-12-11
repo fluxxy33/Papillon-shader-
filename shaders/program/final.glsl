@@ -100,6 +100,8 @@ void main() {
     float l = luma(col);
     col = mix(vec3(l), col, SATURATION);
     col = saturate((col - 0.5) * CONTRAST + 0.5);
+    // remonte les hauts-médiums (sable, neige, pierre au soleil) sans toucher au blanc : f(1)=1, monotone
+    col += 0.6 * col * col * (1.0 - col);
 
     // vignette
     vec2 vc = texcoord - 0.5;
