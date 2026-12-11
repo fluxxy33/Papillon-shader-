@@ -85,6 +85,8 @@ vec3 getShadow(vec3 playerPos, vec3 worldN, float NdotL, bool foliage, float dit
         // aucun bloqueur opaque : seuls les translucides peuvent ombrer
         return shadowTap(sc.xy, z);
     }
+    // tous les points de recherche sont bloqués : on est au coeur de l'ombre, inutile de filtrer
+    if (count > 5.5) return vec3(0.0);
     blocker /= count;
     // contact plus dur : petits occulteurs proches (joueur, poteaux) nets
     float penumbra = (z - blocker) * 0.4 * SHADOW_SOFTNESS / f;

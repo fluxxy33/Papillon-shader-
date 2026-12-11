@@ -44,7 +44,7 @@ const int noiseTextureResolution = 256;
 // ---------- Ciel & atmosphère ----------
 #define STARS
 #define VOLUMETRIC_CLOUDS
-#define CLOUD_STEPS 40 // [16 24 32 40 48 64 96]
+#define CLOUD_STEPS 32 // [16 24 32 40 48 64 96]
 #define CLOUD_HEIGHT 260.0 // [160.0 192.0 220.0 260.0 320.0 400.0 500.0]
 #define CLOUD_THICKNESS 320.0 // [100.0 140.0 200.0 260.0 320.0]
 #define HIGH_CLOUDS
