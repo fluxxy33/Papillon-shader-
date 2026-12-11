@@ -57,7 +57,7 @@ vec3 renderMoon(vec3 dirW, vec3 moonDir, float ang, float aa) {
     const float r = 0.034;
     // auréole bleutée large et douce (lune « lumineuse » comme dans les références)
     vec3 col = vec3(0.6, 0.72, 1.0) * (exp(-ang * 40.0) * 0.03 + exp(-ang * 9.0) * 0.006);
-    if (ang > r + max(aa, r * 0.05)) return col;
+    if (ang > r + max(aa, r * 0.09)) return col;
     vec3 up = abs(moonDir.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
     vec3 e1 = normalize(cross(up, moonDir));
     vec3 e2 = cross(moonDir, e1);
@@ -65,11 +65,12 @@ vec3 renderMoon(vec3 dirW, vec3 moonDir, float ang, float aa) {
     float d2 = dot(q, q);
     vec3 n = vec3(q, sqrt(max(1.0 - d2, 0.0)));
     float ph = float(moonPhase) * (PI / 4.0);
-    vec3 L = vec3(sin(ph), 0.0, cos(ph));
+    vec3 L = vec3(-sin(ph), 0.0, cos(ph)); // côté éclairé comme dans les références (quartier : à droite)
     float nl = dot(n, L);
     // Lommel-Seeliger adouci vers Lambert : terminateur progressif, bord éclairé lumineux
     float ls = saturate(nl) / max(saturate(nl) + n.z, 0.05) * 2.0;
-    float lit = smoothstep(-0.2, 0.35, nl) * mix(ls, saturate(nl) * 1.25, 0.55);
+    // quasi lambertien : bord éclairé le plus lumineux, long dégradé vers la face sombre
+    float lit = smoothstep(-0.3, 0.45, nl) * mix(ls, saturate(nl) * 1.3, 0.85);
     // albédo : mers (basse fréquence) + régolithe + cratères
     vec2 t = q * 1.6 + 7.3;
     float maria = smoothstep(0.42, 0.68, valueNoise(t) * 0.6 + valueNoise(t * 2.3 + 1.7) * 0.4);
@@ -80,7 +81,7 @@ vec3 renderMoon(vec3 dirW, vec3 moonDir, float ang, float aa) {
     float cd = length(fract(cc) - cp) / (0.12 + 0.2 * hash12(cell + 3.3));
     if (hash12(cell + 5.7) > 0.55) alb *= 1.0 - 0.15 * smoothstep(1.0, 0.6, cd) + 0.12 * smoothstep(0.6, 1.0, cd) * smoothstep(1.3, 1.0, cd);
     // bord légèrement flou (diffusion atmosphérique), la lune masque l'auréole derrière elle
-    float disk = 1.0 - smoothstep(r - max(aa, r * 0.05), r + max(aa, r * 0.05), ang);
+    float disk = 1.0 - smoothstep(r - max(aa, r * 0.09), r + max(aa, r * 0.09), ang);
     col *= 1.0 - disk;
     col += vec3(0.92, 0.96, 1.0) * alb * (lit * 0.3 + 0.0025) * disk; // blanc légèrement bleuté
     return col;
