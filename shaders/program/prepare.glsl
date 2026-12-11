@@ -54,7 +54,9 @@ void main() {
     vec3 zen = atmosphereScatter(vec3(0.0, 1.0, 0.0), sunDirWorld(), moonDirWorld(), 8);
     vec3 zenHue = zen / max(dot(zen, vec3(0.2126, 0.7152, 0.0722)), 1e-6);
     col = mix(col, zenHue * lc, 0.4 * (1.0 - smoothstep(0.0, 0.35, dirS.y)) * smoothstep(-0.05, 0.25, sunDirWorld().y));
-    col = max(vec3(0.0), lc + (col - lc) * mix(1.0, 1.35, smoothstep(-0.05, 0.25, sunDirWorld().y)));
+    col = max(vec3(0.0), lc + (col - lc) * mix(1.0, 1.7, smoothstep(-0.05, 0.25, sunDirWorld().y)));
+    // soleil haut : bande d'horizon moins laiteuse (aussi couleur de la brume), couchant intact
+    col *= mix(1.0, mix(0.62, 1.0, smoothstep(0.0, 0.3, dirS.y)), smoothstep(0.15, 0.5, sunDirWorld().y) * (1.0 - rainStrength));
     // nuit : bleu nuit profond et saturé (vision scotopique), plus dense vers le zénith ;
     // l'horizon reste plus clair mais bleuté au lieu de gris
     float nightF = smoothstep(0.02, -0.18, sunDirWorld().y) * (1.0 - 0.7 * rainStrength);
