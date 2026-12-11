@@ -105,7 +105,7 @@ vec3 sunDirectColor(vec3 sunDir) {
     return transmittanceToTop(ATMO_ORIGIN, sunDir) * vec3(1.0, 0.96, 0.92) * 3.4 * SUN_INTENSITY;
 }
 vec3 moonDirectColor(vec3 moonDir) {
-    return transmittanceToTop(ATMO_ORIGIN, moonDir) * vec3(0.75, 0.85, 1.15) * 3.4 * MOON_RATIO * 6.0 * SUN_INTENSITY;
+    return transmittanceToTop(ATMO_ORIGIN, moonDir) * vec3(0.58, 0.76, 1.3) * 3.4 * MOON_RATIO * 6.0 * SUN_INTENSITY;
 }
 
 // Couleurs utilisées par tout le pipeline. A appeler dans les vertex shaders

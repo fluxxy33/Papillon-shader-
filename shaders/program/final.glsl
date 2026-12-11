@@ -84,7 +84,7 @@ void main() {
 
     // vision nocturne (effet Purkinje) : les zones très sombres virent au bleu et se désaturent
     float sceneL = luma(col);
-    float scotopic = (1.0 - smoothstep(0.0005, 0.03, sceneL)) * 0.65 * (1.0 - nightVision);
+    float scotopic = (1.0 - smoothstep(0.0005, 0.05, sceneL)) * 0.65 * (1.0 - nightVision);
     col = mix(col, sceneL * vec3(0.55, 0.78, 1.2), scotopic);
     col *= exposure * EXPOSURE;
 
