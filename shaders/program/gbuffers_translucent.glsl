@@ -55,32 +55,36 @@ const vec3 WATER_SCATTER = vec3(0.010, 0.046, 0.085);
 vec3 reflection(vec3 viewPos, vec3 N, float skylight, float dither, out float ssrHit, bool fullClouds) {
     vec3 R = reflect(normalize(viewPos), N);
     vec3 Rw = mat3(gbufferModelViewInverse) * R;
-#if defined NETHER || defined END
-    vec3 sky = skyAmbientColor() * 0.6;
-#else
-    vec3 sky = skyFromLut(vec3(Rw.x, abs(Rw.y), Rw.z));
-#ifdef VOLUMETRIC_CLOUDS
-    vec3 Rs = normalize(vec3(Rw.x, max(abs(Rw.y), 0.02), Rw.z));
-    vec4 cl;
-#ifdef WATER_CLOUD_REFLECTIONS
-    // eau : vrais nuages volumétriques dans le reflet (peu de pas, le reflet est flou)
-    if (fullClouds) cl = renderClouds(Rs, lightDirWorld(), skyLightColor(), skyAmbientColor(), dither, 10, 1e9);
-    else
-#endif
-    cl = renderCloudsCheap(Rs, skyLightColor(), skyAmbientColor());
-    sky = sky * cl.a + cl.rgb;
-#endif
-#endif
-    // pas de ciel dans les grottes
-    sky *= smoothstep(0.35, 0.9, skylight);
-    sky += skyAmbientColor() * 0.02 + blockLightColor() * blockLightFalloff(lmcoord.x) * 0.1;
     ssrHit = 0.0;
+    vec4 ssr = vec4(0.0);
 #ifdef WATER_REFLECTIONS
-    vec4 ssr = traceSSR(viewPos, R, dither);
+    // SSR d'abord : s'il couvre tout le reflet, le ciel et les nuages sont inutiles
+    ssr = traceSSR(viewPos, R, dither);
     ssrHit = ssr.a;
-    sky = mix(sky, ssr.rgb, ssr.a);
 #endif
-    return sky;
+    float skyVis = smoothstep(0.35, 0.9, skylight); // pas de ciel dans les grottes
+    vec3 sky = vec3(0.0);
+    if (ssr.a < 0.999 && skyVis > 0.0) {
+#if defined NETHER || defined END
+        sky = skyAmbientColor() * 0.6;
+#else
+        sky = skyFromLut(vec3(Rw.x, abs(Rw.y), Rw.z));
+#ifdef VOLUMETRIC_CLOUDS
+        vec3 Rs = normalize(vec3(Rw.x, max(abs(Rw.y), 0.02), Rw.z));
+        vec4 cl;
+#ifdef WATER_CLOUD_REFLECTIONS
+        // eau : vrais nuages volumétriques dans le reflet (peu de pas, le reflet est flou)
+        if (fullClouds) cl = renderClouds(Rs, lightDirWorld(), skyLightColor(), skyAmbientColor(), dither, 10, 1e9);
+        else
+#endif
+        cl = renderCloudsCheap(Rs, skyLightColor(), skyAmbientColor());
+        sky = sky * cl.a + cl.rgb;
+#endif
+#endif
+        sky *= skyVis;
+    }
+    sky += skyAmbientColor() * 0.02 + blockLightColor() * blockLightFalloff(lmcoord.x) * 0.1;
+    return mix(sky, ssr.rgb, ssr.a);
 }
 
 void main() {
