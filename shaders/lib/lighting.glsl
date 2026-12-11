@@ -68,6 +68,8 @@ vec3 lightDirWorld() { return normalize(mat3(gbufferModelViewInverse) * shadowLi
 
 // Visibilité de la lumière directe (ombres + nuages + fuites en grotte)
 vec3 shadowVisibility(vec3 playerPos, vec3 worldN, float NdotL, bool foliage, float skylight, float dither) {
+    // grottes (aucune lumière du ciel) : résultat nul de toute façon, on saute la carte d'ombre
+    if (skylight <= 0.0) return vec3(0.0);
     vec3 shadow = vec3(1.0);
     float skyFallback = smoothstep(0.82, 0.97, skylight);
 #ifdef SHADOWS
