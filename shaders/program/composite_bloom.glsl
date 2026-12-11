@@ -70,7 +70,7 @@ void main() {
         // sombres que les références) ; plafond relevé pour des nuits lisibles
         // sous l'eau : clé plus basse, ambiance plus sombre et plus dense
         // (sinon l'exposition auto rattrape tout assombrissement du brouillard)
-        float key = isEyeInWater == 1 ? 0.16 : 0.23;
+        float key = isEyeInWater == 1 ? 0.15 : 0.21; // un peu moins lumineux partout (~ -9 %)
         float target = clamp(key / avg, 0.06, 3.6); // plafond : nuits sombres mais lisibles (entre Bliss et l'ancien 6,0)
         if (!(prev > 0.0) || isinf(prev) || isnan(prev)) prev = target;
         float speed = target > prev ? 1.1 : 2.2; // les yeux s'adaptent plus vite à la lumière

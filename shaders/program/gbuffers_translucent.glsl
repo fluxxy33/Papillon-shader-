@@ -202,7 +202,10 @@ void main() {
             vec3 refl = reflection(vViewPos, N, skyL, dither, ssrHit, true);
             col = mix(refracted, refl, F);
 #if !defined NETHER && !defined END
-            float spec = (ggxSpecular(N, V, L, 0.035) + ggxSpecular(N, V, L, 0.12) * 0.5 + ggxSpecular(N, V, L, 0.35) * 0.25) * F * saturate(dot(N, L));
+            // au loin, les vagues sous le pixel élargissent le reflet : traînée de soleil scintillante
+            float rFar = smoothstep(15.0, 220.0, dist);
+            float spec = (ggxSpecular(N, V, L, mix(0.035, 0.09, rFar)) + ggxSpecular(N, V, L, mix(0.12, 0.22, rFar)) * 0.5 + ggxSpecular(N, V, L, 0.35) * 0.25) * F * saturate(dot(N, L));
+            spec *= 1.0 + 1.5 * (1.0 - smoothstep(0.05, 0.3, lightDirWorld().y)); // soleil bas : traînée dorée plus marquée
             float cs = 1.0;
 #if defined CLOUD_SHADOWS && defined VOLUMETRIC_CLOUDS
             cs = cloudShadow(vWorldPos, lightDirWorld());

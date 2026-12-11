@@ -101,7 +101,7 @@ def make_texture(sim):
 
 if __name__=="__main__":
     out=sys.argv[1] if len(sys.argv)>1 else "voxel"
-    cases=[("jour",50,dict(yaw=15,pitch=-12)),("ciel",40,dict(yaw=60,pitch=18)),("soir",6,dict(yaw=80,pitch=-6)),("matin",8,dict(yaw=-80,pitch=-4)),("nuit",-35,dict(yaw=15,pitch=-12)),("pluie",45,dict(yaw=15,pitch=-12,rain=1.0)),("colline",50,dict(yaw=15,pitch=-22,camY=110.0)),("minuit",-89.5,dict(yaw=15,pitch=20)),("eau",35,dict(yaw=0,pitch=-8,camY=64.6,camZ=-48.0)),("eau2",35,dict(yaw=180,pitch=-22,camY=74.0,camZ=-30.0)),("eau_soir",7,dict(yaw=0,pitch=-6,camY=64.6,camZ=-48.0)),("sous_eau",35,dict(yaw=100,pitch=4,camY=61.0,camZ=-54.0,eyeWater=1)),("sous_eau_haut",35,dict(yaw=100,pitch=50,camY=60.0,camZ=-54.0,eyeWater=1)),("lune",-35,dict(yaw=-106.6,pitch=28)),("soleil",35,dict(yaw=73.4,pitch=28)),("soleil_bas",4,dict(yaw=88,pitch=2))]
+    cases=[("jour",50,dict(yaw=15,pitch=-12)),("ciel",40,dict(yaw=60,pitch=18)),("soir",6,dict(yaw=80,pitch=-6)),("matin",8,dict(yaw=-80,pitch=-4)),("nuit",-35,dict(yaw=15,pitch=-12)),("pluie",45,dict(yaw=15,pitch=-12,rain=1.0)),("colline",50,dict(yaw=15,pitch=-22,camY=110.0)),("minuit",-89.5,dict(yaw=15,pitch=20)),("eau",35,dict(yaw=0,pitch=-8,camY=64.6,camZ=-48.0)),("eau2",35,dict(yaw=180,pitch=-22,camY=74.0,camZ=-30.0)),("eau_soir",7,dict(yaw=0,pitch=-6,camY=64.6,camZ=-48.0)),("sous_eau",35,dict(yaw=100,pitch=4,camY=61.0,camZ=-54.0,eyeWater=1)),("sous_eau_haut",35,dict(yaw=100,pitch=50,camY=60.0,camZ=-54.0,eyeWater=1)),("lune",-35,dict(yaw=-106.6,pitch=28)),("soleil",35,dict(yaw=73.4,pitch=28)),("soleil_bas",4,dict(yaw=88,pitch=2)),("eau_soleil",6,dict(yaw=86,pitch=-5,camY=64.6,camZ=-48.0))]
     sel=sys.argv[2:] or [c[0] for c in cases]
     for name,el,kw in cases:
         if name not in sel: continue
