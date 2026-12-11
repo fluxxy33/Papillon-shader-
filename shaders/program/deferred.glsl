@@ -82,6 +82,9 @@ float viewZFromDepth(float depth) {
 // Occlusion ambiante en espace écran (hémisphère orientée par la normale)
 float computeSSAO(vec3 viewPos, vec3 N, float dither) {
 #ifdef SSAO
+    // au-delà de 160 blocs le rayon projeté fait < 3 px : invisible, on saute
+    float aoFade = 1.0 - smoothstep(110.0, 160.0, -viewPos.z);
+    if (aoFade <= 0.0) return 1.0;
     vec3 up = abs(N.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
     vec3 T = normalize(cross(up, N));
     vec3 B = cross(N, T);
@@ -102,7 +105,7 @@ float computeSSAO(vec3 viewPos, vec3 N, float dither) {
         occ += step(0.03, diff) * saturate(radius * 1.5 / abs(viewPos.z - sz));
     }
     float ao = 1.0 - occ / float(SSAO_SAMPLES);
-    return pow(saturate(ao), SSAO_STRENGTH * 1.4);
+    return mix(1.0, pow(saturate(ao), SSAO_STRENGTH * 1.4), aoFade);
 #else
     return 1.0;
 #endif

@@ -92,12 +92,14 @@ vec3 getShadow(vec3 playerPos, vec3 worldN, float NdotL, bool foliage, float dit
     float penumbra = (z - blocker) * 0.15 * SHADOW_SOFTNESS / f;
     radius = clamp(baseRadius + penumbra, baseRadius, searchR);
 #endif
+    // au loin un texel d'ombre couvre plusieurs pixels : moitié des échantillons (le TAA lisse)
+    int n = dot(playerPos, playerPos) > 4096.0 ? max(SHADOW_SAMPLES / 2, 4) : SHADOW_SAMPLES;
     float vis = 0.0;
-    for (int i = 0; i < SHADOW_SAMPLES; i++) {
-        vec2 o = vogelDisk(i, SHADOW_SAMPLES, phi) * radius;
+    for (int i = 0; i < n; i++) {
+        vec2 o = vogelDisk(i, n, phi) * radius;
         vis += step(z, texture(shadowtex1, sc.xy + o).r);
     }
-    vis /= float(SHADOW_SAMPLES);
+    vis /= float(n);
     return vis > 0.0 ? vis * translucentTint(sc.xy, z) : vec3(0.0);
 }
 
