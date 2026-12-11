@@ -12,7 +12,7 @@ uniform sampler2D cloudWeatherTex; // 256^2 : R couverture, G type, B couche hau
 
 const float CLOUD_TOP = CLOUD_HEIGHT + CLOUD_THICKNESS;
 const float CLOUD_HIGH = CLOUD_HEIGHT + CLOUD_THICKNESS + 900.0; // couche haute (plane)
-const float CLOUD_SIGMA = 0.11; // coefficient d'extinction pour une densité de 1
+const float CLOUD_SIGMA = 0.16; // coefficient d'extinction pour une densité de 1
 
 float cloudCoverage() { return CLOUD_COVERAGE + rainStrength * 0.35 + wetness * 0.1; }
 
@@ -57,7 +57,7 @@ float cloudDensityAt(vec3 wp, bool detail, float time) {
         float dfbm = dn.r * 0.625 + dn.g * 0.25 + dn.b * 0.125;
         // bords vaporeux en bas, bourgeonnants en haut
         float er = mix(dfbm, 1.0 - dfbm, saturate(h * 5.0));
-        d = saturate(remap(d, er * 0.45, 1.0, 0.0, 1.0));
+        d = saturate(remap(d, er * 0.55, 1.0, 0.0, 1.0));
     }
     // plus dense vers le haut (bases plus claires, coeur plus épais)
     return d * mix(0.7, 1.4, saturate(h * 1.6));
@@ -119,7 +119,7 @@ vec3 cloudScatter(float od, float mu, float powder, vec3 lightCol) {
     for (int i = 0; i < 4; i++) {
         float ph = mix(phaseHG(mu, 0.82 * c), phaseHG(mu, -0.25 * c), 0.28);
         s += b * exp(-od * a) * ph;
-        a *= 0.42; b *= 0.55; c *= 0.5;
+        a *= 0.3; b *= 0.6; c *= 0.5;
     }
     return lightCol * s * powder;
 }
@@ -136,6 +136,8 @@ vec4 renderClouds(vec3 dirW, vec3 Lw, vec3 lightCol, vec3 skyAmb, float dither, 
     // encore la lumière et s'embrasent
     float sunH = normalize(mat3(gbufferModelViewInverse) * sunPosition).y;
     float nightF = mix(0.15, 1.0, smoothstep(-0.05, 0.08, sunH));
+    // soleil haut : lumière plus blanche dans les nuages (cumulus blancs, pas beiges)
+    lightCol = mix(lightCol, vec3(luma(lightCol)), 0.4 * smoothstep(0.15, 0.6, sunH));
     float sunBoost = 6.5 * nightF
                    * (1.0 + 1.5 * (1.0 - smoothstep(0.0, 0.3, sunH)) * step(0.0, sunH));
 
