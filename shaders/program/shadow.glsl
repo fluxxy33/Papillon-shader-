@@ -84,9 +84,10 @@ void main() {
     if (blockId == ID_WATER) {
 #ifdef WATER_CAUSTICS
         float c = waterCaustics(worldPos.xz);
-        shadowColorOut = vec4(vec3(0.62, 0.86, 1.0) * c, 1.0);
+        // moyenne ~1 : les caustiques redistribuent la lumière sans assombrir le fond
+        shadowColorOut = vec4(vec3(0.9, 0.97, 1.0) * c * 1.35, 1.0);
 #else
-        shadowColorOut = vec4(0.62, 0.86, 1.0, 1.0);
+        shadowColorOut = vec4(0.9, 0.97, 1.0, 1.0);
 #endif
         return;
     }

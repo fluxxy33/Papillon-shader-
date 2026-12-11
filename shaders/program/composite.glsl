@@ -125,7 +125,7 @@ vec3 underwaterRays(vec3 dirW, float dist, float dither) {
         vec2 q = wrapWorld(p.xz + cameraPosition.xz - Lw.xz * ((p.y + cameraPosition.y) * invLy));
         float n = valueNoise(q * 0.16 + frameTimeCounter * vec2(0.05, 0.03)) * 0.65
                 + valueNoise(q * 0.41 - frameTimeCounter * vec2(0.04, 0.07)) * 0.35;
-        float shaft = 0.15 + 3.0 * smoothstep(0.55, 0.78, n);
+        float shaft = 0.1 + 3.2 * smoothstep(0.6, 0.8, n);
         sum += vec3(getShadowOpaque(p) * shaft * exp(-float(i) * stepLen * 0.06));
     }
     // vers la surface la colonne d'eau est courte : on garde des puits lisibles
