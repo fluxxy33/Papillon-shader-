@@ -68,7 +68,10 @@ void main() {
         float avg = exp(logSum / wSum);
         // clé d'exposition (mesurée en jeu : 0,15 donnait des scènes ~25 % plus
         // sombres que les références) ; plafond relevé pour des nuits lisibles
-        float target = clamp(0.23 / avg, 0.06, 6.0);
+        // sous l'eau : clé plus basse, ambiance plus sombre et plus dense
+        // (sinon l'exposition auto rattrape tout assombrissement du brouillard)
+        float key = isEyeInWater == 1 ? 0.16 : 0.23;
+        float target = clamp(key / avg, 0.06, 6.0);
         if (!(prev > 0.0) || isinf(prev) || isnan(prev)) prev = target;
         float speed = target > prev ? 1.1 : 2.2; // les yeux s'adaptent plus vite à la lumière
         exposure = mix(prev, target, 1.0 - exp(-frameTime * speed));
