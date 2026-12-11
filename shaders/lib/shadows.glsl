@@ -89,7 +89,7 @@ vec3 getShadow(vec3 playerPos, vec3 worldN, float NdotL, bool foliage, float dit
     if (count > 5.5) return vec3(0.0);
     blocker /= count;
     // contact plus dur : petits occulteurs proches (joueur, poteaux) nets
-    float penumbra = (z - blocker) * 0.4 * SHADOW_SOFTNESS / f;
+    float penumbra = (z - blocker) * 0.15 * SHADOW_SOFTNESS / f;
     radius = clamp(baseRadius + penumbra, baseRadius, searchR);
 #endif
     float vis = 0.0;
