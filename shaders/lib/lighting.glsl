@@ -186,7 +186,8 @@ vec3 shadeSurface(SurfaceData s, float dither) {
 #if defined NETHER || defined END
         vec3 env = skyAmb * 0.5;
 #else
-        vec3 env = skyFromLut(Rw) * smoothstep(0.4, 0.95, s.lightmap.y);
+        // pluie : ciel couvert diffus, reflet plus sombre (sinon flaques blanches "neigeuses")
+        vec3 env = skyFromLut(Rw) * smoothstep(0.4, 0.95, s.lightmap.y) * (1.0 - 0.5 * rainStrength);
 #endif
         env += block * 0.15;
         vec3 F = fresnelSchlick(dot(s.normal, V), F0);

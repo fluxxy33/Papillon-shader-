@@ -120,8 +120,8 @@ void computeLightColors(out vec3 lightCol, out vec3 skyAmbient) {
 #else
     vec3 sunDir = sunDirWorld();
     vec3 moonDir = moonDirWorld();
-    lightCol = sunDir.y > 0.0 ? sunDirectColor(sunDir) : moonDirectColor(moonDir);
-    lightCol *= 1.0 - rainStrength * 0.92;
+    vec3 clearCol = sunDir.y > 0.0 ? sunDirectColor(sunDir) : moonDirectColor(moonDir);
+    lightCol = clearCol * (1.0 - rainStrength * 0.92);
 
     vec3 up  = atmosphereScatter(vec3(0.0, 1.0, 0.0), sunDir, moonDir, 8);
     vec3 hs  = atmosphereScatter(normalize(vec3(sunDir.x, 0.3, sunDir.z)), sunDir, moonDir, 8);
@@ -129,7 +129,8 @@ void computeLightColors(out vec3 lightCol, out vec3 skyAmbient) {
     skyAmbient = (up * 0.5 + hs * 0.25 + ha * 0.25) * PI * 0.5 * SKY_LIGHT_INTENSITY;
     skyAmbient = mix(skyAmbient, vec3(luma(skyAmbient)), 0.5); // ombres légèrement bleutées, murs gris neutres
     // nuit : la lune éclaire aussi le ciel (sol lisible, gris-bleu)
-    if (sunDir.y <= 0.0) skyAmbient += lightCol * vec3(0.7, 0.85, 1.3) * 0.35; // clair de lune bleuté
+    // (orage : la lune diffuse encore à travers les nuages, sinon nuit d'orage noire)
+    if (sunDir.y <= 0.0) skyAmbient += clearCol * (1.0 - rainStrength * 0.2) * vec3(0.7, 0.85, 1.3) * 0.35; // clair de lune bleuté
     skyAmbient += vec3(0.010, 0.012, 0.02) * 0.15; // lueur nocturne minimale
 #endif
 }
