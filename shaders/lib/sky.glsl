@@ -70,7 +70,7 @@ vec3 renderMoon(vec3 dirW, vec3 moonDir, float ang, float aa) {
     // Lommel-Seeliger adouci vers Lambert : terminateur progressif, bord éclairé lumineux
     float ls = saturate(nl) / max(saturate(nl) + n.z, 0.05) * 2.0;
     // quasi lambertien : bord éclairé le plus lumineux, long dégradé vers la face sombre
-    float lit = smoothstep(-0.3, 0.45, nl) * mix(ls, saturate(nl) * 1.3, 0.85);
+    float lit = smoothstep(-0.35, 0.6, nl) * mix(ls, saturate(nl) * 1.3, 0.85);
     // albédo : mers (basse fréquence) + régolithe + cratères
     vec2 t = q * 1.6 + 7.3;
     float maria = smoothstep(0.42, 0.68, valueNoise(t) * 0.6 + valueNoise(t * 2.3 + 1.7) * 0.4);
@@ -83,7 +83,8 @@ vec3 renderMoon(vec3 dirW, vec3 moonDir, float ang, float aa) {
     // bord légèrement flou (diffusion atmosphérique), la lune masque l'auréole derrière elle
     float disk = 1.0 - smoothstep(r - max(aa, r * 0.09), r + max(aa, r * 0.09), ang);
     col *= 1.0 - disk;
-    col += vec3(0.92, 0.96, 1.0) * alb * (lit * 0.3 + 0.0025) * disk; // blanc légèrement bleuté
+    // assez sombre pour que le tonemap garde le dégradé (sinon tout le disque sature en blanc)
+    col += vec3(0.86, 0.9, 1.0) * alb * (lit * 0.14 + 0.002) * disk; // gris lavande lumineux
     return col;
 }
 
