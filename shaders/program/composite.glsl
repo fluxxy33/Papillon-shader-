@@ -116,13 +116,21 @@ vec3 underwaterRays(vec3 dirW, float dist, float dither) {
     float mu = dot(dirW, lightDirW());
     vec3 start = gbufferModelViewInverse[3].xyz;
     vec3 sum = vec3(0.0);
+    vec3 Lw = lightDirW();
+    float invLy = 1.0 / max(Lw.y, 0.15);
     for (int i = 0; i < VL_STEPS; i++) {
         vec3 p = start + dirW * ((float(i) + dither) * stepLen);
-        sum += getShadowFast(p) * exp(-float(i) * stepLen * 0.06);
+        // puits de lumière : motif large projeté le long du soleil (les caustiques
+        // fines de la carte d'ombre se moyennent sur des pas de plusieurs blocs)
+        vec2 q = wrapWorld(p.xz + cameraPosition.xz - Lw.xz * ((p.y + cameraPosition.y) * invLy));
+        float n = valueNoise(q * 0.16 + frameTimeCounter * vec2(0.05, 0.03)) * 0.65
+                + valueNoise(q * 0.41 - frameTimeCounter * vec2(0.04, 0.07)) * 0.35;
+        float shaft = 0.15 + 3.0 * smoothstep(0.55, 0.78, n);
+        sum += vec3(getShadowOpaque(p) * shaft * exp(-float(i) * stepLen * 0.06));
     }
     sum *= stepLen;
     float phase = phaseHG(mu, 0.55) * 0.7 + 0.3 / (4.0 * PI);
-    return lightCol * vec3(0.25, 0.75, 1.0) * phase * sum * 0.04 * VL_STRENGTH;
+    return lightCol * vec3(0.25, 0.75, 1.0) * phase * sum * 0.06 * VL_STRENGTH;
 #else
     return vec3(0.0);
 #endif

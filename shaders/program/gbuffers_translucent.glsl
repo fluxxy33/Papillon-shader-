@@ -49,7 +49,7 @@ layout(location = 0) out vec4 outColor;
 layout(location = 1) out vec4 outLight; // lumière de la surface (pour le brouillard)
 
 const vec3 WATER_ABSORB = vec3(0.15, 0.045, 0.035);
-const vec3 WATER_SCATTER = vec3(0.012, 0.055, 0.075);
+const vec3 WATER_SCATTER = vec3(0.010, 0.046, 0.085);
 
 // reflet : SSR + ciel + nuages + halo solaire
 vec3 reflection(vec3 viewPos, vec3 N, float skylight, float dither, out float ssrHit, bool fullClouds) {
