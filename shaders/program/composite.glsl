@@ -89,8 +89,9 @@ void main() {
 #else
         // brume + rayons de lumière (les nuages et le ciel sont aussi voilés au loin)
         float pixelSky = sky ? 1.0 : unpackLightmap(texelFetch(colortex1, px, 0).z).y;
-        // dans les grottes, la brume s'assombrit (lumière du ciel du pixel)
-        float caveF = mix(0.05, 1.0, smoothstep(0.0, 0.7, pixelSky));
+        // dans les grottes, la brume s'assombrit (lumière du ciel du pixel) ; mais vue de dehors,
+        // l'air entre la caméra et l'entrée est éclairé : la brume voile aussi les grottes lointaines
+        float caveF = mix(0.05, 1.0, smoothstep(0.0, 0.7, max(pixelSky, eyeSky * smoothstep(16.0, 64.0, dist))));
         float border;
         float volDist = volumeDistance(sky, dist, dirW, viewPos, border);
         // bord de la distance de rendu : le terrain devient exactement un pixel de ciel

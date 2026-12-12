@@ -107,7 +107,7 @@ float cloudLightOD(vec3 p, vec3 Lw, float dither, bool far) {
         float rad = 0.05 * (float(i) + 0.5) / float(n);
         vec3 dir = normalize(Lw + (e1 * cos(ang) + e2 * sin(ang)) * rad);
         vec3 q = p + dir * t;
-        od += cloudDensity(q, i < 2) * stepL;
+        od += cloudDensity(q, i < 2 && !far) * stepL;
         stepL *= grow;
         t += stepL;
     }
@@ -162,7 +162,8 @@ vec4 renderClouds(vec3 dirW, vec3 Lw, vec3 lightCol, vec3 skyAmb, float dither, 
             tmin = 0.0;
             tmax = dirW.y > 0.0 ? tB : tA;
         }
-        tmax = min(min(tmax, tmin + 4200.0), maxDist);
+        // trajet dans la couche limité : au ras de l'horizon des pas trop longs scintillent
+        tmax = min(min(tmax, tmin + 2600.0), maxDist);
         if (tmax > tmin && tmin < 16000.0) {
             float stepLen = (tmax - tmin) / float(steps);
             float t = tmin + stepLen * dither;
@@ -171,7 +172,8 @@ vec4 renderClouds(vec3 dirW, vec3 Lw, vec3 lightCol, vec3 skyAmb, float dither, 
             int lit = 0;
             for (int i = 0; i < steps; i++) {
                 vec3 p = ro + dirW * t;
-                float d = cloudDensity(p, true);
+                // au loin l'érosion fine fait moins d'un pixel : elle ne fait que scintiller (et coûte)
+                float d = cloudDensity(p, t < 2500.0);
                 if (d > 0.003) {
                     if (firstHit < 0.0) firstHit = t;
                     float h = saturate((p.y - CLOUD_HEIGHT) / CLOUD_THICKNESS);
