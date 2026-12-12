@@ -1,9 +1,11 @@
 # Changelog
 
-## 1.0.1 — en préparation
+## 1.0.1 — 12/12/2026
 
-- Relief généré nettement plus visible (force 1,5 par défaut + micro-ombrage des creux)
 - Brume de jour plus grise, moins bleu-violet (plus proche du gris acier)
+- Entrées de grottes lointaines voilées par la brume (elles restaient noires)
+- Nuages lointains sans scintillement près de l'horizon
+- Nuages lointains un peu moins coûteux
 
 ## 1.0.0 — 12/12/2026
 
