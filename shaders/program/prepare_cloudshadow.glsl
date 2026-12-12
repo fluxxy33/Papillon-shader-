@@ -13,9 +13,14 @@ void main() { gl_Position = ftransform(); }
 /* RENDERTARGETS: 11 */
 layout(location = 0) out vec4 outShadow;
 
+uniform sampler2D colortex11; // contenu de l'image précédente (tampon alterné)
+
 void main() {
     float v = 1.0;
 #if defined CLOUD_SHADOWS && defined VOLUMETRIC_CLOUDS && !defined NETHER && !defined END
+    // une image sur deux : on garde la carte précédente (nuages et soleil bougent très peu
+    // en une image ; le décalage dû à la caméra reste bien sous un texel de 8 blocs)
+    if ((frameCounter & 1) == 1) { outShadow = texelFetch(colortex11, ivec2(gl_FragCoord.xy), 0); return; }
     vec3 Lw = normalize(mat3(gbufferModelViewInverse) * shadowLightPosition);
     if (Lw.y >= 0.03) {
         vec2 rel = (gl_FragCoord.xy / float(CLOUD_SHADOW_MAP_RES) * 2.0 - 1.0) * CLOUD_SHADOW_MAP_RANGE;
