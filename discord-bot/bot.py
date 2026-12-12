@@ -58,15 +58,14 @@ READ_ONLY = dict(send_messages=False, add_reactions=False, create_public_threads
 ACCESS = {
     # visible to everyone, even before accepting the rules; nobody but admins writes
     "public_ro": lambda r, e: {e: O(view_channel=True, **READ_ONLY)},
-    # members read, developers + moderators post (admins can always post)
-    "info": lambda r, e: {e: O(view_channel=False),
-                          r["Member"]: O(view_channel=True, **READ_ONLY),
+    # everyone reads (needed for Discord Onboarding), developers + moderators post
+    "info": lambda r, e: {e: O(view_channel=True, **READ_ONLY),
                           r["Developer"]: O(view_channel=True, send_messages=True),
                           r["Moderator"]: O(view_channel=True, send_messages=True)},
-    # normal chat for members who accepted the rules
-    "community": lambda r, e: {e: O(view_channel=False), r["Member"]: O(view_channel=True)},
-    # support: members ask, Support helpers moderate the threads and messages
-    "support": lambda r, e: {e: O(view_channel=False), r["Member"]: O(view_channel=True),
+    # open chat: Discord Onboarding needs channels where @everyone can see and write
+    "community": lambda r, e: {e: O(view_channel=True)},
+    # support: everyone asks, Support helpers moderate the threads and messages
+    "support": lambda r, e: {e: O(view_channel=True),
                              r["Support"]: O(view_channel=True, manage_messages=True, manage_threads=True)},
     # private testing area
     "beta": lambda r, e: {e: O(view_channel=False),
@@ -89,7 +88,7 @@ TWEAKS = {
                               r["Developer"]: O(view_channel=True, send_messages=True),
                               r["Moderator"]: O(view_channel=True, send_messages=True)},
     # gallery: images and videos, links allowed
-    "media": lambda r, e: {r["Member"]: O(view_channel=True, attach_files=True, embed_links=True)},
+    "media": lambda r, e: {e: O(view_channel=True, attach_files=True, embed_links=True)},
     # staff voice: moderators can move/mute people
     "staff_voice": lambda r, e: {r["Moderator"]: O(view_channel=True, connect=True, speak=True,
                                                    mute_members=True, move_members=True)},
@@ -98,14 +97,14 @@ TWEAKS = {
                           r["Support"]: O(view_channel=False),
                           r["Developer"]: O(view_channel=False)},
     # VIP lounge: VIPs and Nitro boosters (the booster role is added at build time if it exists)
-    "vip": lambda r, e: {r["Member"]: O(view_channel=False), r["VIP"]: O(view_channel=True)},
+    "vip": lambda r, e: {e: O(view_channel=False), r["VIP"]: O(view_channel=True)},
 }
 
 T = discord.ForumTag
 LAYOUT = [
     ("👋 START", "public_ro", [
         dict(kind="text", name="👋・welcome", topic="Welcome to Papillon Shaders!"),
-        dict(kind="text", name="📜・rules", topic="Read the rules and press the button to unlock the server."),
+        dict(kind="text", name="📜・rules", topic="Read the server rules."),
     ]),
     ("📢 INFO", "info", [
         dict(kind="text", name="📢・announcements", topic="Releases and important news."),
@@ -150,6 +149,10 @@ LAYOUT = [
         dict(kind="voice", name="🛡 Staff Voice", tweak="staff_voice"),
     ]),
 ]
+
+ONBOARDING_DEFAULTS = ["👋・welcome", "📜・rules", "📢・announcements", "📝・changelog", "📥・downloads",
+                       "❓・faq", "🎭・roles", "💬・general", "📸・screenshots", "🎲・off-topic",
+                       "❔・questions", "🛠・install-help", "🐛・bug-reports", "💡・suggestions"]
 
 RULES = [
     "Be respectful. No harassment, hate speech or discrimination.",
@@ -347,7 +350,15 @@ async def build(guild: discord.Guild, author: discord.Member):
         except discord.HTTPException as ex:
             errors.append(f"create {spec['name']}: {ex}")
 
-    # 5. content
+    # 5. Discord Onboarding: default channels (>= 7, of which >= 5 where @everyone can write)
+    if community:
+        defaults = [made[n] for n in ONBOARDING_DEFAULTS if n in made]
+        try:
+            await guild.edit_onboarding(default_channels=defaults, enabled=True, reason="Papillon setup")
+        except (discord.HTTPException, TypeError) as ex:
+            errors.append(f"Onboarding default channels (set them in Server Settings > Onboarding): {ex}")
+
+    # 6. content
     async def post(name, *embeds, view=None):
         ch = made.get(name)
         if ch is None:
@@ -362,12 +373,12 @@ async def build(guild: discord.Guild, author: discord.Member):
         "🦋 Welcome to Papillon Shaders",
         "The official server of **Papillon Shaders**, a realistic and fast shader pack for **Iris** "
         "on Minecraft 1.21.11 and 26.x.\n\n"
-        f"1. Read {rules.mention if rules else 'the rules'} and press **I accept the rules**\n"
+        f"1. Read {rules.mention if rules else 'the rules'} and press **I accept the rules** (gives the Member role)\n"
         f"2. Get the shader in {downloads.mention if downloads else 'downloads'}\n"
         "3. Share your screenshots and enjoy!"))
     await post("📜・rules",
                embed("📜 Rules", "\n".join(f"**{i}.** {t}" for i, t in enumerate(RULES, 1))
-                     + "\n\nPress the button below to unlock the server."),
+                     + "\n\nPress the button below to confirm you accept them."),
                view=VerifyView())
     await post("🎭・roles", embed(
         "🎭 Notification roles",
@@ -468,6 +479,7 @@ def print_plan():
             names.add(c["name"])
             print(f"  {c['kind']:6} {c['name']}" + (f"  (+{c['tweak']})" if "tweak" in c else ""))
     assert ROLE_NAMES[0] == "Creator" and all(p in ROLE_NAMES for p in PING_ROLES)
+    assert all(n in names for n in ONBOARDING_DEFAULTS)
     for needed in ("📜・rules", "📋・mod-logs", "📢・announcements", "📥・downloads"):
         assert needed in names, needed
     # overwrite merge keeps earlier values that a tweak leaves unset

@@ -35,23 +35,26 @@ Vérifier la structure sans se connecter : `python bot.py --plan`
 | Beta Tester | Accès à la catégorie BETA |
 | Content Creator | Rôle d'affichage (couleur, séparé dans la liste) |
 | Updates Ping / Beta Ping | Pris par les membres avec les boutons du salon roles |
-| Member | Donné par le bouton des règles : accès au serveur |
+| Member | Donné par le bouton des règles (membre ayant accepté les règles) |
 
 ## Permissions vérifiées salon par salon
 Légende : **W** = voit et écrit, **r** = lecture seule, **-** = ne voit pas. Creator et Admin ont tout.
+Les salons publics sont ouverts à **@everyone** : c'est obligatoire pour l'Accueil Discord (Onboarding), qui demande au moins 7 salons par défaut, dont 5 où tout le monde peut écrire. Le bot le configure tout seul.
 
-| Salon | Non vérifié | Member | Beta Tester | Support | Moderator | Developer | VIP |
-|---|---|---|---|---|---|---|---|
-| welcome, rules | r | r | r | r | r | r | r |
-| announcements, changelog, downloads, faq, roles | - | r | r | r | W | W | r |
-| general, screenshots (lent : 30 s), off-topic, bot-commands | - | W | W | W | W | W | W |
-| vip-lounge | - | - | - | - | - | - | W |
-| questions, install-help, forums bug-reports et suggestions | - | W | W | W + modère | W | W | W |
-| beta-announcements, beta-builds | - | - | r | - | W | W | - |
-| beta-feedback | - | - | W | - | W | W | - |
-| General, Gaming (vocal) | - | W | W | W | W | W | W |
-| staff-chat, Staff Voice | - | - | - | W | W | W | - |
-| mod-logs | - | - | - | - | r | - | - |
+| Salon | Tout le monde | Beta Tester | Support | Moderator | Developer | VIP |
+|---|---|---|---|---|---|---|
+| welcome, rules | r | r | r | r | r | r |
+| announcements, changelog, downloads, faq, roles | r | r | r | W | W | r |
+| general, screenshots (lent : 30 s), off-topic, bot-commands | W | W | W | W | W | W |
+| vip-lounge | - | - | - | - | - | W |
+| questions, install-help, forums bug-reports et suggestions | W | W | W + modère | W | W | W |
+| beta-announcements, beta-builds | - | r | - | W | W | - |
+| beta-feedback | - | W | - | W | W | - |
+| General, Gaming (vocal) | W | W | W | W | W | W |
+| staff-chat, Staff Voice | - | - | W | W | W | - |
+| mod-logs | - | - | - | r | - | - |
+
+Le bouton des règles donne le rôle **Member** : c'est une confirmation, pas un verrou. Pour obliger les nouveaux à accepter les règles avant d'écrire, active les règles natives de Discord : *Paramètres du serveur → Accueil (Onboarding) → Règles du serveur*.
 
 Les tags Fixed, Planned, Done et Rejected des forums sont réservés au staff.
 
