@@ -93,7 +93,9 @@ vec3 getShadow(vec3 playerPos, vec3 worldN, float NdotL, bool foliage, float dit
     radius = clamp(baseRadius + penumbra, baseRadius, searchR);
 #endif
     // au loin un texel d'ombre couvre plusieurs pixels : moitié des échantillons (le TAA lisse)
-    int n = dot(playerPos, playerPos) > 4096.0 ? max(SHADOW_SAMPLES / 2, 4) : SHADOW_SAMPLES;
+    // la nuit (lune, lumière ~50× plus faible) aussi : la pénombre lunaire n'a pas besoin du filtrage plein
+    bool halfN = dot(playerPos, playerPos) > 4096.0 || dot(sunPosition, shadowLightPosition) < 0.0;
+    int n = halfN ? max(SHADOW_SAMPLES / 2, 4) : SHADOW_SAMPLES;
     float vis = 0.0;
     for (int i = 0; i < n; i++) {
         vec2 o = vogelDisk(i, n, phi) * radius;
