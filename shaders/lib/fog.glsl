@@ -115,21 +115,24 @@ vec3 underwaterRays(vec3 dirW, float dist, float dither) {
     if (dot(lightCol, vec3(1.0)) < 1e-4) return vec3(0.0);
     // regard vers la surface : colonne prolongée (le faisceau descend de toute la surface visible)
     float maxD = min(dirW.y > 0.2 ? max(dist, 18.0) : dist, 48.0);
-    float stepLen = maxD / float(VL_STEPS);
+    // pas fixes (mêmes positions d'échantillon d'un pixel à l'autre) : pas de saut de couleur au bord des objets
+    float stepLen = 30.0 / float(VL_STEPS);
     float mu = dot(dirW, lightDirW());
     vec3 start = gbufferModelViewInverse[3].xyz;
     vec3 sum = vec3(0.0);
     vec3 Lw = lightDirW();
     float invLy = 1.0 / max(Lw.y, 0.15);
     for (int i = 0; i < VL_STEPS; i++) {
-        vec3 p = start + dirW * ((float(i) + dither) * stepLen);
+        float t = (float(i) + dither) * stepLen;
+        if (t > maxD) break;
+        vec3 p = start + dirW * t;
         // puits de lumière : motif large projeté le long du soleil (les caustiques
         // fines de la carte d'ombre se moyennent sur des pas de plusieurs blocs)
         vec2 q = wrapWorld(p.xz + cameraPosition.xz - Lw.xz * ((p.y + cameraPosition.y) * invLy));
         float n = valueNoise(q * 0.16 + frameTimeCounter * vec2(0.05, 0.03)) * 0.65
                 + valueNoise(q * 0.41 - frameTimeCounter * vec2(0.04, 0.07)) * 0.35;
         float shaft = 0.1 + 3.2 * smoothstep(0.6, 0.8, n);
-        sum += vec3(getShadowOpaque(p) * shaft * exp(-float(i) * stepLen * 0.06));
+        sum += vec3(getShadowOpaque(p) * shaft * exp(-t * 0.12) * 1.5);
     }
     // vers la surface la colonne d'eau est courte : on garde des puits lisibles
     // regard vers la surface : puits atténués (sinon traînées floues étirées sur la fenêtre de Snell)

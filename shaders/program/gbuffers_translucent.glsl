@@ -51,6 +51,14 @@ layout(location = 1) out vec4 outLight; // lumière de la surface (pour le broui
 const vec3 WATER_ABSORB = vec3(0.30, 0.080, 0.038);
 const vec3 WATER_SCATTER = vec3(0.010, 0.046, 0.085);
 
+// couleur limite du brouillard sous-marin dans la direction de vue (même formule que composite)
+vec3 underwaterFogColor(vec3 dirView) {
+    float eyeSky = float(eyeBrightnessSmooth.y) / 240.0;
+    vec3 scatterLight = skyAmbientColor() * (0.25 + 0.75 * eyeSky) * 0.9 + skyLightColor() * 0.3 * eyeSky;
+    float dy = (mat3(gbufferModelViewInverse) * dirView).y;
+    return WATER_SCATTER * scatterLight * 3.2 * mix(0.12, 0.75, smoothstep(-0.6, 0.95, dy));
+}
+
 // reflet : SSR + ciel + nuages + halo solaire
 vec3 reflection(vec3 viewPos, vec3 N, float skylight, float dither, out float ssrHit, bool fullClouds) {
     vec3 R = reflect(normalize(viewPos), N);
@@ -169,8 +177,7 @@ void main() {
             refracted = behind * absorb + scatter;
         } else {
             // fenêtre de Snell : au-delà de l'angle critique, réflexion totale
-            vec3 deep = WATER_SCATTER * (skyAmb * 0.9 + lightCol * 0.3) * 1.2;
-            refracted = mix(deep, behind, smoothstep(0.62, 0.72, cosT));
+            refracted = mix(underwaterFogColor(-V), behind, smoothstep(0.62, 0.72, cosT));
         }
 
         // --- lumière à travers les crêtes (contre-jour) et écume du rivage ---
@@ -205,8 +212,8 @@ void main() {
         if (underwater) {
             // vu d'en dessous : hors de la fenêtre de Snell (~48°), réflexion totale -> eau sombre, pas de ciel blanc
             float window = smoothstep(0.62, 0.72, cosT);
-            vec3 deep = skyAmbientColor() * vec3(0.03, 0.16, 0.22) * smoothstep(0.0, 0.6, skyL);
-            col = mix(deep, refracted * 0.85, window);
+            // hors fenêtre : exactement la couleur du brouillard sous-marin (aucune limite de couleur visible)
+            col = mix(underwaterFogColor(-V), refracted * 0.85, window);
         } else {
             float ssrHit;
             vec3 refl = reflection(vViewPos, N, skyL, dither, ssrHit, true);

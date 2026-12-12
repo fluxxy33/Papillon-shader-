@@ -11,6 +11,7 @@ void main() {
 
 #ifdef FSH
 uniform sampler2D colortex12;
+uniform sampler2D depthtex1;
 /* RENDERTARGETS: 0 */
 layout(location = 0) out vec4 outColor;
 
@@ -59,7 +60,9 @@ void main() {
         // plus clair vers la surface, bleu sombre vers le fond
         vec3 fogCol = WATER_SCATTER * scatterLight * 3.2 * mix(0.12, 0.75, smoothstep(-0.6, 0.95, dirW.y));
         col = col * exp(-WATER_ABSORB * d * 1.2 / WATER_CLARITY) + fogCol * (1.0 - exp(-d * 0.12 / WATER_CLARITY));
-        if (!hand) col += underwaterRays(dirW, d, dither);
+        // surface vue d'en dessous : rayons prolongés comme derrière elle (pas de limite de couleur sur la ligne d'eau)
+        bool surf = texelFetch(depthtex1, px, 0).r > depth + 1e-5;
+        if (!hand) col += underwaterRays(dirW, surf ? max(d, 30.0) : d, dither);
         // halo du soleil vu d'en dessous (diffusion vers l'avant) : éventail lumineux vers la surface
         float muS = dot(dirW, lightDirW());
         col += lightCol * vec3(0.35, 0.8, 1.0) * (phaseHG(muS, 0.8) * 0.035 + phaseHG(muS, 0.3) * 0.05) * eyeSky * (1.0 - exp(-d * 0.2)) * VL_STRENGTH;
