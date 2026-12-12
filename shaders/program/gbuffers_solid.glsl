@@ -128,6 +128,25 @@ void main() {
         if (nm.b > 0.0) vao *= mix(1.0, nm.b, 0.75); // AO LabPBR
     }
 #endif
+#if defined GENERATED_NORMALS && defined TERRAIN
+    // pas de normal map : relief déduit de la luminance de la texture (voisins dans la même tuile)
+    // shortcut: tuiles supposées alignées sur 16 px, faux au bord des textures non 16 px (packs HD)
+    if (N == normalize(vNormal) && dot(vTangent.xyz, vTangent.xyz) > 0.01) {
+        float fade = 1.0 - smoothstep(12.0, 40.0, length(screenToView(gl_FragCoord.xy / vec2(viewWidth, viewHeight), gl_FragCoord.z)));
+        if (fade > 0.0) {
+            ivec2 tc = ivec2(texcoord * vec2(textureSize(gtexture, 0)));
+            ivec2 org = tc & ~15, lc = tc & 15;
+            #define HT(dx, dy) luma(texelFetch(gtexture, org + ((lc + ivec2(dx, dy)) & 15), 0).rgb)
+            vec2 g = vec2(HT(1, 0) - HT(-1, 0), HT(0, 1) - HT(0, -1));
+            #undef HT
+            vec3 T = normalize(vTangent.xyz);
+            T = normalize(T - N * dot(T, N));
+            vec3 B = cross(N, T) * (vTangent.w < 0.0 ? -1.0 : 1.0);
+            vec3 tn = normalize(vec3(-g * GENERATED_NORMALS_STRENGTH * fade, 1.0));
+            N = normalize(mat3(T, B, N) * tn);
+        }
+    }
+#endif
 
     vec4 spec = vec4(0.0);
 #ifdef SPECULAR_MAPPING

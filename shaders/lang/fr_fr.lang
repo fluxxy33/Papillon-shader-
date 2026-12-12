@@ -112,3 +112,6 @@ option.WATER_FOAM=Écume du rivage
 option.WATER_FOAM.comment=Écume légère là où l'eau est peu profonde.
 option.CLOUD_TEMPORAL=Nuages temporels
 option.CLOUD_TEMPORAL.comment=Expérimental : recalcule un quart des nuages par image et reprojette le reste. Plus rapide sur certaines cartes, léger retard des nuages quand on tourne vite.
+option.GENERATED_NORMALS=Relief généré
+option.GENERATED_NORMALS.comment=Ajoute du relief aux textures vanilla quand le pack n'a pas de normal map.
+option.GENERATED_NORMALS_STRENGTH=Force du relief

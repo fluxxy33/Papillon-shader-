@@ -112,3 +112,6 @@ option.WATER_FOAM=Shore Foam
 option.WATER_FOAM.comment=Light foam where water is shallow.
 option.CLOUD_TEMPORAL=Temporal Clouds
 option.CLOUD_TEMPORAL.comment=Experimental: renders a quarter of the clouds each frame and reprojects the rest. Faster on some GPUs, slight cloud lag when turning fast.
+option.GENERATED_NORMALS=Generated Relief
+option.GENERATED_NORMALS.comment=Adds relief to vanilla textures when the resource pack has no normal map.
+option.GENERATED_NORMALS_STRENGTH=Relief Strength

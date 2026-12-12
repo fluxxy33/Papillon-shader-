@@ -93,6 +93,8 @@ const int noiseTextureResolution = 256;
 // ---------- Matériaux (packs de textures PBR) ----------
 #define NORMAL_MAPPING
 #define SPECULAR_MAPPING
+#define GENERATED_NORMALS // relief déduit de la texture quand le pack n'a pas de normal map
+#define GENERATED_NORMALS_STRENGTH 0.6 // [0.3 0.6 1.0 1.5]
 #define RAIN_PUDDLES
 //#define GLOWING_ORES
 
