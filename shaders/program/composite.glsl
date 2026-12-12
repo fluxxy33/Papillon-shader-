@@ -63,9 +63,9 @@ void main() {
         // surface vue d'en dessous : rayons prolongés comme derrière elle (pas de limite de couleur sur la ligne d'eau)
         bool surf = texelFetch(depthtex1, px, 0).r > depth + 1e-5;
         if (!hand) col += underwaterRays(dirW, surf ? max(d, 30.0) : d, dither);
-        // halo du soleil vu d'en dessous (diffusion vers l'avant) : éventail lumineux vers la surface
+        // halo du soleil vu d'en dessous : lobe serré (l'ancien lobe large faisait une grosse tache blanche)
         float muS = dot(dirW, lightDirW());
-        col += lightCol * vec3(0.35, 0.8, 1.0) * (phaseHG(muS, 0.8) * 0.035 + phaseHG(muS, 0.3) * 0.05) * eyeSky * (1.0 - exp(-d * 0.2)) * VL_STRENGTH;
+        col += lightCol * vec3(0.35, 0.8, 1.0) * (phaseHG(muS, 0.85) * 0.03 + phaseHG(muS, 0.3) * 0.015) * eyeSky * (1.0 - exp(-d * 0.2)) * VL_STRENGTH;
     } else if (isEyeInWater == 2) {
         col = mix(col, vec3(1.0, 0.28, 0.04) * 2.0, 1.0 - exp(-dist * 1.5));
     } else if (isEyeInWater == 3) {
