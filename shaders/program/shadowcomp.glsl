@@ -13,10 +13,9 @@ layout(rgba16f) uniform image3D lightImgA;
 layout(rgba16f) uniform image3D lightImgB;
 uniform vec3 previousCameraPosition;
 
-// lecture par le chemin des textures (cache de texels) plutôt que par imageLoad : mêmes valeurs
 vec3 loadPrev(ivec3 q, bool even) {
     if (any(lessThan(q, ivec3(0))) || any(greaterThanEqual(q, VOXEL_SIZE))) return vec3(0.0);
-    return even ? texelFetch(lightSamplerA, q, 0).rgb : texelFetch(lightSamplerB, q, 0).rgb;
+    return even ? imageLoad(lightImgA, q).rgb : imageLoad(lightImgB, q).rgb;
 }
 #endif
 
