@@ -211,9 +211,9 @@ void main() {
         vec3 col = refracted;
         if (underwater) {
             // vu d'en dessous : hors de la fenêtre de Snell (~48°), réflexion totale -> eau sombre, pas de ciel blanc
-            float window = smoothstep(0.62, 0.72, cosT);
+            float window = smoothstep(0.65, 0.70, cosT); // bord du cône de Snell plus net
             // hors fenêtre : exactement la couleur du brouillard sous-marin (aucune limite de couleur visible)
-            col = mix(underwaterFogColor(-V), refracted * 0.85, window);
+            col = mix(underwaterFogColor(-V), refracted * vec3(0.6, 0.75, 0.85), window); // ciel vu à travers l'eau : plus sombre et plus bleu
         } else {
             float ssrHit;
             vec3 refl = reflection(vViewPos, N, skyL, dither, ssrHit, true);

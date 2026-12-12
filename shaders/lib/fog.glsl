@@ -138,7 +138,9 @@ vec3 underwaterRays(vec3 dirW, float dist, float dither) {
     // regard vers la surface : puits atténués (sinon traînées floues étirées sur la fenêtre de Snell)
     sum *= stepLen * mix(0.4, 1.0, 1.0 - smoothstep(0.3, 0.8, dirW.y));
     float phase = phaseHG(mu, 0.55) * 0.5 + phaseHG(mu, 0.25) * 0.3 + 0.2 / (4.0 * PI);
-    return lightCol * vec3(0.25, 0.75, 1.0) * phase * sum * 0.09 * VL_STRENGTH;
+    // soleil bas : rayons désaturés et atténués (pas d'éventail jaune-vert au couchant)
+    vec3 rayCol = mix(vec3(luma(lightCol)), lightCol, 0.4) * mix(0.35, 1.0, smoothstep(0.05, 0.35, Lw.y));
+    return rayCol * vec3(0.25, 0.75, 1.0) * phase * sum * 0.09 * VL_STRENGTH;
 #else
     return vec3(0.0);
 #endif
