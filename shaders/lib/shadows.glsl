@@ -56,12 +56,11 @@ vec3 getShadow(vec3 playerPos, vec3 worldN, float NdotL, bool foliage, float dit
     float res = float(shadowMapResolution);
     // décalage le long de la normale, proportionnel à la taille d'un texel
     float offset = (0.04 + 0.32 * f) * (2048.0 / res) * (shadowDistance / 160.0);
-    if (!foliage) {
-        playerPos += worldN * offset * (1.2 - 0.6 * saturate(NdotL));
-    } else {
-        playerPos += normalize(mat3(gbufferModelViewInverse) * shadowLightPosition) * offset * 0.8;
-    }
-    clip = playerToShadowClip(playerPos);
+    vec3 bias = foliage ? normalize(mat3(gbufferModelViewInverse) * shadowLightPosition) * offset * 0.8
+                        : worldN * offset * (1.2 - 0.6 * saturate(NdotL));
+    playerPos += bias;
+    // transformation affine : on décale le point déjà projeté au lieu de tout reprojeter
+    clip += mat3(shadowProjection) * (mat3(shadowModelView) * bias);
     vec3 sc = distortShadow(clip) * 0.5 + 0.5;
     if (any(greaterThan(abs(sc.xy - 0.5), vec2(0.5)))) return vec3(1.0);
     float z = sc.z - 0.00004;
