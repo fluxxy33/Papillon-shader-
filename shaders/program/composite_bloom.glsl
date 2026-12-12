@@ -72,7 +72,7 @@ void main() {
         // (sinon l'exposition auto rattrape tout assombrissement du brouillard)
         // le jour un peu plus bas (0,19), la nuit inchangée (0,21)
         float sunY = normalize(mat3(gbufferModelViewInverse) * sunPosition).y;
-        float key = isEyeInWater == 1 ? 0.12 : mix(0.21, 0.16, smoothstep(-0.05, 0.15, sunY));
+        float key = isEyeInWater == 1 ? 0.12 : mix(0.21, 0.135, smoothstep(-0.05, 0.15, sunY));
         float target = clamp(key / avg, 0.06, mix(3.6, 6.0, rainStrength * float(eyeBrightnessSmooth.y) / 240.0)); // plafond : nuits sombres mais lisibles ; orage dehors (pas sous terre) : adaptation plus forte
         if (!(prev > 0.0) || isinf(prev) || isnan(prev)) prev = target;
         float speed = target > prev ? 1.1 : 2.2; // les yeux s'adaptent plus vite à la lumière

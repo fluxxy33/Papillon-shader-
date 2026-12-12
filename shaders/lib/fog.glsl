@@ -25,7 +25,7 @@ vec3 lightDirW() { return normalize(mat3(gbufferModelViewInverse) * shadowLightP
 // Densité du brouillard atmosphérique (par bloc) à la position monde wp
 // - voile d'altitude permanent, plus épais au lever / coucher et sous la pluie
 // - brume matinale au ras du sol, irrégulière (bruit), qui se lève dans la journée
-// plein jour : voile d'altitude allégé (lointains nets) ; nuit et aube inchangées
+// plein jour : voile d'altitude renforcé (brume lointaine façon référence) ; nuit et aube inchangées
 float hazeDay = 1.0;
 float fogDensity(vec3 wp, float morning) {
     float h = wp.y - 63.0;
@@ -51,7 +51,7 @@ vec4 atmosphereVolume(vec3 dirW, float dist, float dither, bool sky) {
     float sunH = normalize(mat3(gbufferModelViewInverse) * sunPosition).y;
     // matin / soir (et un peu la nuit) : brume
     float morning = 1.0 - smoothstep(0.08, 0.45, abs(sunH));
-    hazeDay = mix(1.0, 0.45, smoothstep(0.05, 0.3, sunH) * (1.0 - rainStrength));
+    hazeDay = mix(1.0, 1.6, smoothstep(0.05, 0.3, sunH) * (1.0 - rainStrength));
     float eyeSky = float(eyeBrightnessSmooth.y) / 240.0;
     float maxD = min(dist, 420.0);
     int steps = VL_STEPS;
