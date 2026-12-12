@@ -1,7 +1,7 @@
 # 🦋 Papillon Shaders
 
 Shaderpack pour **Minecraft Java Edition**, pensé pour être magnifique tout en restant fluide.
-Conçu pour **Iris** (avec Sodium) sur **1.21.11** et les versions **26.x**.
+Conçu pour **Iris** (avec Sodium) sur **1.21.11** et les versions **26.x**. Version actuelle : **1.0.0** (voir [CHANGELOG](CHANGELOG.md)).
 
 ## Installation
 
