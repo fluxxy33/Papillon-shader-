@@ -14,6 +14,7 @@ uniform sampler2D colortex0;
 uniform sampler2D colortex1;
 uniform sampler2D colortex4;
 uniform sampler2D colortex5;
+uniform sampler2D depthtex0;
 
 in vec2 texcoord;
 layout(location = 0) out vec4 fragColor;
@@ -70,9 +71,13 @@ void main() {
     vec3 mn = min(col, min(min(n, s), min(e, w)));
     vec3 mx = max(col, max(max(n, s), max(e, w)));
     vec3 amp = sqrt(saturate(min(mn, 2.0 - mx) / max(mx, 1e-4)));
-    vec3 wgt = -amp * (0.125 + 0.075 * float(SHARPEN));
+    // au loin, le TAA adoucit davantage (détails sous le pixel) : netteté renforcée avec la distance
+    float d0 = texelFetch(depthtex0, px, 0).r;
+    float farF = d0 >= 1.0 ? 0.0 : smoothstep(24.0, 140.0, length(screenToView(texcoord, d0)));
+    float shp = float(SHARPEN) * (1.0 + 1.6 * farF);
+    vec3 wgt = -amp * (0.125 + 0.075 * min(shp, 1.0));
     vec3 sharp = (col + (n + s + e + w) * wgt) / (1.0 + 4.0 * wgt);
-    col = mix(col, max(sharp, vec3(0.0)), saturate(float(SHARPEN) * 1.5));
+    col = mix(col, max(sharp, vec3(0.0)), saturate(shp * 1.5));
     }
 
 #ifdef BLOOM
