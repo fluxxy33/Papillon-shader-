@@ -84,6 +84,11 @@ flat in int blockId;
 layout(location = 0) out vec4 shadowColorOut;
 
 void main() {
+#ifdef SHADOW_SOLID
+    // programme des blocs pleins (shadow_solid) : sans discard, le test de profondeur précoce
+    // élimine le recouvrement ; la couleur des opaques n'est jamais lue
+    shadowColorOut = vec4(1.0);
+#else
     if (blockId == ID_WATER) {
 #ifdef WATER_CAUSTICS
         // au-delà de 64 blocs, la valeur moyenne des caustiques (~0,73) : le fond y est noyé par l'absorption,
@@ -108,5 +113,6 @@ void main() {
     vec3 lin = toLinear(col.rgb);
     vec3 tint = mix(vec3(1.0), lin / max(max(lin.r, max(lin.g, lin.b)), 1e-3), sqrt(col.a)); // teinte saturée
     shadowColorOut = vec4(tint * (1.0 - col.a * 0.25), 1.0);
+#endif
 }
 #endif
