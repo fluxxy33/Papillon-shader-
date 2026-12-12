@@ -132,7 +132,8 @@ vec3 underwaterRays(vec3 dirW, float dist, float dither) {
         sum += vec3(getShadowOpaque(p) * shaft * exp(-float(i) * stepLen * 0.06));
     }
     // vers la surface la colonne d'eau est courte : on garde des puits lisibles
-    sum *= stepLen * mix(3.0, 1.0, smoothstep(6.0, 30.0, maxD));
+    // regard vers la surface : puits atténués (sinon traînées floues étirées sur la fenêtre de Snell)
+    sum *= stepLen * mix(0.4, 1.0, 1.0 - smoothstep(0.3, 0.8, dirW.y));
     float phase = phaseHG(mu, 0.55) * 0.5 + phaseHG(mu, 0.25) * 0.3 + 0.2 / (4.0 * PI);
     return lightCol * vec3(0.25, 0.75, 1.0) * phase * sum * 0.09 * VL_STRENGTH;
 #else
