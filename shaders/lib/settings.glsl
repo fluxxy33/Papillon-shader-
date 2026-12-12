@@ -15,7 +15,7 @@ const float sunPathRotation = -32.0; // [-45.0 -40.0 -35.0 -32.0 -30.0 -25.0 -20
 const float ambientOcclusionLevel = 0.6; // [0.0 0.2 0.4 0.6 0.8 1.0]
 const int noiseTextureResolution = 256;
 #define SHADOW_DISTORT 0.85
-#define SHADOW_SAMPLES 12 // [4 8 12 16 24 32]
+#define SHADOW_SAMPLES 16 // [4 8 12 16 24 32]
 #define SHADOW_SOFTNESS 1.0 // [0.0 0.5 1.0 1.5 2.0 3.0 4.0]
 #define PCSS
 #define COLORED_SHADOWS
@@ -37,7 +37,7 @@ const int noiseTextureResolution = 256;
 #endif
 #define SUBSURFACE_SCATTERING
 #define SSAO
-#define SSAO_SAMPLES 8 // [4 6 8 12 16]
+#define SSAO_SAMPLES 12 // [4 6 8 12 16]
 #define SSAO_STRENGTH 1.0 // [0.25 0.5 0.75 1.0 1.25 1.5 2.0]
 #define SSAO_RADIUS 0.6 // [0.3 0.4 0.5 0.6 0.8 1.0 1.5]
 
@@ -45,7 +45,7 @@ const int noiseTextureResolution = 256;
 #define STARS
 #define VOLUMETRIC_CLOUDS
 //#define CLOUD_TEMPORAL // un quart des nuages recalculé par image, le reste reprojeté (expérimental : retard visible à bas fps)
-#define CLOUD_STEPS 32 // [16 24 32 40 48 64 96]
+#define CLOUD_STEPS 40 // [16 24 32 40 48 64 96]
 #define CLOUD_HEIGHT 260.0 // [160.0 192.0 220.0 260.0 320.0 400.0 500.0]
 #define CLOUD_THICKNESS 320.0 // [100.0 140.0 200.0 260.0 320.0]
 #define HIGH_CLOUDS
@@ -67,7 +67,7 @@ const int noiseTextureResolution = 256;
 #define WATER_REFLECTIONS
 #define WATER_CLOUD_REFLECTIONS
 #define WATER_FOAM
-#define SSR_STEPS 16 // [12 16 24 32 48]
+#define SSR_STEPS 24 // [12 16 24 32 48]
 #define WATER_REFRACTION
 #define WATER_CLARITY 0.7 // [0.25 0.5 0.7 1.0 1.5 2.0 3.0]
 
