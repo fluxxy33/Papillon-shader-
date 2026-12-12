@@ -18,7 +18,7 @@ layout(location = 0) out vec4 outColor;
 #if !defined NETHER && !defined END
 // Remise à l'échelle guidée par la profondeur : seuls les texels à la même distance comptent
 // (pas de halo de brume sur les bords des blocs)
-vec4 upsampleVolume(ivec2 px) {
+vec4 upsampleVolume(ivec2 px, out bool miss) {
     float zc = linearViewDist(px);
     vec2 p = vec2(px) * 0.5;
     ivec2 i0 = ivec2(floor(p));
@@ -35,6 +35,8 @@ vec4 upsampleVolume(ivec2 px) {
         sum += v * w; ws += w;
         if (dz < best) { best = dz; nearest = v; }
     }
+    // aucun texel à la bonne distance (trou dans le feuillage) : à recalculer en pleine résolution
+    miss = ws <= 1e-4 && best > 0.1 * zc + 1.0;
     return ws > 1e-4 ? sum / ws : nearest;
 }
 #endif
@@ -90,18 +92,21 @@ void main() {
         // dans les grottes, la brume s'assombrit (lumière du ciel du pixel)
         float caveF = mix(0.05, 1.0, smoothstep(0.0, 0.7, pixelSky));
         float border;
-        volumeDistance(sky, dist, dirW, viewPos, border);
+        float volDist = volumeDistance(sky, dist, dirW, viewPos, border);
         // bord de la distance de rendu : le terrain devient exactement un pixel de ciel
         // (même couleur de fond, même brume), la fin du monde ne se voit plus
         if (border > 0.0) col = mix(col, skyFromLut(dirW) * caveF, border);
-        vec4 vol = upsampleVolume(px);
+        bool miss;
+        vec4 vol = upsampleVolume(px, miss);
+        // sinon points sombres dans la brume (terrain lointain vu à travers les feuilles proches)
+        if (miss) vol = atmosphereVolume(dirW, volDist, dither, sky);
         col = col * vol.a + vol.rgb * caveF;
         // brume de jour épaisse (façon Bliss) : couche basse gris-bleu qui voile le terrain
         // à moyenne distance ; couleur désaturée qui reste bleue au couchant ; nuit inchangée
         float sunH = normalize(mat3(gbufferModelViewInverse) * sunPosition).y;
         float dayF = smoothstep(-0.05, 0.1, sunH);
         if (dayF > 0.0) {
-            float L = clamp(far, 96.0, 256.0) * 0.5;
+            float L = clamp(far, 96.0, 256.0) * 0.65;
             float hAvg = cameraPosition.y + dirW.y * min(dist, far) * 0.5;
             float dens = exp(-max(hAvg - 72.0, 0.0) / 45.0);
             float f = (1.0 - exp(-pow(min(dist, far * 1.2) / L, 1.6) * dens)) * dayF * (1.0 - 0.5 * rainStrength);
@@ -109,7 +114,7 @@ void main() {
             if (sky) f *= 1.0 - smoothstep(0.0, 0.18, dirW.y);
             vec3 hz = skyFromLut(normalize(vec3(dirW.x, 0.04, dirW.z)));
             vec3 fogC = mix(vec3(dot(hz, vec3(0.2126, 0.7152, 0.0722))), hz, 0.35) * vec3(0.85, 0.97, 1.15);
-            col = mix(col, fogC * caveF, f * 0.85);
+            col = mix(col, fogC * caveF, f * 0.8);
         }
 #endif
     }
