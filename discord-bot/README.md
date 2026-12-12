@@ -23,26 +23,37 @@ Tape `/do` : le bot **supprime tous les salons** (après une confirmation par bo
 
 Vérifier la structure sans se connecter : `python bot.py --plan`
 
-## Rôles (du plus haut au plus bas)
+## Rôles (du plus haut au plus bas, rangés automatiquement sous le rôle du bot)
 | Rôle | Permissions |
 |---|---|
-| Admin | Administrateur (donné automatiquement à celui qui lance `/do`) |
+| Creator | Administrateur, bleu papillon. Donné à celui qui lance `/do` |
+| Admin | Administrateur |
 | Moderator | Expulser, bannir, exclure temporairement, gérer messages, fils et pseudos, muter et déplacer en vocal, voir les logs |
-| Developer | Poster dans INFO et BETA, @everyone, gérer messages et fils |
+| Support | Gère les messages et les fils dans SUPPORT, voit le staff-chat |
+| Developer | Poste dans INFO et BETA, peut mentionner @everyone et les rôles, gère messages et fils |
+| VIP | Accès au salon vip-lounge (les boosters Nitro aussi, si le rôle booster existe) |
 | Beta Tester | Accès à la catégorie BETA |
 | Content Creator | Rôle d'affichage (couleur, séparé dans la liste) |
+| Updates Ping / Beta Ping | Pris par les membres avec les boutons du salon roles |
 | Member | Donné par le bouton des règles : accès au serveur |
 
-## Salons et qui peut quoi
-| Catégorie | Qui voit | Qui écrit |
-|---|---|---|
-| 👋 START (welcome, rules) | tout le monde, même avant le bouton | admins seulement |
-| 📢 INFO (announcements, changelog, downloads, faq) | Member | Developer, Moderator, Admin |
-| 💬 COMMUNITY (general, screenshots (lent : 30 s), off-topic, bot-commands) | Member | Member |
-| 🛠 SUPPORT (install-help, forums bug-reports et suggestions) | Member | Member (les tags Fixed, Planned, Done et Rejected sont réservés au staff) |
-| 🧪 BETA (beta-announcements, beta-builds, beta-feedback) | Beta Tester, Developer, Moderator | builds et annonces : Developer ; feedback : tous les testeurs |
-| 🔊 VOICE (General, Gaming) | Member | Member |
-| 🛡 STAFF (staff-chat, mod-logs, Staff Voice) | Moderator et Developer (mod-logs : modérateurs seulement, lecture seule) | staff |
+## Permissions vérifiées salon par salon
+Légende : **W** = voit et écrit, **r** = lecture seule, **-** = ne voit pas. Creator et Admin ont tout.
+
+| Salon | Non vérifié | Member | Beta Tester | Support | Moderator | Developer | VIP |
+|---|---|---|---|---|---|---|---|
+| welcome, rules | r | r | r | r | r | r | r |
+| announcements, changelog, downloads, faq, roles | - | r | r | r | W | W | r |
+| general, screenshots (lent : 30 s), off-topic, bot-commands | - | W | W | W | W | W | W |
+| vip-lounge | - | - | - | - | - | - | W |
+| questions, install-help, forums bug-reports et suggestions | - | W | W | W + modère | W | W | W |
+| beta-announcements, beta-builds | - | - | r | - | W | W | - |
+| beta-feedback | - | - | W | - | W | W | - |
+| General, Gaming (vocal) | - | W | W | W | W | W | W |
+| staff-chat, Staff Voice | - | - | - | W | W | W | - |
+| mod-logs | - | - | - | - | r | - | - |
+
+Les tags Fixed, Planned, Done et Rejected des forums sont réservés au staff.
 
 Les forums et le salon d'annonces demandent le mode **Communauté** : le bot l'active tout seul. Si Discord refuse, les forums deviennent des salons texte et le rapport l'indique.
 

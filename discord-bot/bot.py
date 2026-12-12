@@ -25,16 +25,22 @@ P = discord.Permissions
 
 # name, color, server-wide permissions, shown separately in the member list (top -> bottom)
 ROLES = [
+    ("Creator", 0x4AA3FF, P(administrator=True), True),
     ("Admin", 0xE74C3C, P(administrator=True), True),
     ("Moderator", 0xE67E22, P(kick_members=True, ban_members=True, moderate_members=True,
                               manage_messages=True, manage_threads=True, manage_nicknames=True,
                               mute_members=True, deafen_members=True, move_members=True,
                               view_audit_log=True), True),
+    ("Support", 0x2ECC71, P(manage_threads=True), True),
     ("Developer", 0x3498DB, P(mention_everyone=True, manage_messages=True, manage_threads=True), True),
+    ("VIP", 0xF1C40F, P.none(), True),
     ("Beta Tester", 0x1ABC9C, P.none(), True),
     ("Content Creator", 0x9B59B6, P.none(), True),
+    ("Updates Ping", 0x7F8C8D, P.none(), False),
+    ("Beta Ping", 0x7F8C8D, P.none(), False),
     ("Member", 0x95A5A6, P.none(), False),
 ]
+PING_ROLES = ["Updates Ping", "Beta Ping"]  # members pick these themselves with buttons
 ROLE_NAMES = [r[0] for r in ROLES]
 
 # what @everyone may do at most; each channel then narrows it down
@@ -59,6 +65,9 @@ ACCESS = {
                           r["Moderator"]: O(view_channel=True, send_messages=True)},
     # normal chat for members who accepted the rules
     "community": lambda r, e: {e: O(view_channel=False), r["Member"]: O(view_channel=True)},
+    # support: members ask, Support helpers moderate the threads and messages
+    "support": lambda r, e: {e: O(view_channel=False), r["Member"]: O(view_channel=True),
+                             r["Support"]: O(view_channel=True, manage_messages=True, manage_threads=True)},
     # private testing area
     "beta": lambda r, e: {e: O(view_channel=False),
                           r["Beta Tester"]: O(view_channel=True),
@@ -67,6 +76,7 @@ ACCESS = {
     # staff only
     "staff": lambda r, e: {e: O(view_channel=False),
                            r["Moderator"]: O(view_channel=True),
+                           r["Support"]: O(view_channel=True),
                            r["Developer"]: O(view_channel=True)},
 }
 
@@ -74,7 +84,10 @@ ACCESS = {
 TWEAKS = {
     # only developers post builds / beta news, testers read and react
     "dev_post": lambda r, e: {r["Beta Tester"]: O(view_channel=True, send_messages=False,
-                                                  create_public_threads=False, add_reactions=True)},
+                                                  create_public_threads=False, add_reactions=True),
+                              # explicit allow: a developer who is also a tester can still post
+                              r["Developer"]: O(view_channel=True, send_messages=True),
+                              r["Moderator"]: O(view_channel=True, send_messages=True)},
     # gallery: images and videos, links allowed
     "media": lambda r, e: {r["Member"]: O(view_channel=True, attach_files=True, embed_links=True)},
     # staff voice: moderators can move/mute people
@@ -82,7 +95,10 @@ TWEAKS = {
                                                    mute_members=True, move_members=True)},
     # mod logs: moderators read, only admins (and the bot) write, developers don't see it
     "logs": lambda r, e: {r["Moderator"]: O(view_channel=True, send_messages=False),
+                          r["Support"]: O(view_channel=False),
                           r["Developer"]: O(view_channel=False)},
+    # VIP lounge: VIPs and Nitro boosters (the booster role is added at build time if it exists)
+    "vip": lambda r, e: {r["Member"]: O(view_channel=False), r["VIP"]: O(view_channel=True)},
 }
 
 T = discord.ForumTag
@@ -96,6 +112,7 @@ LAYOUT = [
         dict(kind="text", name="📝・changelog", topic="What changed in each version."),
         dict(kind="text", name="📥・downloads", topic="Official download links. Only download from here."),
         dict(kind="text", name="❓・faq", topic="Frequently asked questions."),
+        dict(kind="text", name="🎭・roles", topic="Pick your notification roles with the buttons."),
     ]),
     ("💬 COMMUNITY", "community", [
         dict(kind="text", name="💬・general", topic="Talk about anything Papillon Shaders."),
@@ -103,8 +120,10 @@ LAYOUT = [
              slowmode=30, tweak="media"),
         dict(kind="text", name="🎲・off-topic", topic="Everything else."),
         dict(kind="text", name="🤖・bot-commands", topic="Use bot commands here."),
+        dict(kind="text", name="💎・vip-lounge", topic="For VIPs and server boosters. Thank you!", tweak="vip"),
     ]),
-    ("🛠 SUPPORT", "community", [
+    ("🛠 SUPPORT", "support", [
+        dict(kind="text", name="❔・questions", topic="Any question about the shader, its settings or its features."),
         dict(kind="text", name="🛠・install-help",
              topic="Help installing Iris and the shader. Say your Minecraft version, Iris version and GPU."),
         dict(kind="forum", name="🐛・bug-reports",
@@ -181,6 +200,32 @@ class VerifyView(discord.ui.View):
         await interaction.response.send_message("Welcome to Papillon Shaders! 🦋", ephemeral=True)
 
 
+class PingView(discord.ui.View):
+    """Persistent buttons in the roles channel: click to add / remove a ping role."""
+
+    def __init__(self):
+        super().__init__(timeout=None)
+        for name, emoji in zip(PING_ROLES, ("📢", "🧪")):
+            b = discord.ui.Button(label=name, emoji=emoji, style=discord.ButtonStyle.primary,
+                                  custom_id=f"papillon:ping:{name}")
+            b.callback = self.toggle(name)
+            self.add_item(b)
+
+    @staticmethod
+    def toggle(name):
+        async def cb(interaction: discord.Interaction):
+            role = discord.utils.get(interaction.guild.roles, name=name)
+            if role is None:
+                return await interaction.response.send_message("Role missing. Ask an admin.", ephemeral=True)
+            if role in interaction.user.roles:
+                await interaction.user.remove_roles(role, reason="Ping role button")
+                await interaction.response.send_message(f"Removed **{name}**.", ephemeral=True)
+            else:
+                await interaction.user.add_roles(role, reason="Ping role button")
+                await interaction.response.send_message(f"Added **{name}**. 🔔", ephemeral=True)
+        return cb
+
+
 class ConfirmView(discord.ui.View):
     def __init__(self, author_id):
         super().__init__(timeout=60)
@@ -226,6 +271,12 @@ async def build(guild: discord.Guild, author: discord.Member):
         r[name] = await guild.create_role(name=name, color=discord.Color(color), permissions=perms,
                                           hoist=hoist, mentionable=name in ("Beta Tester", "Developer"),
                                           reason="Papillon setup")
+    # new roles land just above @everyone: put them in the intended order, right under the bot
+    top = me.top_role.position
+    try:
+        await guild.edit_role_positions({r[name]: top - 1 - i for i, name in enumerate(ROLE_NAMES)})
+    except discord.HTTPException as ex:
+        errors.append(f"role order (move the bot role to the top and run /do again): {ex}")
     e = guild.default_role
     try:
         await e.edit(permissions=EVERYONE_BASE, reason="Papillon setup: safe defaults")
@@ -240,6 +291,8 @@ async def build(guild: discord.Guild, author: discord.Member):
         cat = await guild.create_category(cat_name, overwrites=cat_ow, reason="Papillon setup")
         for spec in channels:
             ow = merge(cat_ow, TWEAKS[spec["tweak"]](r, e)) if "tweak" in spec else cat_ow
+            if spec.get("tweak") == "vip" and guild.premium_subscriber_role:
+                ow = merge(ow, {guild.premium_subscriber_role: O(view_channel=True)})
             kind, name = spec["kind"], spec["name"]
             if kind == "forum":
                 pending_forums.append((cat, spec, ow))
@@ -316,6 +369,11 @@ async def build(guild: discord.Guild, author: discord.Member):
                embed("📜 Rules", "\n".join(f"**{i}.** {t}" for i, t in enumerate(RULES, 1))
                      + "\n\nPress the button below to unlock the server."),
                view=VerifyView())
+    await post("🎭・roles", embed(
+        "🎭 Notification roles",
+        "**📢 Updates Ping**: get pinged for new releases.\n"
+        "**🧪 Beta Ping**: get pinged when a test build is available.\n\nClick again to remove a role."),
+        view=PingView())
     await post("📥・downloads", embed(
         "📥 Download Papillon Shaders",
         f"**Modrinth:** {MODRINTH_URL}\n**CurseForge:** {CURSEFORGE_URL}\n\n"
@@ -339,9 +397,9 @@ async def build(guild: discord.Guild, author: discord.Member):
         "Test builds land in the builds channel. Please report what you see in beta-feedback, "
         "and do not share builds outside this server."))
 
-    # the person who ran /do gets Admin
+    # the person who ran /do gets Creator
     try:
-        await author.add_roles(r["Admin"], reason="Ran the Papillon setup")
+        await author.add_roles(r["Creator"], reason="Ran the Papillon setup")
     except discord.HTTPException as ex:
         errors.append(f"give Admin to {author}: {ex}")
     return errors
@@ -354,6 +412,7 @@ bot = commands.Bot(command_prefix=commands.when_mentioned, intents=intents)
 @bot.event
 async def setup_hook():
     bot.add_view(VerifyView())
+    bot.add_view(PingView())
 
 
 @bot.event
@@ -408,6 +467,7 @@ def print_plan():
             assert "tweak" not in c or c["tweak"] in TWEAKS, c["tweak"]
             names.add(c["name"])
             print(f"  {c['kind']:6} {c['name']}" + (f"  (+{c['tweak']})" if "tweak" in c else ""))
+    assert ROLE_NAMES[0] == "Creator" and all(p in ROLE_NAMES for p in PING_ROLES)
     for needed in ("📜・rules", "📋・mod-logs", "📢・announcements", "📥・downloads"):
         assert needed in names, needed
     # overwrite merge keeps earlier values that a tweak leaves unset
