@@ -79,3 +79,7 @@ tools/
 Pipeline de rendu : `shadow` → `prepare` (table du ciel) → gbuffers (G-buffer) → `deferred`
 (éclairage, ciel, nuages) → `gbuffers_water` (eau et verre) → `composite` (brouillards, rayons)
 → `composite1` (TAA) → `composite2` (bloom, exposition) → `final` (tonemapping).
+
+## Licence
+
+Tous droits réservés : voir [LICENSE](LICENSE). Utilisation libre pour jouer et faire des vidéos ; toute copie, modification ou redistribution du code ou du pack est interdite sans autorisation écrite.

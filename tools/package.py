@@ -10,6 +10,6 @@ with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
         for f in sorted(files):
             full = os.path.join(d, f)
             z.write(full, os.path.relpath(full, root))
-    for extra in ("README.md",):
+    for extra in ("README.md", "LICENSE"):
         z.write(os.path.join(root, extra), extra)
 print(out, os.path.getsize(out) // 1024, "Ko")
