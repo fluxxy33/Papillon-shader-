@@ -201,7 +201,12 @@ void main() {
         // regard rasant au large : surface argentée qui rejoint le ciel à l'horizon
         F = max(F, smoothstep(0.5, 0.0, cosG) * 0.92);
         vec3 col = refracted;
-        if (!underwater) {
+        if (underwater) {
+            // vu d'en dessous : hors de la fenêtre de Snell (~48°), réflexion totale -> eau sombre, pas de ciel blanc
+            float window = smoothstep(0.62, 0.72, cosT);
+            vec3 deep = skyAmbientColor() * vec3(0.03, 0.16, 0.22) * smoothstep(0.0, 0.6, skyL);
+            col = mix(deep, refracted * 0.85, window);
+        } else {
             float ssrHit;
             vec3 refl = reflection(vViewPos, N, skyL, dither, ssrHit, true);
             refl = mix(vec3(luma(refl)), refl, 0.78); // reflet du ciel un peu moins saturé : océan moins "bleu vif"

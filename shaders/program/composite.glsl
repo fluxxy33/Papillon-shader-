@@ -57,7 +57,7 @@ void main() {
         float d = sky ? 96.0 : dist;
         vec3 scatterLight = skyAmb * (0.25 + 0.75 * eyeSky) * 0.9 + lightCol * 0.3 * eyeSky;
         // plus clair vers la surface, bleu sombre vers le fond
-        vec3 fogCol = WATER_SCATTER * scatterLight * 5.0 * mix(0.1, 1.1, smoothstep(-0.6, 0.95, dirW.y));
+        vec3 fogCol = WATER_SCATTER * scatterLight * 3.2 * mix(0.12, 0.75, smoothstep(-0.6, 0.95, dirW.y));
         col = col * exp(-WATER_ABSORB * d * 1.2 / WATER_CLARITY) + fogCol * (1.0 - exp(-d * 0.12 / WATER_CLARITY));
         if (!hand) col += underwaterRays(dirW, d, dither);
         // halo du soleil vu d'en dessous (diffusion vers l'avant) : éventail lumineux vers la surface
