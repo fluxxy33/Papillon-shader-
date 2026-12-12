@@ -63,6 +63,9 @@ vec4 atmosphereVolume(vec3 dirW, float dist, float dither, bool sky) {
     // la brume diffuse la lumière du ciel : sa couleur suit le ciel d'horizon
     // (bleuté le jour, orangé au couchant), pas un gris uniforme
     vec3 hz = skyFromLut(normalize(vec3(dirW.x, max(dirW.y, 0.0) + 0.03, dirW.z)));
+    // couchant : brume à moitié désaturée vers le gris-bleu (moins de remplissage orange) ; nuit intacte
+    float cool = morning * smoothstep(-0.05, 0.05, sunH) * 0.5;
+    hz = mix(hz, dot(hz, vec3(0.2126, 0.7152, 0.0722)) * vec3(0.82, 0.96, 1.2), cool);
     vec3 ambF = mix(skyAmb * 0.09, hz * 0.75, 0.8);
     vec3 S = vec3(0.0);
     float T = 1.0;
