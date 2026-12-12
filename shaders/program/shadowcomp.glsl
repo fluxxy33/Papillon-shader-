@@ -19,23 +19,34 @@ vec3 loadPrev(ivec3 q, bool even) {
 }
 #endif
 
+#ifdef USE_VOXEL_LIGHT
+// voisinage du groupe (8³ + bord) chargé une fois en mémoire partagée : ~2 lectures d'image par case au lieu de 6
+shared vec3 tile[10][10][10];
+#endif
+
 void main() {
 #ifdef USE_VOXEL_LIGHT
     ivec3 p = ivec3(gl_GlobalInvocationID);
-    if (any(greaterThanEqual(p, VOXEL_SIZE))) return;
     bool even = (frameCounter & 1) == 0;
-    uint code = imageLoad(voxelImg, p).r;
     ivec3 shift = voxelOrigin(cameraPosition) - voxelOrigin(previousCameraPosition);
-    ivec3 q = p + shift;
+    ivec3 base = ivec3(gl_WorkGroupID) * 8 + shift - 1;
+    for (int i = int(gl_LocalInvocationIndex); i < 1000; i += 512) {
+        ivec3 l = ivec3(i % 10, (i / 10) % 10, i / 100);
+        tile[l.x][l.y][l.z] = loadPrev(base + l, even);
+    }
+    barrier();
+    if (any(greaterThanEqual(p, VOXEL_SIZE))) return;
+    uint code = imageLoad(voxelImg, p).r;
+    ivec3 t = ivec3(gl_LocalInvocationID) + 1;
 
     vec3 L = vec3(0.0);
     if ((code & VOXEL_SOLID) == 0u) {
-        vec3 n0 = loadPrev(q + ivec3( 1, 0, 0), even);
-        vec3 n1 = loadPrev(q + ivec3(-1, 0, 0), even);
-        vec3 n2 = loadPrev(q + ivec3( 0, 1, 0), even);
-        vec3 n3 = loadPrev(q + ivec3( 0,-1, 0), even);
-        vec3 n4 = loadPrev(q + ivec3( 0, 0, 1), even);
-        vec3 n5 = loadPrev(q + ivec3( 0, 0,-1), even);
+        vec3 n0 = tile[t.x + 1][t.y][t.z];
+        vec3 n1 = tile[t.x - 1][t.y][t.z];
+        vec3 n2 = tile[t.x][t.y + 1][t.z];
+        vec3 n3 = tile[t.x][t.y - 1][t.z];
+        vec3 n4 = tile[t.x][t.y][t.z + 1];
+        vec3 n5 = tile[t.x][t.y][t.z - 1];
         vec3 avg = (n0 + n1 + n2 + n3 + n4 + n5) / 6.0;
         vec3 mx = max(max(max(n0, n1), max(n2, n3)), max(n4, n5));
         // mélange moyenne / maximum : contours arrondis, portée proche du vanilla
