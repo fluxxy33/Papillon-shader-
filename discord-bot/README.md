@@ -54,7 +54,7 @@ Les salons publics sont ouverts à **@everyone** : c'est obligatoire pour l'Accu
 | staff-chat, Staff Voice | - | - | W | W | W | - |
 | mod-logs | - | - | - | r | - | - |
 
-Le bouton des règles donne le rôle **Member** : c'est une confirmation, pas un verrou. Pour obliger les nouveaux à accepter les règles avant d'écrire, active les règles natives de Discord : *Paramètres du serveur → Accueil (Onboarding) → Règles du serveur*.
+Le bouton des règles donne le rôle **Member** : c'est une confirmation, pas un verrou. Le bot configure aussi l'**Accueil Discord** : les salons par défaut et 2 questions de personnalisation (« What brings you here? », qui ouvre les salons adaptés, et « Which notifications? », qui donne Updates Ping ou Beta Ping). Le **Guide du serveur** (étape 4) ne peut pas être réglé par un bot : fais-le à la main dans *Paramètres du serveur → Accueil*.
 
 Les tags Fixed, Planned, Done et Rejected des forums sont réservés au staff.
 

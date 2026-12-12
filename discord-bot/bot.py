@@ -353,10 +353,33 @@ async def build(guild: discord.Guild, author: discord.Member):
     # 5. Discord Onboarding: default channels (>= 7, of which >= 5 where @everyone can write)
     if community:
         defaults = [made[n] for n in ONBOARDING_DEFAULTS if n in made]
+
+        def opt(title, emoji, desc, chans=(), roles=()):
+            return discord.OnboardingPromptOption(title=title, emoji=emoji, description=desc,
+                                                  channels=[made[c] for c in chans if c in made],
+                                                  roles=[r[x] for x in roles])
+        mc = discord.OnboardingPromptType.multiple_choice
+        prompts = [  # customization questions shown to new members
+            discord.OnboardingPrompt(type=mc, title="What brings you to Papillon Shaders?",
+                                     single_select=False, required=False, options=[
+                opt("I use the shader", "🦋", "Help, questions and bug reports",
+                    ["❔・questions", "🛠・install-help", "🐛・bug-reports"]),
+                opt("I share screenshots or videos", "📸", "Show off your shots", ["📸・screenshots"]),
+                opt("I have ideas", "💡", "Suggest new features", ["💡・suggestions"]),
+                opt("I just want to chat", "💬", "Hang out with the community",
+                    ["💬・general", "🎲・off-topic", "🔊 General"]),
+            ]),
+            discord.OnboardingPrompt(type=mc, title="Which notifications do you want?",
+                                     single_select=False, required=False, options=[
+                opt("New releases", "📢", "Pinged when a new version is out", roles=["Updates Ping"]),
+                opt("Beta builds", "🧪", "Pinged when a test build is available", roles=["Beta Ping"]),
+            ]),
+        ]
         try:
-            await guild.edit_onboarding(default_channels=defaults, enabled=True, reason="Papillon setup")
+            await guild.edit_onboarding(prompts=prompts, default_channels=defaults, enabled=True,
+                                        reason="Papillon setup")
         except (discord.HTTPException, TypeError) as ex:
-            errors.append(f"Onboarding default channels (set them in Server Settings > Onboarding): {ex}")
+            errors.append(f"Onboarding (set it in Server Settings > Onboarding): {ex}")
 
     # 6. content
     async def post(name, *embeds, view=None):
