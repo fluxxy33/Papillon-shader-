@@ -4,7 +4,7 @@
        Papillon Shaders server: roles, categories, channels, permissions, forums,
        rules with an "I accept" button that gives the Member role.
 
-Run:   DISCORD_TOKEN=your_token python bot.py
+Run:   put your token in TOKEN below, then: python bot.py
 Check: python bot.py --plan   (prints the layout, no connection)
 """
 import os
@@ -13,6 +13,9 @@ import sys
 import discord
 from discord import app_commands
 from discord.ext import commands
+
+# >>> COLLE TON TOKEN ENTRE LES GUILLEMETS. Ne partage jamais ce fichier une fois rempli. <<<
+TOKEN = ""
 
 MODRINTH_URL = "https://modrinth.com/shader/papillon-shaders"
 CURSEFORGE_URL = "https://www.curseforge.com/minecraft/shaders/papillon-shaders"
@@ -416,7 +419,7 @@ if __name__ == "__main__":
     if "--plan" in sys.argv:
         print_plan()
         sys.exit(0)
-    token = os.getenv("DISCORD_TOKEN")
+    token = TOKEN.strip() or os.getenv("DISCORD_TOKEN")
     if not token:
-        sys.exit("Set the DISCORD_TOKEN environment variable (your bot token) first.")
+        sys.exit('Paste your bot token in TOKEN = "" at the top of bot.py first.')
     bot.run(token)

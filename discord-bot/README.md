@@ -11,19 +11,15 @@ Tape `/do` : le bot **supprime tous les salons** (après une confirmation par bo
 1. https://discord.com/developers/applications → **New Application** (« Papillon Bot ») → onglet **Bot** → **Reset Token** → copie le token. Ne le montre à personne.
 2. Onglet **OAuth2 → URL Generator** : coche `bot` et `applications.commands`, puis la permission **Administrator**. Ouvre l'URL générée et invite le bot sur ton serveur.
 3. Dans ton serveur : *Paramètres → Rôles* → fais glisser le rôle du bot **tout en haut**. Sinon il ne peut pas gérer les rôles.
-4. Sur ton PC (Python 3.10 ou plus) :
+4. Ouvre `bot.py` avec le Bloc-notes, colle ton token entre les guillemets de `TOKEN = ""` (ligne 18), puis enregistre.
+   ⚠️ Ne mets jamais ce fichier rempli sur GitHub (ton dépôt est public) et ne l'envoie à personne.
+5. Dans PowerShell, va dans le dossier où se trouve `bot.py`, puis lance-le :
    ```
    pip install -U discord.py
+   cd $HOME\Downloads
+   python bot.py
    ```
-   Windows (PowerShell) :
-   ```
-   $env:DISCORD_TOKEN="TON_TOKEN"; python bot.py
-   ```
-   Mac / Linux :
-   ```
-   DISCORD_TOKEN=TON_TOKEN python3 bot.py
-   ```
-5. Dans Discord, tape `/do` et confirme. Le rapport arrive en message privé.
+6. Dans Discord, tape `/do` et confirme. Le rapport arrive en message privé.
 
 Vérifier la structure sans se connecter : `python bot.py --plan`
 
