@@ -137,8 +137,12 @@ void main() {
             ivec2 tc = ivec2(texcoord * vec2(textureSize(gtexture, 0)));
             ivec2 org = tc & ~15, lc = tc & 15;
             #define HT(dx, dy) luma(texelFetch(gtexture, org + ((lc + ivec2(dx, dy)) & 15), 0).rgb)
-            vec2 g = vec2(HT(1, 0) - HT(-1, 0), HT(0, 1) - HT(0, -1));
+            float hr = HT(1, 0), hl = HT(-1, 0), hu = HT(0, 1), hd = HT(0, -1), hc = HT(0, 0);
             #undef HT
+            vec2 g = vec2(hr - hl, hu - hd);
+            // creux (texel plus sombre que ses voisins) : micro-ombrage visible même face à la lumière
+            float cavity = saturate((0.25 * (hr + hl + hu + hd) - hc) * 4.0);
+            vao *= 1.0 - 0.45 * cavity * fade * min(GENERATED_NORMALS_STRENGTH, 1.5);
             vec3 T = normalize(vTangent.xyz);
             T = normalize(T - N * dot(T, N));
             vec3 B = cross(N, T) * (vTangent.w < 0.0 ? -1.0 : 1.0);

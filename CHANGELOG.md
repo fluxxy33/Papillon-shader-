@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.1 — en préparation
+
+- Relief généré nettement plus visible (force 1,5 par défaut + micro-ombrage des creux)
+- Brume de jour plus grise, moins bleu-violet (plus proche du gris acier)
+
 ## 1.0.0 — 12/12/2026
 
 Première version publique.

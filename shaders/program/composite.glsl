@@ -113,7 +113,7 @@ void main() {
             // ciel : seulement la bande d'horizon (les nuages restent visibles)
             if (sky) f *= 1.0 - smoothstep(0.0, 0.18, dirW.y);
             vec3 hz = skyFromLut(normalize(vec3(dirW.x, 0.04, dirW.z)));
-            vec3 fogC = mix(vec3(dot(hz, vec3(0.2126, 0.7152, 0.0722))), hz, 0.35) * vec3(0.85, 0.97, 1.15);
+            vec3 fogC = mix(vec3(dot(hz, vec3(0.2126, 0.7152, 0.0722))), hz, 0.25) * vec3(0.88, 0.99, 1.08); // gris-bleu acier, peu saturé
             col = mix(col, fogC * caveF, f * 0.8);
         }
 #endif

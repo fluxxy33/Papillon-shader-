@@ -94,7 +94,7 @@ const int noiseTextureResolution = 256;
 #define NORMAL_MAPPING
 #define SPECULAR_MAPPING
 #define GENERATED_NORMALS // relief déduit de la texture quand le pack n'a pas de normal map
-#define GENERATED_NORMALS_STRENGTH 0.6 // [0.3 0.6 1.0 1.5]
+#define GENERATED_NORMALS_STRENGTH 1.5 // [0.5 1.0 1.5 2.0 3.0]
 #define RAIN_PUDDLES
 //#define GLOWING_ORES
 
