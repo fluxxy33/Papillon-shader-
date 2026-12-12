@@ -38,16 +38,18 @@ const float WAVE_SCALE = 0.42; // hauteur crête-creux en blocs (x WAVE_HEIGHT)
 float waterHeight(vec2 p) { return waterWaves(p, 8).x * WAVE_SCALE * WAVE_HEIGHT; }
 
 // normale monde de la surface (dérivées analytiques), .w = hauteur 0..1 (crêtes)
-vec4 waterNormalH(vec2 p) {
+vec4 waterNormalH(vec2 p, float dist) {
     vec2 pw = wrapWorld(p);
-    vec3 w = waterWaves(pw, 14);
+    // au loin les octaves fines sont sous le pixel (et la normale y est aplanie) : 8 au lieu de 14
+    vec3 w = dist < 48.0 ? waterWaves(pw, 14) : waterWaves(pw, 8);
+    if (dist > 32.0 && dist < 48.0) w = mix(w, waterWaves(pw, 8), (dist - 32.0) / 16.0);
     vec2 g = w.yz * WAVE_SCALE * WAVE_HEIGHT * 1.8; // relief des normales accentué
     // vaguelettes fines (reflets brisés même sur l'eau calme d'un bassin)
     vec3 r = waterWaves(pw * 2.7 + vec2(13.1, 7.3), 5);
     g += r.yz * 2.7 * WAVE_SCALE * WAVE_HEIGHT * 0.3;
     return vec4(normalize(vec3(-g.x, 1.0, -g.y)), w.x);
 }
-vec3 waterNormal(vec2 p) { return waterNormalH(p).xyz; }
+vec3 waterNormal(vec2 p) { return waterNormalH(p, 0.0).xyz; }
 
 // ronds de pluie : anneaux qui s'étendent (perturbation de la normale en xz)
 vec2 rainRipples(vec2 p) {

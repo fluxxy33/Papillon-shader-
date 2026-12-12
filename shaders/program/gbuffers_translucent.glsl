@@ -106,7 +106,7 @@ void main() {
         float crest = 0.0;
 #ifdef WATER_WAVES
         if (abs(worldGeoN.y) > 0.5) {
-            vec4 wnh = waterNormalH(vWorldPos.xz);
+            vec4 wnh = waterNormalH(vWorldPos.xz, dist);
             vec3 wn = wnh.xyz;
             crest = wnh.w * (1.0 - smoothstep(40.0, 160.0, dist));
             float rain = rainStrength * smoothstep(0.85, 0.97, lmcoord.y);
