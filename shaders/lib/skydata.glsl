@@ -69,12 +69,12 @@ vec3 sunDiskColor() {
 }
 
 vec3 skyFromLut(vec3 dirW) {
-    if (viewWidth < float(SKY_LUT_W) || viewHeight < float(SKY_LUT_H + 1) || texelFetch(colortex8, ivec2(0, 1), 0).a < 0.5)
+    if (texelFetch(colortex8, ivec2(0, 1), 0).a < 0.5)
         return mix(toLinear(fogColor), toLinear(skyColor), smoothstep(0.0, 0.4, dirW.y)) * (fallbackAmbient().b * 0.6 + 0.002);
     vec2 uv = skyLutCoord(dirW) * vec2(SKY_LUT_W, SKY_LUT_H);
     uv = clamp(uv, vec2(0.5), vec2(SKY_LUT_W, SKY_LUT_H) - 0.5);
     uv.y += 1.0;
-    return texture(colortex8, uv / vec2(viewWidth, viewHeight)).rgb;
+    return texture(colortex8, uv / vec2(SKY_LUT_W, SKY_LUT_H + 1)).rgb;
 }
 #endif
 
