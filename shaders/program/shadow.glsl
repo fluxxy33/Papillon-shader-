@@ -86,7 +86,11 @@ layout(location = 0) out vec4 shadowColorOut;
 void main() {
     if (blockId == ID_WATER) {
 #ifdef WATER_CAUSTICS
-        float c = waterCaustics(worldPos.xz);
+        // au-delà de 64 blocs, la valeur moyenne des caustiques (~0,73) : le fond y est noyé par l'absorption,
+        // et l'océan entier de la carte d'ombre ne paie plus 40 évaluations de vagues par texel
+        // shortcut: moyenne mesurée pour WAVE_HEIGHT 1.0, à recalculer si la valeur par défaut change
+        float cd = length(worldPos.xz - cameraPosition.xz);
+        float c = cd < 64.0 ? mix(waterCaustics(worldPos.xz), 0.73, smoothstep(48.0, 64.0, cd)) : 0.73;
         // moyenne ~1 : les caustiques redistribuent la lumière sans assombrir le fond
         shadowColorOut = vec4(vec3(0.9, 0.97, 1.0) * c * 1.35, 1.0);
 #else
