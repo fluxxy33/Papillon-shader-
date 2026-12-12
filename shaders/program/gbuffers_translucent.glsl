@@ -74,7 +74,8 @@ vec3 reflection(vec3 viewPos, vec3 N, float skylight, float dither, out float ss
         vec4 cl;
 #ifdef WATER_CLOUD_REFLECTIONS
         // eau : vrais nuages volumétriques dans le reflet (peu de pas, le reflet est flou)
-        if (fullClouds) cl = renderClouds(Rs, lightDirWorld(), skyLightColor(), skyAmbientColor(), dither, 10, 1e9);
+        // tramage fixe : 10 pas tramés laissaient des pixels sombres isolés (petits carrés sur l'eau après TAA)
+        if (fullClouds) cl = renderClouds(Rs, lightDirWorld(), skyLightColor(), skyAmbientColor(), 0.5, 10, 1e9);
         else
 #endif
         cl = renderCloudsCheap(Rs, skyLightColor(), skyAmbientColor());
