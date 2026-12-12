@@ -74,10 +74,11 @@ void main() {
     // au loin, le TAA adoucit davantage (détails sous le pixel) : netteté renforcée avec la distance
     float d0 = texelFetch(depthtex0, px, 0).r;
     float farF = d0 >= 1.0 ? 0.0 : smoothstep(24.0, 140.0, length(screenToView(texcoord, d0)));
-    float shp = float(SHARPEN) * (1.0 + 1.6 * farF);
+    float shp = float(SHARPEN) * (1.0 + 0.5 * farF);
     vec3 wgt = -amp * (0.125 + 0.075 * min(shp, 1.0));
     vec3 sharp = (col + (n + s + e + w) * wgt) / (1.0 + 4.0 * wgt);
-    col = mix(col, max(sharp, vec3(0.0)), saturate(shp * 1.5));
+    // jamais au-delà des voisins : pas de points scintillants sur les feuillages
+    col = mix(col, clamp(sharp, mn, mx), saturate(shp * 1.5));
     }
 
 #ifdef BLOOM
