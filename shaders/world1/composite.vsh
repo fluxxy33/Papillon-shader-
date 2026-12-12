@@ -1,4 +1,4 @@
 #version 330 compatibility
 #define VSH
 #define END
-#include "/program/composite.glsl"
+#include "/program/composite_vl.glsl"

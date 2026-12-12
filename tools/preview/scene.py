@@ -103,8 +103,9 @@ def render(sim, sunEl, frames=6, cam=(0.0,70.0,0.0), yawSpeed=0.0, yaw=0.0, pitc
         # ---- composites ----
         sim.fullscreen("composite")
         sim.fullscreen("composite1")
-        sim.ct[0].build_mipmaps(); sim.ct[0].filter=(moderngl.LINEAR_MIPMAP_LINEAR,moderngl.LINEAR)
         sim.fullscreen("composite2")
+        sim.ct[0].build_mipmaps(); sim.ct[0].filter=(moderngl.LINEAR_MIPMAP_LINEAR,moderngl.LINEAR)
+        sim.fullscreen("composite3")
         hdr=sim.read(0)
         sim.fullscreen("final")
     img=sim.read(0)
