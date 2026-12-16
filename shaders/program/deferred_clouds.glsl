@@ -20,6 +20,7 @@ uniform sampler2D depthtex0;
 uniform sampler2D colortex10; // historique des nuages (image précédente)
 uniform mat4 gbufferPreviousModelView;
 uniform mat4 gbufferPreviousProjection;
+uniform vec3 previousCameraPosition;
 in vec2 texcoord;
 
 /* RENDERTARGETS: 9,10 */
@@ -93,7 +94,9 @@ void main() {
 #ifdef CLOUD_TEMPORAL
     if (hist.a >= 0.0) cl = mix(hist, cl, 0.5);
 #else
-    if (hist.a >= 0.0) cl = mix(hist, cl, 0.3);
+    // historique long (bruit invisible) ; raccourci quand la caméra se déplace vite (élytres) : pas de traînée
+    float camMove = length(cameraPosition - previousCameraPosition);
+    if (hist.a >= 0.0) cl = mix(hist, cl, mix(0.1, 0.5, saturate(camMove * 0.5)));
 #endif
     writeOut(cl);
 #endif

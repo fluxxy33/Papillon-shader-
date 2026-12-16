@@ -56,21 +56,28 @@ uniform sampler2D depthtex0;
 uniform sampler2D colortex9;
 uniform float rainBiome;
 
-// Reconstruction des nuages (demi-résolution) : bilinéaire en ignorant les texels
-// invalides (alpha < 0 : terrain sous les nuages)
+// Reconstruction des nuages (demi-résolution) : B-spline cubique 4x4 en ignorant les texels
+// invalides (alpha < 0 : terrain sous les nuages). Plus doux que le bilinéaire : le grain
+// résiduel du pas aléatoire (motif de 2 px) disparaît au lieu de scintiller
+vec4 bsplineW(float f) {
+    float f2 = f * f, f3 = f2 * f;
+    return vec4((1.0 - f) * (1.0 - f) * (1.0 - f), 3.0 * f3 - 6.0 * f2 + 4.0, -3.0 * f3 + 3.0 * f2 + 3.0 * f + 1.0, f3) / 6.0;
+}
 vec4 sampleClouds(vec2 uv) {
     vec2 res = vec2(viewWidth, viewHeight) * 0.5;
     vec2 p = uv * res - 0.5;
-    ivec2 i0 = ivec2(floor(p));
+    ivec2 i0 = ivec2(floor(p)) - 1;
     vec2 f = fract(p);
+    vec4 wx = bsplineW(f.x), wy = bsplineW(f.y);
     ivec2 mx = ivec2(res) - 1;
     vec4 sum = vec4(0.0);
     float wsum = 0.0;
-    for (int k = 0; k < 4; k++) {
-        ivec2 o = ivec2(k & 1, k >> 1);
-        vec4 c = texelFetch(colortex9, clamp(i0 + o, ivec2(0), mx), 0);
-        float w = (o.x == 1 ? f.x : 1.0 - f.x) * (o.y == 1 ? f.y : 1.0 - f.y);
-        if (c.a >= 0.0) { sum += c * w; wsum += w; }
+    for (int y = 0; y < 4; y++) {
+        for (int x = 0; x < 4; x++) {
+            vec4 c = texelFetch(colortex9, clamp(i0 + ivec2(x, y), ivec2(0), mx), 0);
+            float w = wx[x] * wy[y];
+            if (c.a >= 0.0) { sum += c * w; wsum += w; }
+        }
     }
     return wsum > 1e-4 ? sum / wsum : vec4(0.0, 0.0, 0.0, 1.0);
 }
