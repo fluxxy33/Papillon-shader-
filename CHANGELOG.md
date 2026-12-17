@@ -7,6 +7,7 @@
 - Nuages lointains sans scintillement près de l'horizon
 - Nuages lointains un peu moins coûteux
 - Nuages entièrement déterministes : plus aucun grain ni scintillement (tous les profils)
+- Nuages moins lumineux (-30 % de soleil), formes plus découpées
 - Ombres un peu moins coûteuses (résultat identique)
 
 ## 1.0.0 — 12/12/2026
