@@ -101,7 +101,7 @@ float cloudLightOD(vec3 p, vec3 Lw, float dither, bool far) {
     vec3 hlp = abs(Lw.y) < 0.95 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
     vec3 e1 = normalize(cross(Lw, hlp));
     vec3 e2 = cross(Lw, e1);
-    float rnd = hash13(floor(p * 0.5) + dither * 17.0);
+    const float rnd = 0.0; // cône fixe : aucun bruit, donc aucun scintillement
     for (int i = 0; i < n; i++) {
         float ang = (float(i) * 2.39996 + rnd * 6.2832);
         float rad = 0.05 * (float(i) + 0.5) / float(n);

@@ -20,7 +20,6 @@ uniform sampler2D depthtex0;
 uniform sampler2D colortex10; // historique des nuages (image précédente)
 uniform mat4 gbufferPreviousModelView;
 uniform mat4 gbufferPreviousProjection;
-uniform vec3 previousCameraPosition;
 in vec2 texcoord;
 
 /* RENDERTARGETS: 9,10 */
@@ -56,8 +55,8 @@ void main() {
         float wy = viewToPlayer(viewPos).y + cameraPosition.y;
         if (max(wy, cameraPosition.y) <= CLOUD_HEIGHT || depth < HAND_DEPTH) return;
     }
-    // historique reprojeté (nuages lointains : rotation seule), dans tous les profils :
-    // le bruit du pas aléatoire est moyenné ici, sinon il ressort en grain quand la caméra tourne
+#ifdef CLOUD_TEMPORAL
+    // historique reprojeté (nuages lointains : rotation seule)
     vec4 hist = vec4(-1.0);
     // près de la couche (ou dedans) la translation compte : pas de reprojection
     if (cameraPosition.y < CLOUD_HEIGHT - 120.0) {
@@ -81,22 +80,19 @@ void main() {
             }
         }
     }
-#ifdef CLOUD_TEMPORAL
     // un texel sur 4 (motif 2x2 tournant) est recalculé à chaque image, les autres reprennent l'historique
     ivec2 hp = ivec2(gl_FragCoord.xy);
     int slot = (hp.x & 1) + 2 * (hp.y & 1);
     const int order[4] = int[4](0, 3, 1, 2);
     if (slot != order[frameCounter & 3] && hist.a >= 0.0) { writeOut(hist); return; }
 #endif
-    float dither = temporalDither(gl_FragCoord.xy);
+    // rendu déterministe (comme les nuages "stables" des autres packs) : pas de point de départ
+    // aléatoire, chaque direction du ciel donne exactement le même résultat d'une image à l'autre
+    const float dither = 0.5;
     vec4 cl = renderClouds(dirW, lightDirW(), skyLightColor(), skyAmbientColor(), dither, CLOUD_STEPS, maxDist);
     cl = vec4(max(cl.rgb, vec3(0.0)), saturate(cl.a));
 #ifdef CLOUD_TEMPORAL
     if (hist.a >= 0.0) cl = mix(hist, cl, 0.5);
-#else
-    // historique long (bruit invisible) ; raccourci quand la caméra se déplace vite (élytres) : pas de traînée
-    float camMove = length(cameraPosition - previousCameraPosition);
-    if (hist.a >= 0.0) cl = mix(hist, cl, mix(0.1, 0.5, saturate(camMove * 0.5)));
 #endif
     writeOut(cl);
 #endif

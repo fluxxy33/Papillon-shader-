@@ -6,7 +6,7 @@
 - Entrées de grottes lointaines voilées par la brume (elles restaient noires)
 - Nuages lointains sans scintillement près de l'horizon
 - Nuages lointains un peu moins coûteux
-- Plus de grain sur les nuages quand la caméra tourne (tous les profils)
+- Nuages entièrement déterministes : plus aucun grain ni scintillement (tous les profils)
 - Ombres un peu moins coûteuses (résultat identique)
 
 ## 1.0.0 — 12/12/2026
