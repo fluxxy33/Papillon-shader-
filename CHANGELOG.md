@@ -7,8 +7,8 @@
 - Nuages lointains sans scintillement près de l'horizon
 - Nuages lointains un peu moins coûteux
 - Nuages entièrement déterministes : plus aucun grain ni scintillement (tous les profils)
-- Journée nettement plus sombre (exposition -37 %), nouveau thème « cinéma » de jour (ombres froides, lumières chaudes)
-- Nuages de jour bien moins lumineux, formes plus découpées (nuit inchangée)
+- Journée nettement plus sombre (exposition -37 %), nouveau thème « cinéma » doré en journée (lumière de fin d'après-midi)
+- Nuages de jour bien moins lumineux ; bords lisses (pas fins dès qu'on entre dans un nuage), plus d'aspect pixelisé (nuit inchangée)
 - Ombres un peu moins coûteuses (résultat identique)
 
 ## 1.0.0 — 12/12/2026

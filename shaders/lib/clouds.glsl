@@ -167,17 +167,25 @@ vec4 renderClouds(vec3 dirW, vec3 Lw, vec3 lightCol, vec3 skyAmb, float dither, 
         // trajet dans la couche limité : au ras de l'horizon des pas trop longs scintillent
         tmax = min(min(tmax, tmin + 2600.0), maxDist);
         if (tmax > tmin && tmin < 16000.0) {
-            float stepLen = (tmax - tmin) / float(steps);
-            float t = tmin + stepLen * dither;
+            // grands pas dans le vide, puis pas 3x plus courts dès qu'on touche un nuage
+            // (on recule d'un grand pas) : bords lisses, pas de tranches, coût presque inchangé
+            float coarse = (tmax - tmin) / float(steps);
+            float stepLen = coarse;
+            float t = tmin + coarse * dither;
             float firstHit = -1.0;
             float od = 0.0;
             int lit = 0;
-            for (int i = 0; i < steps; i++) {
+            for (int i = 0; i < steps * 2; i++) {
+                if (t > tmax) break;
                 vec3 p = ro + dirW * t;
-                // au loin l'érosion fine fait moins d'un pixel : elle ne fait que scintiller (et coûte)
                 float d = cloudDensity(p, t < 2500.0);
+                if (d > 0.0 && firstHit < 0.0) {
+                    firstHit = t;
+                    stepLen = coarse / 3.0;
+                    t = max(t - coarse + stepLen * dither, tmin);
+                    continue;
+                }
                 if (d > 0.003) {
-                    if (firstHit < 0.0) firstHit = t;
                     float h = saturate((p.y - CLOUD_HEIGHT) / CLOUD_THICKNESS);
                     float sigma = d * CLOUD_SIGMA;
                     // densité vers la lumière : varie lentement le long du rayon, recalculée un pas sur deux
