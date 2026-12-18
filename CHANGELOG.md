@@ -1,5 +1,11 @@
 # Changelog
 
+## Papillon Aurore 0.1 — en préparation
+
+- Nouveau pack écrit de zéro (dossier `aurore/`), à côté de Papillon Shaders
+- Éclairage à l'écriture, ombres à filtrage matériel, ciel/nuages/aurore analytiques : ~2,4× plus rapide sur le banc de rendu
+- Ambiance unique : jours pastel dorés, couchers roses, nuits bleu papillon avec aurore boréale
+
 ## 1.0.1 — 12/12/2026
 
 - Brume de jour plus grise, moins bleu-violet (plus proche du gris acier)

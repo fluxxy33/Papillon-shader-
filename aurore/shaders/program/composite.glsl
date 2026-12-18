@@ -1,0 +1,85 @@
+// Papillon Aurore - brume colorée par le ciel, rayons de soleil en espace écran, sous l'eau
+#include "/lib/common.glsl"
+#ifdef VSH
+out vec2 texcoord;
+void main() { gl_Position = ftransform(); texcoord = gl_MultiTexCoord0.xy; }
+#endif
+
+#ifdef FSH
+uniform sampler2D colortex0;
+uniform sampler2D depthtex0;
+in vec2 texcoord;
+/* RENDERTARGETS: 0 */
+layout(location = 0) out vec4 outColor;
+
+void main() {
+    ivec2 px = ivec2(gl_FragCoord.xy);
+    vec3 col = texelFetch(colortex0, px, 0).rgb;
+    float depth = texelFetch(depthtex0, px, 0).r;
+    bool sky = depth >= 1.0;
+    vec3 viewPos = screenToView(texcoord, depth);
+    vec3 dirW = normalize(mat3(gbufferModelViewInverse) * viewPos);
+    float dist = sky ? far * 2.0 : length(viewPos);
+    float eyeSky = float(eyeBrightnessSmooth.y) / 240.0;
+
+    if (isEyeInWater == 1) {
+        // sous l'eau : absorption turquoise
+        float sunH = sunDirW().y;
+        vec3 wcol = vec3(0.02, 0.17, 0.22) * (skyAmbient(sunH) * 1.6 + directLight(sunH) * 0.2) * (0.3 + 0.7 * eyeSky);
+        float d = min(dist, 64.0);
+        col = col * exp(-d * vec3(0.30, 0.09, 0.07)) + wcol * (1.0 - exp(-d * 0.09));
+    } else if (isEyeInWater == 2) {
+        col = mix(col, vec3(1.0, 0.3, 0.05) * 2.0, 1.0 - exp(-dist * 0.8));
+    } else {
+#if defined NETHER
+        vec3 fc = toLinear(fogColor) * 0.6;
+        float f = 1.0 - exp(-dist * 0.012 * FOG_DENSITY);
+        f = max(f, smoothstep(far * 0.5, far, dist));
+        if (!sky) col = mix(col, fc, f);
+#elif defined END
+        float f = 1.0 - exp(-dist * 0.004 * FOG_DENSITY);
+        if (!sky) col = mix(col, vec3(0.03, 0.015, 0.05), f);
+#else
+        vec3 sunW = sunDirW();
+        float sunH = sunW.y;
+        if (!sky) {
+            // brume de hauteur, couleur du ciel à l'horizon (dorée vers le soleil)
+            float y = cameraPosition.y + dirW.y * dist * 0.5;
+            float dens = (0.0025 + 0.0025 * goldenF(sunH) + 0.008 * rainStrength) * exp(-max(y - 63.0, 0.0) / 55.0) * FOG_DENSITY;
+            float f = 1.0 - exp(-dist * dens);
+            // fondu vers le ciel au bord de la distance de rendu
+            f = max(f, smoothstep(far * 0.72, far, dist));
+            vec3 fc = skyGradient(normalize(vec3(dirW.x, max(dirW.y, 0.0) * 0.5 + 0.02, dirW.z)), sunW);
+            fc *= mix(0.15, 1.0, eyeSky);
+            col = mix(col, fc, f);
+        }
+#ifdef GODRAYS
+        // rayons : on remonte vers le soleil à l'écran en comptant le ciel visible
+        vec3 Lw = sunH > 0.0 ? sunW : -sunW;
+        vec4 sc = gbufferProjection * vec4(mat3(gbufferModelView) * Lw * 100.0, 1.0);
+        if (sc.w > 0.0) {
+            vec2 sp = sc.xy / sc.w * 0.5 + 0.5;
+            float facing = pow(max(dot(dirW, Lw), 0.0), 8.0);
+            if (facing > 0.002) {
+                vec2 dlt = (sp - texcoord) / 14.0;
+                vec2 p = texcoord + dlt * fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
+                float vis = 0.0;
+                for (int i = 0; i < 14; i++) {
+                    vec2 q = clamp(p, vec2(0.001), vec2(0.999));
+                    vis += step(1.0, texture(depthtex0, q).r);
+                    p += dlt;
+                }
+                vis /= 14.0;
+                vec3 rc = sunH > 0.0 ? sunLight(sunH) * mix(0.10, 0.18, goldenF(sunH)) : moonLight(sunH) * 0.6;
+                col += rc * vis * facing * GODRAY_STRENGTH * eyeSky;
+            }
+        }
+#endif
+#endif
+    }
+
+    float dark = blindness * 0.8 + darknessFactor * 0.35;
+    if (dark > 0.0) col *= exp(-dist * dark);
+    outColor = vec4(max(col, vec3(0.0)), 1.0);
+}
+#endif

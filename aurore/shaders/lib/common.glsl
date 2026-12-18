@@ -1,0 +1,162 @@
+// Papillon Aurore - uniformes, outils, ciel stylisé (partagé par tous les programmes)
+#ifndef COMMON_GLSL
+#define COMMON_GLSL
+#include "/lib/settings.glsl"
+
+uniform mat4 gbufferModelView;
+uniform mat4 gbufferModelViewInverse;
+uniform mat4 gbufferProjection;
+uniform mat4 gbufferProjectionInverse;
+uniform mat4 shadowModelView;
+uniform mat4 shadowProjection;
+uniform vec3 sunPosition;
+uniform vec3 shadowLightPosition;
+uniform vec3 cameraPosition;
+uniform vec3 fogColor;
+uniform float frameTimeCounter;
+uniform float rainStrength;
+uniform float viewWidth;
+uniform float viewHeight;
+uniform float near;
+uniform float far;
+uniform float blindness;
+uniform float darknessFactor;
+uniform float nightVision;
+uniform int isEyeInWater;
+uniform int moonPhase;
+uniform ivec2 eyeBrightnessSmooth;
+
+const float PI = 3.14159265;
+
+float saturate(float x) { return clamp(x, 0.0, 1.0); }
+vec2 saturate(vec2 x) { return clamp(x, 0.0, 1.0); }
+vec3 saturate(vec3 x) { return clamp(x, 0.0, 1.0); }
+float luma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
+vec3 toLinear(vec3 c) { return c * c * (c * 0.2 + 0.8); }
+
+float hash12(vec2 p) {
+    vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+    p3 += dot(p3, p3.yzx + 33.33);
+    return fract((p3.x + p3.y) * p3.z);
+}
+float vnoise(vec2 p) {
+    vec2 i = floor(p), f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(hash12(i), hash12(i + vec2(1.0, 0.0)), f.x),
+               mix(hash12(i + vec2(0.0, 1.0)), hash12(i + 1.0), f.x), f.y);
+}
+float fbm(vec2 p, int oct) {
+    float s = 0.0, a = 0.5;
+    for (int i = 0; i < oct; i++) {
+        s += a * vnoise(p);
+        p = mat2(1.6, 1.2, -1.2, 1.6) * p + 7.3;
+        a *= 0.5;
+    }
+    return s;
+}
+
+vec3 sunDirW() { return normalize(mat3(gbufferModelViewInverse) * sunPosition); }
+vec3 lightDirW() { return normalize(mat3(gbufferModelViewInverse) * shadowLightPosition); }
+
+// moments de la journée (hauteur du soleil)
+float dayF(float sunH)    { return smoothstep(-0.06, 0.16, sunH); }
+float nightF(float sunH)  { return 1.0 - smoothstep(-0.16, 0.0, sunH); }
+float goldenF(float sunH) { return 1.0 - smoothstep(0.0, 0.32, abs(sunH - 0.05)); }
+
+// lumière directe (soleil doré au ras de l'horizon, lune froide)
+vec3 sunLight(float sunH) {
+    vec3 c = mix(vec3(1.0, 0.42, 0.16), vec3(1.0, 0.90, 0.76), smoothstep(0.0, 0.4, sunH));
+    return c * 3.2 * smoothstep(-0.04, 0.08, sunH) * (1.0 - 0.75 * rainStrength);
+}
+vec3 moonLight(float sunH) {
+    return vec3(0.30, 0.46, 0.95) * 0.11 * smoothstep(0.0, -0.12, sunH) * (1.0 - 0.6 * rainStrength);
+}
+vec3 directLight(float sunH) { return sunH > 0.0 ? sunLight(sunH) : moonLight(sunH); }
+
+// lumière du ciel (remplissage) : bleu le jour, pêche au couchant, indigo la nuit
+vec3 skyAmbient(float sunH) {
+    vec3 c = mix(vec3(0.020, 0.032, 0.070), vec3(0.34, 0.44, 0.62), dayF(sunH));
+    c = mix(c, vec3(0.42, 0.30, 0.34), goldenF(sunH) * 0.55);
+    return mix(c, vec3(luma(c)) * 0.75, rainStrength * 0.6);
+}
+
+// Ciel « Aurore » : dégradé pastel analytique, halo doré autour du soleil
+vec3 skyGradient(vec3 dir, vec3 sunW) {
+    float sunH = sunW.y;
+    float d = dayF(sunH), g = goldenF(sunH);
+    vec3 zen = mix(vec3(0.006, 0.010, 0.030), vec3(0.10, 0.28, 0.78), d);
+    vec3 hor = mix(vec3(0.020, 0.050, 0.075), vec3(0.55, 0.72, 0.95), d);
+    zen = mix(zen, vec3(0.22, 0.20, 0.52), g * 0.75);
+    hor = mix(hor, vec3(1.30, 0.58, 0.40), g);
+    float up = max(dir.y, 0.0);
+    vec3 col = mix(zen, hor, pow(1.0 - up, 3.5));
+    // sous l'horizon : on prolonge l'horizon en l'assombrissant
+    col = mix(col, hor * 0.4, smoothstep(0.0, 0.5, -dir.y));
+    // halo : large et chaud au couchant, serré à midi
+    float mu = max(dot(dir, sunW), 0.0);
+    float halo = pow(mu, 6.0) * (0.25 + 1.4 * g) + pow(mu, 48.0) * 0.8;
+    col += vec3(1.0, 0.55, 0.28) * halo * smoothstep(-0.12, 0.02, sunH) * (1.0 - 0.8 * rainStrength);
+    // halo lunaire bleuté
+    col += vec3(0.25, 0.4, 0.8) * pow(max(dot(dir, -sunW), 0.0), 24.0) * 0.08 * nightF(sunH);
+    return mix(col, vec3(luma(col)) * 0.65, rainStrength * 0.75);
+}
+
+// Nuages 2D peints : plan au-dessus du joueur, bruit lisse (aucun scintillement, très bon marché)
+vec4 cloudLayer(vec3 dir, vec3 sunW) {
+#ifdef CLOUDS
+    if (dir.y < 0.015) return vec4(0.0);
+    vec2 uv = dir.xz / (dir.y + 0.08) * 1.6 + cameraPosition.xz * 0.0004 + vec2(frameTimeCounter * 0.004, 0.0);
+    float cov = CLOUD_COVERAGE + rainStrength * 0.3;
+    float n = fbm(uv, 5);
+    float dens = smoothstep(1.0 - cov, 1.0 - cov + 0.32, n);
+    if (dens <= 0.0) return vec4(0.0);
+    // épaisseur vers le soleil : un second bruit décalé (ombre propre au nuage)
+    float n2 = fbm(uv + sunW.xz * 0.12, 4);
+    float self = smoothstep(1.0 - cov, 1.0 - cov + 0.5, n2);
+    float sunH = sunW.y;
+    vec3 L = sunLight(sunH) + moonLight(sunH) * 1.2;
+    vec3 amb = skyAmbient(sunH);
+    float mu = max(dot(dir, sunW), 0.0);
+    vec3 col = (L * 0.38 * mix(1.0, 0.35, self) + amb * 1.15) * mix(0.45, 1.0, dayF(sunH));
+    col += L * pow(mu, 5.0) * (1.0 - dens) * 0.9; // liseré argenté
+    float fade = smoothstep(0.015, 0.22, dir.y);
+    return vec4(col, dens * fade * 0.92);
+#else
+    return vec4(0.0);
+#endif
+}
+
+// Aurore boréale (signature de la nuit) : rubans verts → violets, mouvants
+vec3 aurora(vec3 dir, float sunH) {
+#ifdef AURORA
+    float k = nightF(sunH) * (1.0 - rainStrength) * smoothstep(0.03, 0.35, dir.y) * AURORA_STRENGTH;
+    if (k <= 0.0) return vec3(0.0);
+    vec3 sum = vec3(0.0);
+    for (int i = 0; i < 4; i++) {
+        float h = 1.0 + float(i) * 0.045;
+        vec2 uv = dir.xz / dir.y * h * 0.55;
+        float w = fbm(uv * vec2(0.6, 1.2) + vec2(frameTimeCounter * 0.02, 0.0), 2);
+        float band = 1.0 - abs(sin(uv.x * 1.3 + w * 4.0 + frameTimeCounter * 0.05) );
+        band = pow(band, 4.5) * smoothstep(0.35, 0.7, w);
+        vec3 c = mix(vec3(0.15, 1.0, 0.55), vec3(0.55, 0.25, 1.0), float(i) / 3.0);
+        sum += c * band * (1.0 - float(i) / 5.0);
+    }
+    return sum * 0.11 * k;
+#else
+    return vec3(0.0);
+#endif
+}
+
+// distorsion de la carte d'ombre (plus de détail près du joueur)
+vec3 distortShadow(vec3 p) {
+    float f = length(p.xy) * 0.88 + 0.12;
+    return vec3(p.xy / f, p.z * 0.25);
+}
+
+float linearDepth(float d) { return (2.0 * near * far) / (far + near - (d * 2.0 - 1.0) * (far - near)); }
+vec3 screenToView(vec2 uv, float depth) {
+    vec4 p = gbufferProjectionInverse * vec4(vec3(uv, depth) * 2.0 - 1.0, 1.0);
+    return p.xyz / p.w;
+}
+vec2 lmNormalize(vec2 lm) { return saturate((lm - 1.0 / 32.0) * 16.0 / 15.0); }
+#endif

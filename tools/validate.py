@@ -3,7 +3,7 @@
 Résout les #include comme Iris et ajoute les macros injectées par Iris."""
 import os, re, subprocess, sys, tempfile
 
-ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "shaders")
+ROOT = os.environ.get("PACK_DIR") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "shaders")
 IRIS_MACROS = """#define MC_VERSION 12111
 #define IRIS_VERSION 10800
 #define MC_GL_VENDOR_NVIDIA
