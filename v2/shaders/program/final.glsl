@@ -48,7 +48,9 @@ void main() {
     float l = luma(col);
     col = mix(vec3(l), col, SATURATION);
     float day = dayF(sunH);
-    vec3 warm = mix(vec3(1.0), vec3(1.07, 1.0, 0.86), smoothstep(0.35, 0.9, l) * day * GOLDEN_TINT);
+    // doré franc au couchant, à peine marqué à midi (herbe pas jaunie)
+    vec3 gold = mix(vec3(1.03, 1.0, 0.95), vec3(1.08, 1.0, 0.84), goldenF(sunH));
+    vec3 warm = mix(vec3(1.0), gold, smoothstep(0.35, 0.9, l) * day * GOLDEN_TINT);
     col *= warm;
     col += vec3(0.0, 0.006, 0.012) * (1.0 - smoothstep(0.0, 0.3, l));
     vec2 vc = texcoord - 0.5;

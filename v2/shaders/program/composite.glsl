@@ -1,12 +1,11 @@
 // Papillon Shaders 2.0 - brume colorée par le ciel, rayons de soleil en espace écran, sous l'eau
-#include "/lib/common.glsl"
+#include "/lib/water.glsl"
 #ifdef VSH
 out vec2 texcoord;
 void main() { gl_Position = ftransform(); texcoord = gl_MultiTexCoord0.xy; }
 #endif
 
 #ifdef FSH
-uniform sampler2D colortex0;
 uniform sampler2D depthtex0;
 in vec2 texcoord;
 /* RENDERTARGETS: 0 */
@@ -21,6 +20,12 @@ void main() {
     vec3 dirW = normalize(mat3(gbufferModelViewInverse) * viewPos);
     float dist = sky ? far * 2.0 : length(viewPos);
     float eyeSky = float(eyeBrightnessSmooth.y) / 240.0;
+    vec4 wd = texelFetch(colortex3, px, 0);
+    float wl = length(wd.rgb);
+    if (wl > 0.5 && !sky) {
+        vec3 playerPos = mat3(gbufferModelViewInverse) * viewPos + gbufferModelViewInverse[3].xyz;
+        col = waterShade(texcoord, depth, viewPos, playerPos, wd.rgb / wl, vec2(0.0, saturate(wl - 1.0)));
+    }
 
     if (isEyeInWater == 1) {
         // sous l'eau : absorption turquoise

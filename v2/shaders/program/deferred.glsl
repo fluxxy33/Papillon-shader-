@@ -1,10 +1,10 @@
 // Papillon Shaders 2.0 - ciel complet (dégradé, soleil, lune, étoiles, nuages peints, aurore)
-// + copie de la scène opaque pour l'eau (réfraction et reflets)
 #include "/lib/common.glsl"
 /*
 const int colortex0Format = RGBA16F;
-const int colortex2Format = R11F_G11F_B10F;
-const bool colortex2Clear = false;
+const int colortex3Format = RGBA16F;
+const bool colortex3Clear = true;
+const vec4 colortex3ClearColor = vec4(0.0, 0.0, 0.0, 0.0);
 */
 
 #ifdef VSH
@@ -16,9 +16,8 @@ void main() { gl_Position = ftransform(); texcoord = gl_MultiTexCoord0.xy; }
 uniform sampler2D colortex0;
 uniform sampler2D depthtex0;
 in vec2 texcoord;
-/* RENDERTARGETS: 0,2 */
+/* RENDERTARGETS: 0 */
 layout(location = 0) out vec4 outColor;
-layout(location = 1) out vec4 outCopy;
 
 vec3 renderSky(vec3 dir) {
 #if defined NETHER
@@ -69,6 +68,5 @@ void main() {
         col = renderSky(dir);
     }
     outColor = vec4(col, 1.0);
-    outCopy = vec4(col, 1.0);
 }
 #endif
