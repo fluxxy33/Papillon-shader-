@@ -80,6 +80,12 @@ Pipeline de rendu : `shadow` → `prepare` (table du ciel) → gbuffers (G-buffe
 (éclairage, ciel, nuages) → `gbuffers_water` (eau et verre) → `composite` (brouillards, rayons)
 → `composite1` (TAA) → `composite2` (bloom, exposition) → `final` (tonemapping).
 
+## Papillon Aurore (nouveau pack, en test)
+
+Un second pack, écrit de zéro dans `aurore/`, pensé pour les fps (≈2,4× plus rapide sur le banc de rendu)
+avec sa propre ambiance : jours pastel dorés, couchers roses, nuits bleu papillon avec aurore boréale et eau
+bioluminescente. Voir `aurore/README.md`. Paquet : `python3 tools/package.py aurore` → `Papillon-Aurore.zip`.
+
 ## Licence
 
 Tous droits réservés : voir [LICENSE](LICENSE). Utilisation libre pour jouer et faire des vidéos ; toute copie, modification ou redistribution du code ou du pack est interdite sans autorisation écrite.
