@@ -40,7 +40,7 @@ void main() {
 #else
     // exposition fixe selon l'heure (pas de mesure de l'image : stable et gratuit)
     // l'œil ne s'ouvre qu'une fois le soleil couché (couchant pas surexposé)
-    float expo = mix(4.0, 0.62, smoothstep(-0.14, 0.0, sunH)) * mix(1.0, 1.25, goldenF(sunH)) * mix(2.2, 1.0, eyeSky);
+    float expo = timeExposure(sunH) * mix(2.2, 1.0, eyeSky);
 #endif
     col = tonemap(col * expo * EXPOSURE);
 

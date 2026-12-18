@@ -64,7 +64,8 @@ vec3 shade(vec3 albedo, vec3 playerPos, vec3 worldN, vec2 lm, float sss, float e
     // lumière des blocs : torche chaude, montée douce
     // flamme : léger vacillement commun (lent, jamais de clignotement)
     float flick = 0.94 + 0.06 * vnoise(vec2(frameTimeCounter * 3.1, 0.5));
-    vec3 block = vec3(1.0, 0.58, 0.28) * (pow(lm.x, 3.2) * 2.2 + pow(lm.x, 9.0) * 3.0) * flick;
+    // même intensité à l'écran de jour comme de nuit (l'exposition nocturne ne la gonfle pas)
+    vec3 block = vec3(1.0, 0.58, 0.28) * (pow(lm.x, 3.2) * 1.6 + pow(lm.x, 9.0) * 1.6) * flick * (0.62 / timeExposure(sunDirW().y));
 #if defined NETHER
     vec3 amb = toLinear(fogColor) * 0.55 + vec3(0.08, 0.04, 0.03);
     return albedo * (amb + block + emissive * 4.0);
