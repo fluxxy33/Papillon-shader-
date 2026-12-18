@@ -28,3 +28,4 @@ option.GOLDEN_TINT=Golden light
 option.BLOOM=Bloom
 option.BLOOM_STRENGTH=Bloom strength
 option.VIGNETTE=Vignette
+option.PBR=LabPBR textures (normal + specular)

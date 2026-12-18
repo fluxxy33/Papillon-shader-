@@ -9,6 +9,7 @@ const float ambientOcclusionLevel = 1.0;
 
 #define SHADOW_SOFTNESS 1.0 // [0.5 1.0 1.5 2.0]
 #define WAVING_PLANTS
+#define PBR // packs de textures LabPBR (normal map, spéculaire)
 #define GODRAYS
 #define GODRAY_STRENGTH 1.0 // [0.0 0.5 1.0 1.5 2.0]
 #define CLOUDS

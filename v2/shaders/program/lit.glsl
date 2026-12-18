@@ -4,7 +4,9 @@
 #ifdef VSH
 in vec4 mc_Entity;
 in vec2 mc_midTexCoord;
+in vec4 at_tangent;
 out vec2 uv;
+out vec4 worldT;
 out vec2 lm;
 out vec4 tint;
 out vec3 playerPos;
@@ -17,6 +19,7 @@ void main() {
     vec4 viewPos = gl_ModelViewMatrix * gl_Vertex;
     playerPos = (gbufferModelViewInverse * viewPos).xyz;
     worldN = normalize(mat3(gbufferModelViewInverse) * (gl_NormalMatrix * gl_Normal));
+    worldT = vec4(mat3(gbufferModelViewInverse) * (gl_NormalMatrix * at_tangent.xyz), at_tangent.w);
 #ifdef TERRAIN
     blockId = mc_Entity.x;
     playerPos += wave(playerPos + cameraPosition, blockId, gl_MultiTexCoord0.t < mc_midTexCoord.t);
@@ -30,12 +33,15 @@ void main() {
 
 #ifdef FSH
 uniform sampler2D gtexture;
+uniform sampler2D normals;
+uniform sampler2D specular;
 uniform vec4 entityColor;
 in vec2 uv;
 in vec2 lm;
 in vec4 tint;
 in vec3 playerPos;
 in vec3 worldN;
+in vec4 worldT;
 flat in float blockId;
 /* RENDERTARGETS: 0 */
 layout(location = 0) out vec4 outColor;
@@ -58,9 +64,46 @@ void main() {
     if (blockId >= 10100.0 && blockId < 10130.0) emissive = smoothstep(0.35, 0.9, luma(tex.rgb)) + 0.15;
     if (blockId == 10007.0) emissive = 1.0;
     vec3 N = normalize(worldN);
+    vec3 Ng = N;
+#ifdef PBR
+    // LabPBR : normal map (xy) et carte spéculaire (r lissé, g réflectance, a émission)
+    vec4 nm = texture(normals, uv);
+    vec4 sp = texture(specular, uv);
+    if (nm.a > 0.0 && dot(worldT.xyz, worldT.xyz) > 0.01) {
+        vec2 nxy = nm.xy * 2.0 - 1.0;
+        vec3 tn = vec3(nxy, sqrt(saturate(1.0 - dot(nxy, nxy))));
+        vec3 T = normalize(worldT.xyz);
+        vec3 B = cross(N, T) * sign(worldT.w);
+        N = normalize(mat3(T, B, N) * tn);
+    }
+    if (sp.a > 0.0 && sp.a < 1.0) emissive = max(emissive, sp.a);
+#endif
     // feuillage : normale vers le haut (éclairage homogène, pas de faces noires)
     if (sss > 0.0) N = normalize(mix(N, vec3(0.0, 1.0, 0.0), 0.5));
     vec3 col = shade(albedo, playerPos, N, lm, sss, emissive);
+#ifdef PBR
+    float smoothness = sp.r;
+    if (smoothness > 0.05) {
+        vec3 V = normalize(playerPos);
+        vec3 R = reflect(V, N);
+        bool metal = sp.g > 0.9;
+        vec3 F0 = metal ? albedo : vec3(max(sp.g, 0.02));
+        float fres = pow(1.0 - max(dot(-V, N), 0.0), 5.0);
+        vec3 F = F0 + (1.0 - F0) * fres;
+        vec3 sunW = sunDirW();
+        // reflet du ciel (flou selon la rugosité via un ciel plus terne) + tache du soleil
+        vec3 env = skyGradient(vec3(R.x, abs(R.y), R.z), sunW) * smoothstep(0.4, 0.95, lm.y);
+        env = mix(vec3(luma(env)), env, smoothness);
+        float rough = (1.0 - smoothness) * (1.0 - smoothness);
+        float a2 = max(rough * rough, 0.002);
+        vec3 H = normalize(lightDirW() - V);
+        float NdH = max(dot(N, H), 0.0);
+        float D = a2 / (PI * pow(NdH * NdH * (a2 - 1.0) + 1.0, 2.0));
+        vec3 sh = shadowAt(playerPos, Ng, max(dot(Ng, lightDirW()), 0.0));
+        vec3 spec = directLight(sunW.y) * sh * D * max(dot(N, lightDirW()), 0.0) * 0.25;
+        col = (metal ? col * 0.15 : col * (1.0 - F * smoothness)) + (env * smoothness + spec) * F;
+    }
+#endif
     outColor = vec4(col, 1.0);
 }
 #endif

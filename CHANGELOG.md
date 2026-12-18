@@ -7,6 +7,8 @@ Grosse mise à jour : moteur réécrit de zéro (dossier `v2/`, la 1.0 reste dis
 - Nouvelle ambiance : jours pastel dorés, couchers roses, nuits bleu papillon avec aurore boréale
 - Eau : réfraction, absorption turquoise, reflets en espace écran, bioluminescence la nuit, caustiques au fond
 - Ombres colorées à travers le verre teinté
+- Nuages peints volumineux + voile de cirrus
+- Prise en charge LabPBR (normal maps, reflets du ciel et du soleil sur les surfaces lisses et le métal)
 - Profils Rapide / Équilibré / Beau / Sublime
 
 ## 1.0.1 — 12/12/2026

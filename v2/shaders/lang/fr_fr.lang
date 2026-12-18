@@ -28,3 +28,4 @@ option.GOLDEN_TINT=Lumière dorée
 option.BLOOM=Halo lumineux
 option.BLOOM_STRENGTH=Intensité du halo
 option.VIGNETTE=Vignettage
+option.PBR=Textures LabPBR (relief + reflets)
