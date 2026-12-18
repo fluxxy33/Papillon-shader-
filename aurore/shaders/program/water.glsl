@@ -107,6 +107,12 @@ void main() {
         float sh = shadowAt(playerPos, worldN, 1.0) * smoothstep(0.3, 0.8, lm.y);
         float spec = pow(max(dot(R, lightDirW()), 0.0), 380.0) * 18.0 + pow(max(dot(R, lightDirW()), 0.0), 40.0) * 0.4;
         col += directLight(sunH) * spec * sh;
+        // nuit : scintillements bioluminescents bleu papillon à la surface
+        float nf = nightF(sunH) * lm.y;
+        if (nf > 0.0 && isEyeInWater == 0) {
+            float g = vnoise(wp * 2.3 + frameTimeCounter * vec2(0.25, -0.18)) * vnoise(wp * 5.1 - frameTimeCounter * 0.3);
+            col += vec3(0.10, 0.55, 0.85) * pow(g, 6.0) * 0.35 * nf;
+        }
         outColor = vec4(col, 1.0);
     } else {
         // verres, glace : teinte + reflet discret du ciel
