@@ -1,4 +1,4 @@
-// Papillon Aurore - bloom (niveaux de réduction), exposition, tonemap, étalonnage « Aurore »
+// Papillon Shaders 2.0 - bloom (niveaux de réduction), exposition, tonemap, étalonnage maison
 #include "/lib/common.glsl"
 const bool colortex0MipmapEnabled = true;
 #ifdef VSH
@@ -44,7 +44,7 @@ void main() {
 #endif
     col = tonemap(col * expo * EXPOSURE);
 
-    // étalonnage « Aurore » : ombres légèrement bleu-sarcelle, lumières dorées
+    // étalonnage maison : ombres légèrement bleu-sarcelle, lumières dorées
     float l = luma(col);
     col = mix(vec3(l), col, SATURATION);
     float day = dayF(sunH);

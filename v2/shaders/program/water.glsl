@@ -1,4 +1,4 @@
-// Papillon Aurore - eau (réfraction, absorption turquoise, reflets en espace écran + ciel) et verres
+// Papillon Shaders 2.0 - eau (réfraction, absorption turquoise, reflets en espace écran + ciel) et verres
 #include "/lib/lighting.glsl"
 
 #ifdef VSH
@@ -104,7 +104,7 @@ void main() {
         if (isEyeInWater == 1) fres *= 0.3;
         vec3 col = mix(refr, refl, fres);
         // reflet du soleil (doré au couchant), éteint dans l'ombre
-        float sh = shadowAt(playerPos, worldN, 1.0) * smoothstep(0.3, 0.8, lm.y);
+        float sh = luma(shadowAt(playerPos, worldN, 1.0)) * smoothstep(0.3, 0.8, lm.y);
         float spec = pow(max(dot(R, lightDirW()), 0.0), 380.0) * 18.0 + pow(max(dot(R, lightDirW()), 0.0), 40.0) * 0.4;
         col += directLight(sunH) * spec * sh;
         // nuit : scintillements bioluminescents bleu papillon à la surface

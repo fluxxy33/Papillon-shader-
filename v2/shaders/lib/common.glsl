@@ -1,4 +1,4 @@
-// Papillon Aurore - uniformes, outils, ciel stylisé (partagé par tous les programmes)
+// Papillon Shaders 2.0 - uniformes, outils, ciel stylisé (partagé par tous les programmes)
 #ifndef COMMON_GLSL
 #define COMMON_GLSL
 #include "/lib/settings.glsl"
@@ -80,7 +80,7 @@ vec3 skyAmbient(float sunH) {
     return mix(c, vec3(luma(c)) * 0.75, rainStrength * 0.6);
 }
 
-// Ciel « Aurore » : dégradé pastel analytique, halo doré autour du soleil
+// Ciel : dégradé pastel analytique, halo doré autour du soleil
 vec3 skyGradient(vec3 dir, vec3 sunW) {
     float sunH = sunW.y;
     float d = dayF(sunH), g = goldenF(sunH);

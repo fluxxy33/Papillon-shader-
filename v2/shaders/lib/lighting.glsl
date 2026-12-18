@@ -1,14 +1,25 @@
-// Papillon Aurore - éclairage direct calculé à l'écriture (pas de passe différée : très rapide)
+// Papillon Shaders 2.0 - éclairage direct calculé à l'écriture (pas de passe différée : très rapide)
 #ifndef LIGHTING_GLSL
 #define LIGHTING_GLSL
 #include "/lib/common.glsl"
 
 #if defined SHADOWS && !defined NETHER && !defined END
-uniform sampler2DShadow shadowtex1;
+uniform sampler2DShadow shadowtex0; // avec translucides
+uniform sampler2DShadow shadowtex1; // opaque seul
+uniform sampler2D shadowcolor0;     // couleur des verres, alpha 0 = eau
+// motif de caustiques (projeté le long de la lumière), animé
+float caustics(vec3 worldPos, vec3 Lw) {
+    vec2 q = worldPos.xz - Lw.xz / max(Lw.y, 0.2) * worldPos.y;
+    float t = frameTimeCounter * 0.6;
+    float a = vnoise(q * 0.9 + vec2(t, t * 0.7));
+    float b = vnoise(q * 1.3 - vec2(t * 0.8, -t));
+    return 0.35 + 2.2 * pow(1.0 - abs(a - b), 7.0);
+}
 // 4 lectures avec comparaison matérielle (chacune filtrée 2x2) : pénombre douce pour un coût minime
-float shadowAt(vec3 playerPos, vec3 worldN, float NdotL) {
+// renvoie une visibilité colorée : verre teinté = ombre colorée, eau = caustiques
+vec3 shadowAt(vec3 playerPos, vec3 worldN, float NdotL) {
     float dist = length(playerPos);
-    if (dist > shadowDistance * 0.97) return 1.0;
+    if (dist > shadowDistance * 0.97) return vec3(1.0);
     float texel = 2.0 / float(shadowMapResolution);
     vec3 bias = worldN * (0.07 + 0.16 * dist / shadowDistance) * (2048.0 / float(shadowMapResolution)) * (1.3 - NdotL * 0.6);
     vec4 sc = shadowProjection * (shadowModelView * vec4(playerPos + bias, 1.0));
@@ -19,11 +30,24 @@ float shadowAt(vec3 playerPos, vec3 worldN, float NdotL) {
             + texture(shadowtex1, p + vec3( r * 0.4, -r, 0.0))
             + texture(shadowtex1, p + vec3( r,  r * 0.4, 0.0))
             + texture(shadowtex1, p + vec3(-r * 0.4,  r, 0.0));
+    vec3 vis = vec3(s * 0.25);
+    if (s > 0.0) {
+        // derrière un translucide (vu du soleil) ?
+        // éclairé par l'opaque mais caché par la carte avec translucides = derrière du verre ou de l'eau
+        float tr = max(texture(shadowtex1, p) - texture(shadowtex0, p), 0.0);
+        if (tr > 0.0) {
+            vec4 sc0 = texture(shadowcolor0, p.xy);
+            vec3 Lw = lightDirW();
+            vec3 tintC = sc0.a < 0.5 ? vec3(0.55, 0.92, 1.0) * caustics(playerPos + cameraPosition, Lw)
+                                     : toLinear(sc0.rgb) * 1.2;
+            vis *= mix(vec3(1.0), tintC, tr);
+        }
+    }
     // fondu au bord de la distance des ombres
-    return mix(s * 0.25, 1.0, smoothstep(shadowDistance * 0.8, shadowDistance * 0.97, dist));
+    return mix(vis, vec3(1.0), smoothstep(shadowDistance * 0.8, shadowDistance * 0.97, dist));
 }
 #else
-float shadowAt(vec3 playerPos, vec3 worldN, float NdotL) { return 1.0; }
+vec3 shadowAt(vec3 playerPos, vec3 worldN, float NdotL) { return vec3(1.0); }
 #endif
 
 // albedo linéaire, normale monde, lumières (bloc, ciel), sss = feuillage (0..1)
@@ -48,7 +72,7 @@ vec3 shade(vec3 albedo, vec3 playerPos, vec3 worldN, vec2 lm, float sss, float e
     float diff = sss > 0.0 ? mix(max(NdotL, 0.0), 0.6 + 0.4 * abs(NdotL), sss) : max(NdotL, 0.0);
     vec3 direct = vec3(0.0);
     if (diff > 0.0 && lm.y > 0.02) {
-        float sh = shadowAt(playerPos, worldN, max(NdotL, 0.0));
+        vec3 sh = shadowAt(playerPos, worldN, max(NdotL, 0.0));
         // grottes : pas de fuite de lumière
         sh *= smoothstep(0.02, 0.25, lm.y);
         direct = directLight(sunH) * diff * sh;

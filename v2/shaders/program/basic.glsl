@@ -1,4 +1,4 @@
-// Papillon Aurore - lignes, contours (couleur seule) ; NONE : rien (ciel vanilla, nuages vanilla)
+// Papillon Shaders 2.0 - lignes, contours (couleur seule) ; NONE : rien (ciel vanilla, nuages vanilla)
 #include "/lib/common.glsl"
 #ifdef VSH
 out vec4 tint;

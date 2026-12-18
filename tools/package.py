@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Crée Papillon-Shaders.zip (ou Papillon-Aurore.zip avec l'argument "aurore"),
+"""Crée Papillon-Shaders.zip (ou Papillon-Shaders-2.0.zip avec l'argument "v2"),
 prêt à glisser dans le dossier shaderpacks/.
-Usage : python3 tools/package.py [aurore]"""
+Usage : python3 tools/package.py [v2]"""
 import os, sys, zipfile
 here = os.path.dirname(os.path.abspath(__file__))
 root = os.path.normpath(os.path.join(here, ".."))
-aurore = len(sys.argv) > 1 and sys.argv[1] == "aurore"
-src = os.path.join(root, "aurore") if aurore else root
-out = os.path.join(root, "Papillon-Aurore.zip" if aurore else "Papillon-Shaders.zip")
+v2 = len(sys.argv) > 1 and sys.argv[1] == "v2"
+src = os.path.join(root, "v2") if v2 else root
+out = os.path.join(root, "Papillon-Shaders-2.0.zip" if v2 else "Papillon-Shaders.zip")
 with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
     for d, _, files in os.walk(os.path.join(src, "shaders")):
         for f in sorted(files):

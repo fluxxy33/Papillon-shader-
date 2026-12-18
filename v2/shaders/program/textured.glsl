@@ -1,4 +1,4 @@
-// Papillon Aurore - particules, pluie, objets simples (RAW : sans éclairage, ex. fissures, reflet d'enchantement)
+// Papillon Shaders 2.0 - particules, pluie, objets simples (RAW : sans éclairage, ex. fissures, reflet d'enchantement)
 #include "/lib/common.glsl"
 #ifdef VSH
 out vec2 uv;

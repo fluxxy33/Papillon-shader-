@@ -1,4 +1,4 @@
-// Papillon Aurore - ciel complet (dégradé, soleil, lune, étoiles, nuages peints, aurore)
+// Papillon Shaders 2.0 - ciel complet (dégradé, soleil, lune, étoiles, nuages peints, aurore)
 // + copie de la scène opaque pour l'eau (réfraction et reflets)
 #include "/lib/common.glsl"
 /*

@@ -1,10 +1,13 @@
 # Changelog
 
-## Papillon Aurore 0.1 — en préparation
+## 2.0 — en préparation
 
-- Nouveau pack écrit de zéro (dossier `aurore/`), à côté de Papillon Shaders
+Grosse mise à jour : moteur réécrit de zéro (dossier `v2/`, la 1.0 reste disponible pour l'instant).
 - Éclairage à l'écriture, ombres à filtrage matériel, ciel/nuages/aurore analytiques : ~2,4× plus rapide sur le banc de rendu
-- Ambiance unique : jours pastel dorés, couchers roses, nuits bleu papillon avec aurore boréale
+- Nouvelle ambiance : jours pastel dorés, couchers roses, nuits bleu papillon avec aurore boréale
+- Eau : réfraction, absorption turquoise, reflets en espace écran, bioluminescence la nuit, caustiques au fond
+- Ombres colorées à travers le verre teinté
+- Profils Rapide / Équilibré / Beau / Sublime
 
 ## 1.0.1 — 12/12/2026
 
