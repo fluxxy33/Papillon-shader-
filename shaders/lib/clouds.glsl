@@ -148,7 +148,9 @@ vec4 renderClouds(vec3 dirW, vec3 Lw, vec3 lightCol, vec3 skyAmb, float dither, 
     float nightF = mix(0.15, 1.0, smoothstep(-0.05, 0.08, sunH));
     // soleil haut : lumière plus blanche dans les nuages (cumulus blancs, pas beiges)
     lightCol = mix(lightCol, vec3(luma(lightCol)), 0.4 * smoothstep(0.15, 0.6, sunH));
-    float sunBoost = 4.6 * nightF
+    // jour : nuages nettement moins lumineux ; nuit inchangée
+    float dayC = smoothstep(-0.05, 0.08, sunH);
+    float sunBoost = mix(6.5, 3.8, dayC) * nightF
                    * (1.0 + 1.5 * (1.0 - smoothstep(0.0, 0.3, sunH)) * step(0.0, sunH))
                    * mix(1.0, 0.78, smoothstep(0.3, 0.7, sunH)); // midi : sommets moins cramés, volume lisible
 
@@ -184,7 +186,7 @@ vec4 renderClouds(vec3 dirW, vec3 Lw, vec3 lightCol, vec3 skyAmb, float dither, 
                     float powder = mix(1.0, 1.0 - exp(-sigma * 28.0), powderMix * 0.9);
                     vec3 sun = cloudScatter(od, phs, powder, lightCol) * sunBoost;
                     // ciel : plus clair en haut, sombre à la base ; un peu de rebond du sol
-                    vec3 amb = skyAmb * (0.1 + 0.9 * h * h) * 0.7 * mix(0.4, 1.0, nightF) + lightCol * 0.03 * (1.0 - h) * saturate(Lw.y * 3.0);
+                    vec3 amb = skyAmb * mix(0.06 + 0.94 * h * h, 0.1 + 0.9 * h * h, dayC) * mix(0.9, 0.55, dayC) * mix(0.4, 1.0, nightF) + lightCol * 0.03 * (1.0 - h) * saturate(Lw.y * 3.0);
                     float a = exp(-sigma * stepLen);
                     // intégration à énergie conservée
                     S += T * (sun + amb) * (1.0 - a);

@@ -111,8 +111,14 @@ void main() {
     float l = luma(col);
     col = mix(vec3(l), col, SATURATION);
     col = saturate((col - 0.5) * CONTRAST + 0.5);
+    // thème de jour « cinéma » : ombres froides bleu-vert, lumières chaudes, couleurs un peu
+    // retenues, moins de remontée des médiums ; la nuit garde l'étalonnage d'origine
+    float dayG = smoothstep(-0.02, 0.12, normalize(mat3(gbufferModelViewInverse) * sunPosition).y);
+    float lg = luma(col);
+    vec3 tone = mix(vec3(0.93, 1.0, 1.07), vec3(1.05, 1.0, 0.93), smoothstep(0.1, 0.7, lg));
+    col = mix(col, saturate(mix(vec3(lg), col, 0.9) * tone), dayG);
     // remonte les hauts-médiums (sable, neige, pierre au soleil) sans toucher au blanc : f(1)=1, monotone
-    col += 0.6 * col * col * (1.0 - col);
+    col += mix(0.6, 0.25, dayG) * col * col * (1.0 - col);
 
     // vignette
     vec2 vc = texcoord - 0.5;
