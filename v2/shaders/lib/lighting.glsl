@@ -3,7 +3,13 @@
 #define LIGHTING_GLSL
 #include "/lib/common.glsl"
 
-#if defined SHADOWS && !defined NETHER && !defined END
+// #ifdef simple : Iris ne reconnaît l'option du menu que sous cette forme
+#ifdef SHADOWS
+#if !defined NETHER && !defined END
+#define USE_SHADOWS
+#endif
+#endif
+#ifdef USE_SHADOWS
 uniform sampler2DShadow shadowtex0; // avec translucides
 uniform sampler2DShadow shadowtex1; // opaque seul
 uniform sampler2D shadowcolor0;     // couleur des verres, alpha 0 = eau

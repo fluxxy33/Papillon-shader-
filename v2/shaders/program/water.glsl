@@ -45,21 +45,35 @@ vec3 viewToScreen(vec3 v) {
     return c.xyz / c.w * 0.5 + 0.5;
 }
 
-// reflet en espace écran : marche à pas croissants dans la profondeur opaque
+// reflet en espace écran : marche à pas croissants, puis affinage binaire sur l'impact
 vec4 ssr(vec3 viewPos, vec3 R) {
+    // rayon qui revient vers la caméra : l'écran n'a pas l'info, on garde le ciel
+    float fade = smoothstep(0.15, -0.05, R.z);
+    if (fade <= 0.0) return vec4(0.0);
     vec3 p = viewPos;
-    float stepL = 0.6;
+    float stepL = 0.4;
     for (int i = 0; i < SSR_STEPS; i++) {
+        vec3 prev = p;
         p += R * stepL;
-        stepL *= 1.28;
         vec3 s = viewToScreen(p);
         if (any(lessThan(s.xy, vec2(0.0))) || any(greaterThan(s.xy, vec2(1.0))) || s.z > 1.0) break;
-        float sceneD = linearDepth(texture(depthtex1, s.xy).r);
-        float rayD = -p.z;
-        if (rayD > sceneD && rayD - sceneD < stepL * 1.5 + 0.5) {
+        float diff = -p.z - linearDepth(texture(depthtex1, s.xy).r);
+        if (diff > 0.0) {
+            // impact entre prev et p : 5 dichotomies
+            vec3 a = prev, b = p;
+            for (int j = 0; j < 5; j++) {
+                vec3 m = (a + b) * 0.5;
+                vec3 ms = viewToScreen(m);
+                if (-m.z > linearDepth(texture(depthtex1, ms.xy).r)) b = m; else a = m;
+            }
+            s = viewToScreen(b);
+            float d = -b.z - linearDepth(texture(depthtex1, s.xy).r);
+            // trop loin derrière la surface touchée : faux impact (objet fin au premier plan)
+            if (d > 0.25 + 0.03 * -b.z) break;
             vec2 e = smoothstep(vec2(0.0), vec2(0.08), s.xy) * smoothstep(vec2(1.0), vec2(0.92), s.xy);
-            return vec4(texture(colortex2, s.xy).rgb, e.x * e.y);
+            return vec4(texture(colortex2, s.xy).rgb, e.x * e.y * fade);
         }
+        stepL *= 1.3;
     }
     return vec4(0.0);
 }
