@@ -103,7 +103,8 @@ vec3 skyGradient(vec3 dir, vec3 sunW) {
 
 // Nuages peints : cumulus (épaisseur déduite du bruit, ombre propre vers le soleil, bords argentés)
 // + voile de cirrus en altitude. Plans 2D : lisses, sans scintillement, très bon marché.
-vec4 cloudLayer(vec3 dir, vec3 sunW) {
+// cheap : reflets (moins d'octaves, pas de cirrus ; flous par les vagues de toute façon)
+vec4 cloudLayer(vec3 dir, vec3 sunW, bool cheap) {
 #ifdef CLOUDS
     if (dir.y < 0.015) return vec4(0.0);
     float sunH = sunW.y;
@@ -116,7 +117,7 @@ vec4 cloudLayer(vec3 dir, vec3 sunW) {
 
     // cirrus : haut, étirés, translucides
     vec2 uc = dir.xz / (dir.y + 0.04) * 0.45 + cameraPosition.xz * 0.0001 + wind * 1.6;
-    float ci = fbm(uc * vec2(1.0, 2.6), 4);
+    float ci = cheap ? 0.0 : fbm(uc * vec2(1.0, 2.6), 4);
     float ca = smoothstep(0.5, 0.85, ci) * 0.35 * (1.0 - rainStrength * 0.5);
     vec3 ccol = (L * 0.5 + amb * 1.2) * night;
     vec4 res = vec4(ccol, ca * fade);
@@ -124,11 +125,11 @@ vec4 cloudLayer(vec3 dir, vec3 sunW) {
     // cumulus
     vec2 uv = dir.xz / (dir.y + 0.08) * 1.6 + cameraPosition.xz * 0.0004 + wind;
     float cov = CLOUD_COVERAGE + rainStrength * 0.3;
-    float n = fbm(uv, 5);
+    float n = fbm(uv, cheap ? 3 : 5);
     float dens = smoothstep(1.0 - cov, 1.0 - cov + 0.16, n);
     if (dens > 0.0) {
         float thick = saturate((n - (1.0 - cov)) * 3.2);
-        float n2 = fbm(uv + normalize(sunW.xz + 1e-4) * 0.16, 4);
+        float n2 = fbm(uv + normalize(sunW.xz + 1e-4) * 0.16, cheap ? 2 : 4);
         float occl = saturate((n2 - (1.0 - cov)) * 3.2);
         vec3 col = L * (0.7 * exp(-occl * 3.2) + 0.06)          // sommets éclairés, coeurs ombrés
                  + amb * mix(1.25, 0.7, thick)                    // base plus sombre

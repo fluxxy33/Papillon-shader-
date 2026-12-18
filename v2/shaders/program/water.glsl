@@ -94,7 +94,7 @@ void main() {
         // reflet : ciel + nuages, puis écran par-dessus
         vec3 R = reflect(V, N);
         vec3 Rw = R; Rw.y = abs(Rw.y);
-        vec4 cl = cloudLayer(Rw, sunW);
+        vec4 cl = cloudLayer(Rw, sunW, true);
         vec3 refl = mix(skyGradient(Rw, sunW), cl.rgb, cl.a) * smoothstep(0.3, 0.9, lm.y);
 #ifdef WATER_REFLECTIONS
         vec4 sr = ssr(viewPos, normalize(mat3(gbufferModelView) * R));

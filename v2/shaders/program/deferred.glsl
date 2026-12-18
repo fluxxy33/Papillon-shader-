@@ -54,7 +54,7 @@ vec3 renderSky(vec3 dir) {
         col += vec3(0.75, 0.82, 1.0) * 1.4 * craters * moon * mix(0.15, 1.0, phase) * nightF(sunH);
     }
     // nuages devant le ciel
-    vec4 cl = cloudLayer(dir, sunW);
+    vec4 cl = cloudLayer(dir, sunW, false);
     col = mix(col, cl.rgb, cl.a);
     return col;
 #endif
