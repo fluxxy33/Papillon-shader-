@@ -101,26 +101,43 @@ vec3 skyGradient(vec3 dir, vec3 sunW) {
     return mix(col, vec3(luma(col)) * 0.65, rainStrength * 0.75);
 }
 
-// Nuages 2D peints : plan au-dessus du joueur, bruit lisse (aucun scintillement, très bon marché)
+// Nuages peints : cumulus (épaisseur déduite du bruit, ombre propre vers le soleil, bords argentés)
+// + voile de cirrus en altitude. Plans 2D : lisses, sans scintillement, très bon marché.
 vec4 cloudLayer(vec3 dir, vec3 sunW) {
 #ifdef CLOUDS
     if (dir.y < 0.015) return vec4(0.0);
-    vec2 uv = dir.xz / (dir.y + 0.08) * 1.6 + cameraPosition.xz * 0.0004 + vec2(frameTimeCounter * 0.004, 0.0);
-    float cov = CLOUD_COVERAGE + rainStrength * 0.3;
-    float n = fbm(uv, 5);
-    float dens = smoothstep(1.0 - cov, 1.0 - cov + 0.32, n);
-    if (dens <= 0.0) return vec4(0.0);
-    // épaisseur vers le soleil : un second bruit décalé (ombre propre au nuage)
-    float n2 = fbm(uv + sunW.xz * 0.12, 4);
-    float self = smoothstep(1.0 - cov, 1.0 - cov + 0.5, n2);
     float sunH = sunW.y;
     vec3 L = sunLight(sunH) + moonLight(sunH) * 1.2;
     vec3 amb = skyAmbient(sunH);
     float mu = max(dot(dir, sunW), 0.0);
-    vec3 col = (L * 0.38 * mix(1.0, 0.35, self) + amb * 1.15) * mix(0.45, 1.0, dayF(sunH));
-    col += L * pow(mu, 5.0) * (1.0 - dens) * 0.9; // liseré argenté
-    float fade = smoothstep(0.015, 0.22, dir.y);
-    return vec4(col, dens * fade * 0.92);
+    float fade = smoothstep(0.015, 0.2, dir.y);
+    float night = mix(0.45, 1.0, dayF(sunH));
+    vec2 wind = vec2(frameTimeCounter * 0.004, frameTimeCounter * 0.0012);
+
+    // cirrus : haut, étirés, translucides
+    vec2 uc = dir.xz / (dir.y + 0.04) * 0.45 + cameraPosition.xz * 0.0001 + wind * 1.6;
+    float ci = fbm(uc * vec2(1.0, 2.6), 4);
+    float ca = smoothstep(0.5, 0.85, ci) * 0.35 * (1.0 - rainStrength * 0.5);
+    vec3 ccol = (L * 0.5 + amb * 1.2) * night;
+    vec4 res = vec4(ccol, ca * fade);
+
+    // cumulus
+    vec2 uv = dir.xz / (dir.y + 0.08) * 1.6 + cameraPosition.xz * 0.0004 + wind;
+    float cov = CLOUD_COVERAGE + rainStrength * 0.3;
+    float n = fbm(uv, 5);
+    float dens = smoothstep(1.0 - cov, 1.0 - cov + 0.16, n);
+    if (dens > 0.0) {
+        float thick = saturate((n - (1.0 - cov)) * 3.2);
+        float n2 = fbm(uv + normalize(sunW.xz + 1e-4) * 0.16, 4);
+        float occl = saturate((n2 - (1.0 - cov)) * 3.2);
+        vec3 col = L * (0.7 * exp(-occl * 3.2) + 0.06)          // sommets éclairés, coeurs ombrés
+                 + amb * mix(1.25, 0.7, thick)                    // base plus sombre
+                 + L * pow(mu, 4.0) * (1.0 - thick) * 1.3;        // liseré argenté
+        col *= night;
+        float a = dens * fade * 0.95;
+        res = vec4(mix(res.rgb, col, a), a + res.a * (1.0 - a));
+    }
+    return res;
 #else
     return vec4(0.0);
 #endif
