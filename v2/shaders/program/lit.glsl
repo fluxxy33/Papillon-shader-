@@ -62,7 +62,7 @@ void main() {
     float sss = (blockId == 10001.0 || blockId == 10002.0 || blockId == 10003.0 || blockId == 10004.0 || blockId == 10008.0 || blockId == 10014.0) ? 1.0 : 0.0;
     float emissive = 0.0;
     if (blockId >= 10100.0 && blockId < 10130.0) emissive = smoothstep(0.35, 0.9, luma(tex.rgb)) + 0.15;
-    if (blockId == 10007.0) emissive = 1.0;
+    if (blockId == 10007.0) emissive = 0.45 + 0.75 * luma(tex.rgb);
     vec3 N = normalize(worldN);
     vec3 Ng = N;
 #ifdef PBR

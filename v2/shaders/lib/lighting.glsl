@@ -65,13 +65,19 @@ vec3 shade(vec3 albedo, vec3 playerPos, vec3 worldN, vec2 lm, float sss, float e
     // flamme : léger vacillement commun (lent, jamais de clignotement)
     float flick = 0.94 + 0.06 * vnoise(vec2(frameTimeCounter * 3.1, 0.5));
     // même intensité à l'écran de jour comme de nuit (l'exposition nocturne ne la gonfle pas)
-    vec3 block = vec3(1.0, 0.58, 0.28) * (pow(lm.x, 3.2) * 1.6 + pow(lm.x, 9.0) * 1.6) * flick * (0.36 / timeExposure(sunDirW().y));
+    #if defined NETHER || defined END
+    float ec = 0.5;
+#else
+    float ec = 0.36 / timeExposure(sunDirW().y);
+#endif
+    vec3 block = vec3(1.0, 0.58, 0.28) * (pow(lm.x, 2.4) * 1.5 + pow(lm.x, 8.0) * 1.3) * flick * ec;
+    emissive *= 2.2 * ec;
 #if defined NETHER
     vec3 amb = toLinear(fogColor) * 0.55 + vec3(0.08, 0.04, 0.03);
-    return albedo * (amb + block + emissive * 4.0);
+    return albedo * (amb + block + emissive);
 #elif defined END
     vec3 amb = vec3(0.10, 0.07, 0.16);
-    return albedo * (amb + block + vec3(0.25, 0.2, 0.35) * max(NdotL, 0.0) + emissive * 4.0);
+    return albedo * (amb + block + vec3(0.25, 0.2, 0.35) * max(NdotL, 0.0) + emissive);
 #else
     float sky = lm.y * lm.y;
     // ciel : un peu plus fort sur les faces tournées vers le haut
@@ -90,7 +96,7 @@ vec3 shade(vec3 albedo, vec3 playerPos, vec3 worldN, vec2 lm, float sss, float e
         }
     }
     vec3 minLight = vec3(0.012, 0.014, 0.02) * (1.0 + nightVision * 20.0);
-    return albedo * (amb + direct + block + minLight + emissive * 4.0);
+    return albedo * (amb + direct + block + minLight + emissive);
 #endif
 }
 
