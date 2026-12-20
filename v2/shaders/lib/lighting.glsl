@@ -70,7 +70,7 @@ vec3 shade(vec3 albedo, vec3 playerPos, vec3 worldN, vec2 lm, float sss, float e
 #else
     float ec = 0.26 / timeExposure(sunDirW().y);
 #endif
-    vec3 block = vec3(1.0, 0.58, 0.28) * (pow(lm.x, 2.0) * 2.6 + pow(lm.x, 7.0) * 2.4) * flick * ec;
+    vec3 block = vec3(1.0, 0.58, 0.28) * (pow(lm.x, 1.5) * 2.8 + pow(lm.x, 6.0) * 2.4) * flick * ec;
     emissive *= 2.2 * ec;
 #if defined NETHER
     vec3 amb = toLinear(fogColor) * 0.55 + vec3(0.08, 0.04, 0.03);

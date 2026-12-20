@@ -9,7 +9,7 @@ uniform sampler2D depthtex1; // profondeur sans les translucides
 float waveH(vec2 p) {
     float t = frameTimeCounter;
     return sin(p.x * 0.9 + t * 1.3) * 0.25 + sin(p.y * 1.1 - t * 1.1 + p.x * 0.4) * 0.2
-         + vnoise(p * 1.7 + t * vec2(0.6, 0.4)) * 0.35 + vnoise(p * 4.3 - t * vec2(0.9, 1.2)) * 0.12;
+         + vnoise(p * 1.7 + t * vec2(0.6, 0.4)) * 0.35 + vnoise(p * 4.3 - t * vec2(0.9, 1.2)) * 0.03;
 }
 
 vec3 viewToScreen(vec3 v) {
@@ -58,7 +58,7 @@ vec3 waterShade(vec2 suv, float depth, vec3 viewPos, vec3 playerPos, vec3 N, vec
     // normale des vagues (différences finies sur la hauteur)
     vec2 wp = (playerPos + cameraPosition).xz;
     float h0 = waveH(wp), hx = waveH(wp + vec2(0.08, 0.0)), hz = waveH(wp + vec2(0.0, 0.08));
-    float k = N.y > 0.5 ? 0.35 : 0.25;
+    float k = N.y > 0.5 ? 0.2 : 0.25;
     N = normalize(N + vec3(h0 - hx, 0.0, h0 - hz) * k * 2.0);
     vec3 Nv = mat3(gbufferModelView) * N;
 
