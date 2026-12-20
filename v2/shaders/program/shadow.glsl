@@ -24,7 +24,14 @@ in vec2 uv;
 in vec4 tint;
 flat in float isWater;
 layout(location = 0) out vec4 outColor;
+#ifdef MC_RENDER_STAGE_CLOUDS
+uniform int renderStage;
+#endif
 void main() {
+#ifdef MC_RENDER_STAGE_CLOUDS
+    // Iris envoie les nuages vanilla dans la passe d'ombre : taches crénelées au sol sinon
+    if (renderStage == MC_RENDER_STAGE_CLOUDS) discard;
+#endif
     if (isWater > 0.5) { outColor = vec4(1.0, 1.0, 1.0, 0.0); return; } // marqueur : caustiques
     vec4 c = texture(gtexture, uv) * tint;
     if (c.a < 0.1) discard;
