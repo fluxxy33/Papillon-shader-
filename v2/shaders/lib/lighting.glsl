@@ -70,7 +70,13 @@ vec3 shade(vec3 albedo, vec3 playerPos, vec3 worldN, vec2 lm, float sss, float e
 #else
     float ec = 0.22 / timeExposure(sunDirW().y);
 #endif
-    vec3 block = vec3(1.0, 0.58, 0.28) * (pow(lm.x, 1.15) * 4.0 + pow(lm.x, 6.0) * 2.4) * flick * ec;
+    // torches : la nuit elles gardent une vraie flaque de lumière (pas de compensation complète)
+#if defined NETHER || defined END
+    float ecB = ec;
+#else
+    float ecB = mix(0.6, ec, dayF(sunDirW().y));
+#endif
+    vec3 block = vec3(1.0, 0.58, 0.28) * (pow(lm.x, 1.15) * 4.0 + pow(lm.x, 6.0) * 2.4) * flick * ecB;
     emissive *= 2.2 * ec;
 #if defined NETHER
     vec3 amb = toLinear(fogColor) * 0.55 + vec3(0.08, 0.04, 0.03);
