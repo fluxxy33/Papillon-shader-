@@ -22,6 +22,6 @@ const float ambientOcclusionLevel = 1.0;
 #define BLOOM
 #define BLOOM_STRENGTH 1.0 // [0.0 0.5 1.0 1.5 2.0]
 #define EXPOSURE 1.0 // [0.5 0.75 1.0 1.25 1.5 2.0]
-#define SATURATION 1.0 // [0.8 0.9 1.0 1.1 1.2 1.3]
+#define SATURATION 1.1 // [0.8 0.9 1.0 1.1 1.2 1.3]
 #define VIGNETTE 0.35 // [0.0 0.2 0.35 0.5]
 #define GOLDEN_TINT 1.0 // [0.0 0.5 1.0 1.5]
