@@ -64,7 +64,7 @@ float nightF(float sunH)  { return 1.0 - smoothstep(-0.16, 0.0, sunH); }
 float goldenF(float sunH) { return 1.0 - smoothstep(0.0, 0.32, abs(sunH - 0.05)); }
 
 // exposition fixe selon l'heure, partagée : final.glsl l'applique, shade() la compense pour les torches
-float timeExposure(float sunH) { return mix(2.2, 0.36, smoothstep(-0.14, 0.0, sunH)) * mix(1.0, 1.25, goldenF(sunH)); }
+float timeExposure(float sunH) { return mix(2.2, 0.30, smoothstep(-0.14, 0.0, sunH)) * mix(1.0, 1.25, goldenF(sunH)); }
 
 // lumière directe (soleil doré au ras de l'horizon, lune froide)
 vec3 sunLight(float sunH) {
@@ -122,7 +122,7 @@ vec4 cloudLayer(vec3 dir, vec3 sunW, bool cheap) {
     vec2 uc = dir.xz / (dir.y + 0.04) * 0.45 + cameraPosition.xz * 0.0001 + wind * 1.6;
     float ci = cheap ? 0.0 : fbm(uc * vec2(1.0, 2.6), 4);
     float ca = smoothstep(0.5, 0.85, ci) * 0.35 * (1.0 - rainStrength * 0.5);
-    vec3 ccol = (L * 0.5 + amb * 1.2 + vec3(1.0, 0.4, 0.2) * goldenF(sunH) * 1.2) * night;
+    vec3 ccol = (L * 0.5 + amb * 1.2 + vec3(1.0, 0.25, 0.08) * goldenF(sunH) * 2.4) * night;
     vec4 res = vec4(ccol, ca * fade);
 
     // cumulus
@@ -137,7 +137,7 @@ vec4 cloudLayer(vec3 dir, vec3 sunW, bool cheap) {
         vec3 col = L * (0.7 * exp(-occl * 3.2) + 0.06)          // sommets éclairés, coeurs ombrés
                  + amb * mix(1.25, 0.7, thick)                    // base plus sombre
                  + L * pow(mu, 4.0) * (1.0 - thick) * 1.3         // liseré argenté
-                 + vec3(1.0, 0.32, 0.10) * goldenF(sunH) * (0.5 + pow(mu, 2.0)) * (1.0 - 0.5 * thick) * 1.4; // embrasement du couchant
+                 + vec3(1.0, 0.20, 0.05) * goldenF(sunH) * (0.6 + 1.5 * pow(mu, 2.0)) * (1.0 - 0.4 * thick) * 3.0; // embrasement du couchant
         col *= night;
         float a = dens * fade * 0.95;
         res = vec4(mix(res.rgb, col, a), a + res.a * (1.0 - a));

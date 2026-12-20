@@ -58,7 +58,7 @@ vec3 waterShade(vec2 suv, float depth, vec3 viewPos, vec3 playerPos, vec3 N, vec
     // normale des vagues (différences finies sur la hauteur)
     vec2 wp = (playerPos + cameraPosition).xz;
     float h0 = waveH(wp), hx = waveH(wp + vec2(0.08, 0.0)), hz = waveH(wp + vec2(0.0, 0.08));
-    float k = N.y > 0.5 ? 0.55 : 0.25;
+    float k = N.y > 0.5 ? 0.35 : 0.25;
     N = normalize(N + vec3(h0 - hx, 0.0, h0 - hz) * k * 2.0);
     vec3 Nv = mat3(gbufferModelView) * N;
 
@@ -82,7 +82,7 @@ vec3 waterShade(vec2 suv, float depth, vec3 viewPos, vec3 playerPos, vec3 N, vec
     vec4 sr = ssr(viewPos, normalize(mat3(gbufferModelView) * R));
     refl = mix(refl, sr.rgb, sr.a);
 #endif
-    float fres = 0.06 + 0.94 * pow(1.0 - max(dot(-V, N), 0.0), 4.0);
+    float fres = 0.15 + 0.85 * pow(1.0 - max(dot(-V, N), 0.0), 3.0);
     if (isEyeInWater == 1) fres *= 0.3;
     vec3 col = mix(refr, refl, fres);
     // reflet du soleil (doré au couchant), éteint dans l'ombre
