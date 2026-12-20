@@ -68,7 +68,7 @@ vec3 shade(vec3 albedo, vec3 playerPos, vec3 worldN, vec2 lm, float sss, float e
     #if defined NETHER || defined END
     float ec = 0.5;
 #else
-    float ec = 0.30 / timeExposure(sunDirW().y);
+    float ec = 0.26 / timeExposure(sunDirW().y);
 #endif
     vec3 block = vec3(1.0, 0.58, 0.28) * (pow(lm.x, 2.0) * 2.6 + pow(lm.x, 7.0) * 2.4) * flick * ec;
     emissive *= 2.2 * ec;

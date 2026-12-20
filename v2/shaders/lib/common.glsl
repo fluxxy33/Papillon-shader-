@@ -64,7 +64,7 @@ float nightF(float sunH)  { return 1.0 - smoothstep(-0.16, 0.0, sunH); }
 float goldenF(float sunH) { return 1.0 - smoothstep(0.0, 0.32, abs(sunH - 0.05)); }
 
 // exposition fixe selon l'heure, partagée : final.glsl l'applique, shade() la compense pour les torches
-float timeExposure(float sunH) { return mix(2.2, 0.30, smoothstep(-0.14, 0.0, sunH)) * mix(1.0, 1.25, goldenF(sunH)); }
+float timeExposure(float sunH) { return mix(1.3, 0.26, smoothstep(-0.14, 0.0, sunH)) * mix(1.0, 1.25, goldenF(sunH)); }
 
 // lumière directe (soleil doré au ras de l'horizon, lune froide)
 vec3 sunLight(float sunH) {
