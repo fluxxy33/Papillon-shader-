@@ -33,3 +33,7 @@ option.VOLUMETRIC_CLOUDS=Nuages en volume
 option.VOLUMETRIC_CLOUDS.comment=Vrais cumulus en 3D éclairés par le soleil.
 option.CLOUD_STEPS=Qualité des nuages
 option.CLOUD_STEPS.comment=Plus de pas = nuages plus détaillés, moins de fps.
+option.CLOUD_LIGHT_STEPS=Ombrage des nuages
+option.CLOUD_LIGHT_STEPS.comment=Précision de l'ombre propre des nuages.
+option.SHADOW_SAMPLES=Douceur des ombres
+option.SHADOW_SAMPLES.comment=Plus d'échantillons = pénombre plus lisse, moins de fps.

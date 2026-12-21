@@ -1,13 +1,14 @@
 // Papillon Shaders 2.0 - réglages (menu Iris)
 #define SHADOWS
-const int shadowMapResolution = 2048; // [1024 1536 2048 3072 4096]
-const float shadowDistance = 128.0; // [64.0 96.0 128.0 160.0 224.0]
+const int shadowMapResolution = 4096; // [1024 1536 2048 3072 4096]
+const float shadowDistance = 192.0; // [64.0 96.0 128.0 160.0 192.0 224.0]
 const bool shadowHardwareFiltering = true;
 const float shadowDistanceRenderMul = 1.0;
 const float sunPathRotation = -28.0; // [-40.0 -28.0 -15.0 0.0 15.0 28.0 40.0]
 const float ambientOcclusionLevel = 1.0;
 
 #define SHADOW_SOFTNESS 1.0 // [0.5 1.0 1.5 2.0]
+#define SHADOW_SAMPLES 16 // [4 8 16 24]
 #define WAVING_PLANTS
 #define PBR // packs de textures LabPBR (normal map, spéculaire)
 #define GODRAYS
@@ -15,11 +16,12 @@ const float ambientOcclusionLevel = 1.0;
 #define CLOUDS
 #define CLOUD_COVERAGE 0.45 // [0.2 0.3 0.45 0.6 0.75]
 #define VOLUMETRIC_CLOUDS
-#define CLOUD_STEPS 24 // [8 12 16 24 32 48]
+#define CLOUD_STEPS 48 // [8 12 16 24 32 48 64]
+#define CLOUD_LIGHT_STEPS 6 // [3 4 6 8]
 #define AURORA
 #define AURORA_STRENGTH 1.0 // [0.0 0.5 1.0 1.5 2.0]
 #define WATER_REFLECTIONS
-#define SSR_STEPS 16 // [8 12 16 24 32]
+#define SSR_STEPS 32 // [8 12 16 24 32 48]
 #define FOG_DENSITY 1.0 // [0.0 0.5 1.0 1.5 2.0 3.0]
 #define BLOOM
 #define BLOOM_STRENGTH 1.0 // [0.0 0.5 1.0 1.5 2.0]

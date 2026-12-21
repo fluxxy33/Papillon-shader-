@@ -31,12 +31,22 @@ vec3 shadowAt(vec3 playerPos, vec3 worldN, float NdotL) {
     vec4 sc = shadowProjection * (shadowModelView * vec4(playerPos + bias, 1.0));
     vec3 p = distortShadow(sc.xyz) * 0.5 + 0.5;
     p.z -= 0.00025;
-    float r = texel * SHADOW_SOFTNESS * 0.9;
-    float s = texture(shadowtex1, p + vec3(-r, -r * 0.4, 0.0))
-            + texture(shadowtex1, p + vec3( r * 0.4, -r, 0.0))
-            + texture(shadowtex1, p + vec3( r,  r * 0.4, 0.0))
-            + texture(shadowtex1, p + vec3(-r * 0.4,  r, 0.0));
-    vec3 vis = vec3(s * 0.25);
+    float r = (2.0 / 2048.0) * SHADOW_SOFTNESS * 1.2; // même pénombre quelle que soit la résolution
+    // disque de Vogel tourné par pixel : pénombre lisse, sans motif
+    #ifdef FSH
+    float rot = hash12(gl_FragCoord.xy) * 6.2832;
+#else
+    float rot = 0.0;
+#endif
+    float s = 0.0;
+    for (int i = 0; i < SHADOW_SAMPLES; i++) {
+        float fi = float(i) + 0.5;
+        float a = fi * 2.39996 + rot;
+        vec2 o = vec2(cos(a), sin(a)) * sqrt(fi / float(SHADOW_SAMPLES)) * r;
+        s += texture(shadowtex1, p + vec3(o, 0.0));
+    }
+    s /= float(SHADOW_SAMPLES);
+    vec3 vis = vec3(s);
     if (s > 0.0) {
         // derrière un translucide (vu du soleil) ?
         // éclairé par l'opaque mais caché par la carte avec translucides = derrière du verre ou de l'eau

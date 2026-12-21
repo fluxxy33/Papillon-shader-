@@ -45,7 +45,7 @@ vec4 volumetricClouds(vec3 dir, vec3 sunW, float dither) {
     float t0 = max((VC_BOTTOM - cy) / dir.y, 0.0);
     float t1 = (VC_TOP - cy) / dir.y;
     if (t1 <= 0.0) return vec4(0.0);
-    t1 = min(t1, t0 + 900.0); // trajet borné : pas de grain à l'horizon
+    t1 = min(t1, t0 + 1400.0); // trajet borné : pas de grain à l'horizon
     const int STEPS = CLOUD_STEPS;
     float dt = (t1 - t0) / float(STEPS);
 
@@ -64,9 +64,9 @@ vec4 volumetricClouds(vec3 dir, vec3 sunW, float dither) {
         vec3 p = cameraPosition + dir * t;
         float d = vcDensity(p, true);
         if (d > 0.01) {
-            // ombre propre : 3 pas vers la lumière
+            // ombre propre : quelques pas vers la lumière
             float od = 0.0;
-            for (int j = 1; j <= 3; j++) od += vcDensity(p + Lw * float(j * j) * 22.0, false);
+            for (int j = 1; j <= CLOUD_LIGHT_STEPS; j++) od += vcDensity(p + Lw * float(j * j) * 66.0 / float(CLOUD_LIGHT_STEPS * CLOUD_LIGHT_STEPS / 3 + 1), false) * 3.0 / float(CLOUD_LIGHT_STEPS);
             float h = (p.y - VC_BOTTOM) / (VC_TOP - VC_BOTTOM);
             float beer = max(exp(-od * 0.9), 0.55 * exp(-od * 0.25)); // + diffusion multiple : coeurs pas noirs
             float powder = 1.0 - exp(-d * 4.0);

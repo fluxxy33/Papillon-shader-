@@ -33,3 +33,7 @@ option.VOLUMETRIC_CLOUDS=Volumetric clouds
 option.VOLUMETRIC_CLOUDS.comment=Real 3D sunlit cumulus clouds.
 option.CLOUD_STEPS=Cloud quality
 option.CLOUD_STEPS.comment=More steps = more detailed clouds, fewer fps.
+option.CLOUD_LIGHT_STEPS=Cloud shading
+option.CLOUD_LIGHT_STEPS.comment=Precision of clouds' self-shadowing.
+option.SHADOW_SAMPLES=Shadow smoothness
+option.SHADOW_SAMPLES.comment=More samples = smoother penumbra, fewer fps.
