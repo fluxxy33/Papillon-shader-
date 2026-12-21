@@ -54,7 +54,7 @@ void main() {
         if (!sky) {
             // brume de hauteur, couleur du ciel à l'horizon (dorée vers le soleil)
             float y = cameraPosition.y + dirW.y * dist * 0.5;
-            float dens = (0.0025 + 0.0025 * goldenF(sunH) + 0.008 * rainStrength) * exp(-max(y - 63.0, 0.0) / 55.0) * FOG_DENSITY;
+            float dens = (0.0025 + 0.0012 * goldenF(sunH) + 0.008 * rainStrength) * exp(-max(y - 63.0, 0.0) / 55.0) * FOG_DENSITY;
             float f = 1.0 - exp(-dist * dens);
             // fondu vers le ciel au bord de la distance de rendu
             f = max(f, smoothstep(far * 0.72, far, dist));

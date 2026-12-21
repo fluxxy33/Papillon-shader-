@@ -52,7 +52,7 @@ void main() {
     vec3 R = reflect(V, N);
     float fres = 0.04 + 0.96 * pow(1.0 - max(dot(-V, N), 0.0), 5.0);
     vec3 refl = skyGradient(vec3(R.x, abs(R.y), R.z), sunDirW()) * smoothstep(0.3, 0.9, lm.y);
-    outColor = vec4(lit + refl * fres * 0.3, mix(tex.a, 1.0, fres * 0.3));
+    outColor = vec4(lit + refl * fres * 0.3, mix(tex.a, 1.0, 0.25 + fres * 0.3)); // verre teinté dominant
     outWater = vec4(0.0, 0.0, 0.0, 1.0);
 }
 #endif
