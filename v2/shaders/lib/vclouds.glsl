@@ -35,6 +35,11 @@ float vcDensity(vec3 p, bool detail) {
     // bourgeonnement 3D : choux-fleurs sur les flancs et les sommets
     float b = vnoise3(q * 3.0) * 0.55 + vnoise3(q * 7.0) * 0.3 + vnoise3(q * 15.0) * 0.15;
     shape -= (1.0 - b) * 0.38 * (0.45 + h);
+    // détail fin sur les bords : volutes nettes au lieu d'un flou lisse
+    if (detail && shape > 0.0 && shape < 0.25) {
+        float d = vnoise3(q * 28.0 + vec3(0.0, frameTimeCounter * 0.02, 0.0)) * 0.65 + vnoise3(q * 61.0) * 0.35;
+        shape -= (1.0 - d) * 0.07;
+    }
         return saturate(shape * 10.0);
 }
 
