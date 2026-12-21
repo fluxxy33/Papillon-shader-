@@ -78,7 +78,10 @@ vec3 shade(vec3 albedo, vec3 playerPos, vec3 worldN, vec2 lm, float sss, float e
 #endif
     vec3 block = vec3(1.0, 0.42, 0.13) * (pow(lm.x, 4.0) * 5.0 + pow(lm.x, 10.0) * 4.0) * smoothstep(0.45, 0.8, lm.x) * flick * ecB; // s'éteint loin des sources
 #if !defined NETHER && !defined END
-    block *= mix(1.0, 0.25, lm.y * lm.y * smoothstep(-0.1, 0.1, sunDirW().y)); // lueur des blocs discrète tant que le ciel est clair, couchant compris // en plein jour le soleil domine
+    float skyLit = lm.y * lm.y * smoothstep(-0.1, 0.1, sunDirW().y);
+    // sous un ciel clair : lueur discrète à midi, halo doré (pas orange) au couchant
+    block *= mix(1.0, mix(0.6, 0.25, dayF(sunDirW().y)), skyLit);
+    block = mix(block, luma(block) * vec3(1.0, 0.65, 0.3) * 1.6, skyLit); // en plein jour le soleil domine
 #endif
     emissive *= 2.2 * ec;
 #if defined NETHER
@@ -97,7 +100,7 @@ vec3 shade(vec3 albedo, vec3 playerPos, vec3 worldN, vec2 lm, float sss, float e
         vec3 sh = shadowAt(playerPos, worldN, max(NdotL, 0.0));
         // grottes : pas de fuite de lumière
         sh *= smoothstep(0.02, 0.25, lm.y);
-        direct = directLight(sunH) * diff * sh * mix(1.0, 0.88, smoothstep(0.2, 0.6, sunH)); // midi : herbe pas brûlée, couchant intact
+        direct = directLight(sunH) * diff * sh * mix(1.0, 0.95, smoothstep(0.2, 0.6, sunH)); // midi : herbe pas brûlée, couchant intact
         // feuillage en contre-jour : la lumière traverse et prend la couleur de la feuille
         if (sss > 0.0) {
             float back = pow(max(dot(normalize(playerPos), Lw), 0.0), 4.0);
