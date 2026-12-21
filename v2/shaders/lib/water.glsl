@@ -78,7 +78,7 @@ vec3 waterShade(vec2 suv, float depth, vec3 viewPos, vec3 playerPos, vec3 N, vec
     vec3 Rw = R; Rw.y = abs(Rw.y);
     vec4 cl = cloudLayer(Rw, sunW, true);
     float skyVis = smoothstep(0.3, 0.9, max(lm.y, float(eyeBrightnessSmooth.y) / 240.0)); // marqueur seul pas fiable en jeu
-    vec3 Rh = normalize(vec3(Rw.x, Rw.y * 0.18, Rw.z)); // ciel reflété ramené vers l'horizon : miroir clair, pas bleu nuit
+    vec3 Rh = normalize(vec3(Rw.x, Rw.y * 0.1, Rw.z)); // ciel reflété ramené vers l'horizon : miroir clair, pas bleu nuit
     vec3 refl = mix(skyGradient(Rh, sunW), cl.rgb, cl.a) * skyVis;
 #ifdef WATER_REFLECTIONS
     vec4 sr = ssr(viewPos, normalize(mat3(gbufferModelView) * R));
