@@ -78,7 +78,7 @@ vec3 shade(vec3 albedo, vec3 playerPos, vec3 worldN, vec2 lm, float sss, float e
 #endif
     vec3 block = vec3(1.0, 0.42, 0.13) * (pow(lm.x, 4.0) * 5.0 + pow(lm.x, 10.0) * 4.0) * smoothstep(0.45, 0.8, lm.x) * flick * ecB; // s'éteint loin des sources
 #if !defined NETHER && !defined END
-    block *= mix(1.0, 0.25, lm.y * lm.y * dayF(sunDirW().y)); // en plein jour le soleil domine
+    block *= mix(1.0, 0.25, lm.y * lm.y * smoothstep(-0.1, 0.1, sunDirW().y)); // lueur des blocs discrète tant que le ciel est clair, couchant compris // en plein jour le soleil domine
 #endif
     emissive *= 2.2 * ec;
 #if defined NETHER
