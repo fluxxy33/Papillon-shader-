@@ -48,7 +48,7 @@ void main() {
     vec3 N = normalize(worldN);
     vec3 albedo = toLinear(tex.rgb);
     albedo = max(mix(vec3(luma(albedo)), albedo, 1.35), 0.0);
-    vec3 lit = shade(albedo, playerPos, N, lm, 0.0, 0.0) * 2.2;
+    vec3 lit = albedo * luma(shade(vec3(1.0), playerPos, N, lm, 0.0, 0.0)) * 2.2; // lumière neutre : le rouge ne s'éteint plus
     vec3 R = reflect(V, N);
     float fres = 0.04 + 0.96 * pow(1.0 - max(dot(-V, N), 0.0), 5.0);
     vec3 refl = skyGradient(vec3(R.x, abs(R.y), R.z), sunDirW()) * smoothstep(0.3, 0.9, lm.y);

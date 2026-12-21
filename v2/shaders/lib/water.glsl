@@ -77,12 +77,13 @@ vec3 waterShade(vec2 suv, float depth, vec3 viewPos, vec3 playerPos, vec3 N, vec
     vec3 R = reflect(V, N);
     vec3 Rw = R; Rw.y = abs(Rw.y);
     vec4 cl = cloudLayer(Rw, sunW, true);
-    vec3 refl = mix(skyGradient(Rw, sunW), cl.rgb, cl.a) * smoothstep(0.3, 0.9, lm.y);
+    float skyVis = smoothstep(0.3, 0.9, max(lm.y, float(eyeBrightnessSmooth.y) / 240.0)); // marqueur seul pas fiable en jeu
+    vec3 refl = mix(skyGradient(Rw, sunW), cl.rgb, cl.a) * skyVis;
 #ifdef WATER_REFLECTIONS
     vec4 sr = ssr(viewPos, normalize(mat3(gbufferModelView) * R));
     refl = mix(refl, sr.rgb, sr.a);
 #endif
-    float fres = 0.45 + 0.55 * pow(1.0 - max(dot(-V, N), 0.0), 2.5); // miroir clair : beaucoup de ciel
+    float fres = 0.6 + 0.4 * pow(1.0 - max(dot(-V, N), 0.0), 2.5); // miroir clair : beaucoup de ciel
     if (isEyeInWater == 1) fres *= 0.3;
     vec3 col = mix(refr, refl, fres);
     // reflet du soleil (doré au couchant), éteint dans l'ombre
