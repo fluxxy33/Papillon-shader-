@@ -57,11 +57,12 @@ void main() {
             float dens = (0.0025 + 0.0012 * goldenF(sunH) + 0.008 * rainStrength) * exp(-max(y - 63.0, 0.0) / 55.0) * FOG_DENSITY;
             float f = 1.0 - exp(-dist * dens);
             // fondu vers le ciel au bord de la distance de rendu
-            f = max(f, smoothstep(far * 0.72, far, dist));
             vec3 fc = skyGradient(normalize(vec3(dirW.x, max(dirW.y, 0.0) * 0.5 + 0.02, dirW.z)), sunW);
             fc *= mix(0.15, 1.0, eyeSky);
             fc *= mix(vec3(1.0), vec3(1.05, 0.95, 0.55), goldenF(sunH)); // brume du couchant dorée, pas grise
             col = mix(col, fc, f);
+            // bord de la distance de rendu : fondu vers le ciel exact de ce pixel (pas de silhouettes pâles sous l'horizon)
+            col = mix(col, skyGradient(dirW, sunW), smoothstep(far * 0.72, far, dist));
         }
 #ifdef GODRAYS
         // rayons : on remonte vers le soleil à l'écran en comptant le ciel visible
