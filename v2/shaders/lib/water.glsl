@@ -78,7 +78,7 @@ vec3 waterShade(vec2 suv, float depth, vec3 viewPos, vec3 playerPos, vec3 N, vec
     vec3 Rw = R; Rw.y = abs(Rw.y);
 #ifdef VOLUMETRIC_CLOUDS
 #ifdef FSH
-    vec4 cl = volumetricClouds(Rw, sunW, hash12(gl_FragCoord.xy)); // vrais nuages reflétés
+    vec4 cl = volumetricClouds(Rw, sunW, bayer8(gl_FragCoord.xy), max(CLOUD_STEPS / 3, 8)); // vrais nuages reflétés (les vagues floutent : moins de pas)
 #else
     vec4 cl = vec4(0.0);
 #endif

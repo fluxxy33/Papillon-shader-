@@ -57,7 +57,7 @@ vec3 renderSky(vec3 dir) {
     vec4 cl = cloudLayer(dir, sunW, false);
     col = mix(col, cl.rgb, cl.a);
 #ifdef VOLUMETRIC_CLOUDS
-    vec4 vc = volumetricClouds(dir, sunW, hash12(gl_FragCoord.xy));
+    vec4 vc = volumetricClouds(dir, sunW, bayer8(gl_FragCoord.xy), CLOUD_STEPS);
     col = mix(col, vc.rgb, vc.a);
 #endif
     return col;

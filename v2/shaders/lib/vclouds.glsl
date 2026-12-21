@@ -30,17 +30,17 @@ float vcDensity(vec3 p, bool detail) {
     float base = fbm(q.xz * 2.2, 3);
     float cov = CLOUD_COVERAGE + rainStrength * 0.3;
     // profil cumulus : base plate, dôme (plus on monte, plus il faut de matière)
-    float shape = base + 0.1 - (1.0 - cov) - h * h * 0.22 - (1.0 - smoothstep(0.0, 0.06, h)) * 0.2;
+    float shape = base + 0.13 - (1.0 - cov) - h * h * 0.22 - (1.0 - smoothstep(0.0, 0.06, h)) * 0.2;
     if (shape <= 0.0) return 0.0;
     // bourgeonnement 3D : choux-fleurs sur les flancs et les sommets
-    float b = vnoise3(q * 3.0) * 0.55 + vnoise3(q * 7.0) * 0.3 + vnoise3(q * 15.0) * 0.15;
+    float b = vnoise3(q * 3.0) * 0.5 + vnoise3(q * 7.0) * 0.3 + vnoise3(q * 15.0) * 0.2;
     shape -= (1.0 - b) * 0.38 * (0.45 + h);
     // détail fin sur les bords : volutes nettes au lieu d'un flou lisse
-    if (detail && shape > 0.0 && shape < 0.25) {
+    if (detail && shape > 0.0 && shape < 0.3) {
         float d = vnoise3(q * 28.0 + vec3(0.0, frameTimeCounter * 0.02, 0.0)) * 0.65 + vnoise3(q * 61.0) * 0.35;
-        shape -= (1.0 - d) * 0.07;
+        shape -= (1.0 - d) * 0.12;
     }
-        return saturate(shape * 10.0);
+    return saturate(shape * 18.0); // bords nets
 }
 
 // ombre des nuages au sol : densité traversée par le rayon vers le soleil (2 hauteurs)
@@ -55,14 +55,17 @@ float cloudShadow(vec3 wp, vec3 Lw) {
 }
 
 // rend les nuages pour un rayon de ciel ; rgb = lumière, a = opacité
-vec4 volumetricClouds(vec3 dir, vec3 sunW, float dither) {
+// tramage ordonné 8x8 : bruit régulier et fin, bien moins visible qu'un bruit blanc
+float bayer2(vec2 a) { a = floor(a); return fract(dot(a, vec2(0.5, a.y * 0.75))); }
+float bayer8(vec2 a) { return bayer2(0.25 * a) * 0.0625 + bayer2(0.5 * a) * 0.25 + bayer2(a); }
+
+vec4 volumetricClouds(vec3 dir, vec3 sunW, float dither, int STEPS) {
     if (dir.y < 0.01) return vec4(0.0);
     float cy = cameraPosition.y;
     float t0 = max((VC_BOTTOM - cy) / dir.y, 0.0);
     float t1 = (VC_TOP - cy) / dir.y;
     if (t1 <= 0.0) return vec4(0.0);
     t1 = min(t1, t0 + 1400.0); // trajet borné : pas de grain à l'horizon
-    const int STEPS = CLOUD_STEPS;
     float dt = (t1 - t0) / float(STEPS);
 
     float sunH = sunW.y;
@@ -88,7 +91,8 @@ vec4 volumetricClouds(vec3 dir, vec3 sunW, float dither) {
             float powder = 1.0 - exp(-d * 4.0);
             vec3 S = (L * beer * phase * mix(0.6, 1.0, powder) * 1.6
                    + vec3(1.0, 0.25, 0.06) * goldenF(sunH) * beer * 1.2) // embrasement du couchant
-                   + amb * mix(0.7, 1.5, h); // dessous gris-bleu, sommets clairs
+                   + amb * mix(0.7, 1.5, h) // dessous gris-bleu, sommets clairs
+                   + vec3(0.9, 0.32, 0.38) * goldenF(sunH) * (1.0 - h) * 0.7; // bases rosées au couchant
             float a = 1.0 - exp(-d * dt * 0.06);
             lit += T * S * a;
             T *= 1.0 - a;
