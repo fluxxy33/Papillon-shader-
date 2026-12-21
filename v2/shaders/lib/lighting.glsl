@@ -80,7 +80,7 @@ vec3 shade(vec3 albedo, vec3 playerPos, vec3 worldN, vec2 lm, float sss, float e
 #if !defined NETHER && !defined END
     float skyLit = lm.y * lm.y * smoothstep(-0.1, 0.1, sunDirW().y);
     // sous un ciel clair : lueur discrète à midi, halo doré (pas orange) au couchant
-    block *= mix(1.0, mix(0.6, 0.25, dayF(sunDirW().y)), skyLit);
+    block *= mix(1.0, mix(0.9, 0.25, dayF(sunDirW().y)), skyLit);
     block = mix(block, luma(block) * vec3(1.0, 0.65, 0.3) * 1.6, skyLit); // en plein jour le soleil domine
 #endif
     emissive *= 2.2 * ec;
