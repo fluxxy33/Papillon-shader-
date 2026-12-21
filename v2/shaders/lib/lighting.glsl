@@ -116,7 +116,7 @@ vec3 shade(vec3 albedo, vec3 playerPos, vec3 worldN, vec2 lm, float sss, float e
         float cs = cloudShadow(playerPos + cameraPosition, Lw);
         sh *= cs;
         // sous un nuage : la lumière du soleil diffusée par le nuage reste (gris doux, pas bleuté)
-        amb += directLight(sunH) * (1.0 - cs) * 0.12 * smoothstep(0.25, 0.8, lm.y);
+        amb = amb * mix(vec3(1.0), vec3(1.0, 1.0, 0.8), 1.0 - cs) + directLight(sunH) * (1.0 - cs) * 0.12 * smoothstep(0.25, 0.8, lm.y);
 #endif
 #endif
         direct = directLight(sunH) * diff * sh * mix(1.0, 0.95, smoothstep(0.2, 0.6, sunH)); // midi : herbe pas brûlée, couchant intact
