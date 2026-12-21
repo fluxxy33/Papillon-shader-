@@ -60,6 +60,7 @@ void main() {
             f = max(f, smoothstep(far * 0.72, far, dist));
             vec3 fc = skyGradient(normalize(vec3(dirW.x, max(dirW.y, 0.0) * 0.5 + 0.02, dirW.z)), sunW);
             fc *= mix(0.15, 1.0, eyeSky);
+            fc *= mix(vec3(1.0), vec3(1.05, 0.95, 0.55), goldenF(sunH)); // brume du couchant dorée, pas grise
             col = mix(col, fc, f);
         }
 #ifdef GODRAYS
