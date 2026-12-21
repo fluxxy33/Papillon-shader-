@@ -29,3 +29,7 @@ option.BLOOM=Bloom
 option.BLOOM_STRENGTH=Bloom strength
 option.VIGNETTE=Vignette
 option.PBR=LabPBR textures (normal + specular)
+option.VOLUMETRIC_CLOUDS=Volumetric clouds
+option.VOLUMETRIC_CLOUDS.comment=Real 3D sunlit cumulus clouds.
+option.CLOUD_STEPS=Cloud quality
+option.CLOUD_STEPS.comment=More steps = more detailed clouds, fewer fps.

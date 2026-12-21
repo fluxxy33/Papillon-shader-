@@ -29,3 +29,7 @@ option.BLOOM=Halo lumineux
 option.BLOOM_STRENGTH=Intensité du halo
 option.VIGNETTE=Vignettage
 option.PBR=Textures LabPBR (relief + reflets)
+option.VOLUMETRIC_CLOUDS=Nuages en volume
+option.VOLUMETRIC_CLOUDS.comment=Vrais cumulus en 3D éclairés par le soleil.
+option.CLOUD_STEPS=Qualité des nuages
+option.CLOUD_STEPS.comment=Plus de pas = nuages plus détaillés, moins de fps.

@@ -1,5 +1,6 @@
 // Papillon Shaders 2.0 - ciel complet (dégradé, soleil, lune, étoiles, nuages peints, aurore)
 #include "/lib/common.glsl"
+#include "/lib/vclouds.glsl"
 /*
 const int colortex0Format = RGBA16F;
 const int colortex3Format = RGBA16F;
@@ -55,6 +56,10 @@ vec3 renderSky(vec3 dir) {
     // nuages devant le ciel
     vec4 cl = cloudLayer(dir, sunW, false);
     col = mix(col, cl.rgb, cl.a);
+#ifdef VOLUMETRIC_CLOUDS
+    vec4 vc = volumetricClouds(dir, sunW, hash12(gl_FragCoord.xy));
+    col = mix(col, vc.rgb, vc.a);
+#endif
     return col;
 #endif
 }

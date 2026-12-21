@@ -14,6 +14,8 @@ const float ambientOcclusionLevel = 1.0;
 #define GODRAY_STRENGTH 1.0 // [0.0 0.5 1.0 1.5 2.0]
 #define CLOUDS
 #define CLOUD_COVERAGE 0.45 // [0.2 0.3 0.45 0.6 0.75]
+#define VOLUMETRIC_CLOUDS
+#define CLOUD_STEPS 24 // [8 12 16 24 32 48]
 #define AURORA
 #define AURORA_STRENGTH 1.0 // [0.0 0.5 1.0 1.5 2.0]
 #define WATER_REFLECTIONS

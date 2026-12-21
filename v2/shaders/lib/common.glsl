@@ -128,6 +128,9 @@ vec4 cloudLayer(vec3 dir, vec3 sunW, bool cheap) {
     // cumulus
     vec2 uv = dir.xz / (dir.y + 0.08) * 1.6 + cameraPosition.xz * 0.0004 + wind;
     float cov = CLOUD_COVERAGE + rainStrength * 0.3;
+#ifdef VOLUMETRIC_CLOUDS
+    if (!cheap) return res; // le ciel a ses vrais nuages en volume
+#endif
     float n = fbm(uv, cheap ? 3 : 5);
     float dens = smoothstep(1.0 - cov, 1.0 - cov + 0.16, n);
     if (dens > 0.0) {

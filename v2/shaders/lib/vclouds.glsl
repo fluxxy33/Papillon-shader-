@@ -1,0 +1,88 @@
+// Papillon Shaders 2.0 - vrais nuages en volume (cumulus marchés en 3D, éclairés par le soleil)
+// Seulement sur les pixels de ciel : le coût ne touche pas le terrain.
+#ifndef VCLOUDS_GLSL
+#define VCLOUDS_GLSL
+
+const float VC_BOTTOM = 260.0;
+const float VC_TOP = 520.0;
+
+float hash13(vec3 p) {
+    p = fract(p * 0.1031);
+    p += dot(p, p.zyx + 31.32);
+    return fract((p.x + p.y) * p.z);
+}
+float vnoise3(vec3 p) {
+    vec3 i = floor(p), f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(mix(hash13(i), hash13(i + vec3(1, 0, 0)), f.x),
+                   mix(hash13(i + vec3(0, 1, 0)), hash13(i + vec3(1, 1, 0)), f.x), f.y),
+               mix(mix(hash13(i + vec3(0, 0, 1)), hash13(i + vec3(1, 0, 1)), f.x),
+                   mix(hash13(i + vec3(0, 1, 1)), hash13(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+}
+
+// densité en un point du monde (y absolu)
+float vcDensity(vec3 p, bool detail) {
+    float h = (p.y - VC_BOTTOM) / (VC_TOP - VC_BOTTOM);
+    if (h <= 0.0 || h >= 1.0) return 0.0;
+    vec3 wind = vec3(frameTimeCounter * 3.0, 0.0, frameTimeCounter * 1.0);
+    vec3 q = (p + wind) * 0.0016;
+    // forme : grandes masses en 2D (où sont les nuages) + bosses en 3D (choux-fleurs)
+    float base = fbm(q.xz * 2.2, 3);
+    float cov = CLOUD_COVERAGE + rainStrength * 0.3;
+    // profil cumulus : base plate, dôme (plus on monte, plus il faut de matière)
+    float shape = base + 0.1 - (1.0 - cov) - h * h * 0.22 - (1.0 - smoothstep(0.0, 0.06, h)) * 0.2;
+    if (shape <= 0.0) return 0.0;
+    // bourgeonnement 3D : choux-fleurs sur les flancs et les sommets
+    float b = vnoise3(q * 3.0) * 0.55 + vnoise3(q * 7.0) * 0.3 + vnoise3(q * 15.0) * 0.15;
+    shape -= (1.0 - b) * 0.38 * (0.45 + h);
+        return saturate(shape * 10.0);
+}
+
+// rend les nuages pour un rayon de ciel ; rgb = lumière, a = opacité
+vec4 volumetricClouds(vec3 dir, vec3 sunW, float dither) {
+    if (dir.y < 0.01) return vec4(0.0);
+    float cy = cameraPosition.y;
+    float t0 = max((VC_BOTTOM - cy) / dir.y, 0.0);
+    float t1 = (VC_TOP - cy) / dir.y;
+    if (t1 <= 0.0) return vec4(0.0);
+    t1 = min(t1, t0 + 900.0); // trajet borné : pas de grain à l'horizon
+    const int STEPS = CLOUD_STEPS;
+    float dt = (t1 - t0) / float(STEPS);
+
+    float sunH = sunW.y;
+    vec3 Lw = sunH > 0.0 ? sunW : -sunW;
+    vec3 L = sunH > 0.0 ? sunLight(sunH) : moonLight(sunH) * 1.5;
+    vec3 amb = skyAmbient(sunH);
+    float mu = dot(dir, Lw);
+    // diffusion vers l'avant (liseré lumineux face au soleil) + part isotrope
+    float phase = pow(max(mu, 0.0), 6.0) * 1.5 + 0.45;
+
+    vec3 lit = vec3(0.0);
+    float T = 1.0;
+    for (int i = 0; i < STEPS; i++) {
+        float t = t0 + (float(i) + dither) * dt;
+        vec3 p = cameraPosition + dir * t;
+        float d = vcDensity(p, true);
+        if (d > 0.01) {
+            // ombre propre : 3 pas vers la lumière
+            float od = 0.0;
+            for (int j = 1; j <= 3; j++) od += vcDensity(p + Lw * float(j * j) * 22.0, false);
+            float h = (p.y - VC_BOTTOM) / (VC_TOP - VC_BOTTOM);
+            float beer = max(exp(-od * 0.9), 0.55 * exp(-od * 0.25)); // + diffusion multiple : coeurs pas noirs
+            float powder = 1.0 - exp(-d * 4.0);
+            vec3 S = (L * beer * phase * mix(0.6, 1.0, powder) * 1.6
+                   + vec3(1.0, 0.25, 0.06) * goldenF(sunH) * beer * 1.2) // embrasement du couchant
+                   + amb * mix(0.7, 1.5, h); // dessous gris-bleu, sommets clairs
+            float a = 1.0 - exp(-d * dt * 0.06);
+            lit += T * S * a;
+            T *= 1.0 - a;
+            if (T < 0.03) break;
+        }
+    }
+    // brume : les nuages lointains se fondent dans l'horizon
+    float fade = exp(-t0 * 0.0006) * smoothstep(0.01, 0.08, dir.y);
+    float alpha = (1.0 - T) * fade;
+    lit *= mix(0.45, 1.0, dayF(sunH));
+    return vec4(alpha > 0.0 ? lit / max(1.0 - T, 1e-4) : vec3(0.0), alpha);
+}
+#endif
