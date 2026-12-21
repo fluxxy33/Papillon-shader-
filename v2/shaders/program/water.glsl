@@ -31,13 +31,14 @@ in vec3 worldN;
 flat in float isWater;
 /* RENDERTARGETS: 0,3 */
 layout(location = 0) out vec4 outColor;
-layout(location = 1) out vec4 outWater; // normale * (1 + ciel) ; longueur >= 1 = eau ; alpha 1 = remplace
+layout(location = 1) out vec4 outWater; // eau : (N.x, N.z, ciel + signe de N.y) dans [0,1] (tient en 8 bits) ; alpha 1 = remplace
 
 void main() {
     if (isWater > 0.5) {
         // alpha 0 : l'image dessous reste intacte, composite fait réfraction et reflets
         outColor = vec4(0.0);
-        outWater = vec4(normalize(worldN) * (1.0 + lm.y), 1.0);
+        vec3 n = normalize(worldN);
+        outWater = vec4(n.x * 0.5 + 0.5, n.z * 0.5 + 0.5, lm.y * 0.49 + (n.y >= 0.0 ? 0.5 : 0.0), 1.0);
         return;
     }
     // verres, glace : teinte + reflet discret du ciel ; efface le marqueur d'eau derrière
@@ -47,11 +48,11 @@ void main() {
     vec3 N = normalize(worldN);
     vec3 albedo = toLinear(tex.rgb);
     albedo = max(mix(vec3(luma(albedo)), albedo, 1.35), 0.0);
-    vec3 lit = shade(albedo, playerPos, N, lm, 0.0, 0.0) * 1.5;
+    vec3 lit = shade(albedo, playerPos, N, lm, 0.0, 0.0) * 2.2;
     vec3 R = reflect(V, N);
     float fres = 0.04 + 0.96 * pow(1.0 - max(dot(-V, N), 0.0), 5.0);
     vec3 refl = skyGradient(vec3(R.x, abs(R.y), R.z), sunDirW()) * smoothstep(0.3, 0.9, lm.y);
-    outColor = vec4(lit + refl * fres * 0.3, mix(min(tex.a * 1.35, 0.92), 1.0, fres * 0.3));
+    outColor = vec4(lit + refl * fres * 0.3, mix(tex.a, 1.0, fres * 0.3));
     outWater = vec4(0.0, 0.0, 0.0, 1.0);
 }
 #endif

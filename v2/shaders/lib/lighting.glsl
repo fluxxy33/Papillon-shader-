@@ -97,7 +97,7 @@ vec3 shade(vec3 albedo, vec3 playerPos, vec3 worldN, vec2 lm, float sss, float e
         vec3 sh = shadowAt(playerPos, worldN, max(NdotL, 0.0));
         // grottes : pas de fuite de lumière
         sh *= smoothstep(0.02, 0.25, lm.y);
-        direct = directLight(sunH) * diff * sh * mix(1.0, 0.65, smoothstep(0.2, 0.6, sunH)); // midi : herbe pas brûlée, couchant intact
+        direct = directLight(sunH) * diff * sh * mix(1.0, 0.75, smoothstep(0.2, 0.6, sunH)); // midi : herbe pas brûlée, couchant intact
         // feuillage en contre-jour : la lumière traverse et prend la couleur de la feuille
         if (sss > 0.0) {
             float back = pow(max(dot(normalize(playerPos), Lw), 0.0), 4.0);

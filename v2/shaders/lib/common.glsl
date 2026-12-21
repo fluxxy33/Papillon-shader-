@@ -79,7 +79,7 @@ vec3 directLight(float sunH) { return sunH > 0.0 ? sunLight(sunH) : moonLight(su
 // lumière du ciel (remplissage) : bleu le jour, pêche au couchant, indigo la nuit
 vec3 skyAmbient(float sunH) {
     vec3 c = mix(vec3(0.024, 0.044, 0.090), vec3(0.34, 0.44, 0.62), dayF(sunH));
-    c = mix(c, vec3(0.42, 0.30, 0.34), goldenF(sunH) * 0.55);
+    c = mix(c, vec3(0.62, 0.38, 0.24), goldenF(sunH) * 0.6);
     return mix(c, vec3(luma(c)) * 0.75, rainStrength * 0.6);
 }
 

@@ -21,10 +21,14 @@ void main() {
     float dist = sky ? far * 2.0 : length(viewPos);
     float eyeSky = float(eyeBrightnessSmooth.y) / 240.0;
     vec4 wd = texelFetch(colortex3, px, 0);
-    float wl = length(wd.rgb);
-    if (wl > 0.5 && !sky) {
+    // r = g = 0 : pas d'eau (verre devant, ou rien) ; N.x = N.z = -1 est impossible pour une normale
+    if (wd.r + wd.g > 0.1 && !sky) {
+        vec2 nxz = wd.rg * 2.0 - 1.0;
+        float upper = step(0.5, wd.b);
+        float wsky = saturate((wd.b - 0.5 * upper) / 0.49);
+        vec3 wn = vec3(nxz.x, sqrt(saturate(1.0 - dot(nxz, nxz))) * (upper * 2.0 - 1.0), nxz.y);
         vec3 playerPos = mat3(gbufferModelViewInverse) * viewPos + gbufferModelViewInverse[3].xyz;
-        col = waterShade(texcoord, depth, viewPos, playerPos, wd.rgb / wl, vec2(0.0, saturate(wl - 1.0)));
+        col = waterShade(texcoord, depth, viewPos, playerPos, normalize(wn), vec2(0.0, wsky));
     }
 
     if (isEyeInWater == 1) {
