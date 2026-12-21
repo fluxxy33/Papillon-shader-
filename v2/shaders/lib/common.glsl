@@ -68,8 +68,8 @@ float timeExposure(float sunH) { return mix(1.3, 0.22, smoothstep(-0.14, 0.0, su
 
 // lumière directe (soleil doré au ras de l'horizon, lune froide)
 vec3 sunLight(float sunH) {
-    vec3 c = mix(vec3(1.0, 0.42, 0.16), vec3(1.0, 0.90, 0.76), smoothstep(0.0, 0.4, sunH));
-    return c * 3.2 * smoothstep(-0.04, 0.08, sunH) * (1.0 - 0.75 * rainStrength);
+    vec3 c = mix(vec3(1.0, 0.56, 0.22), vec3(1.0, 0.90, 0.76), smoothstep(0.0, 0.4, sunH));
+    return c * 3.2 * (1.0 + 0.25 * goldenF(sunH)) * smoothstep(-0.04, 0.08, sunH) * (1.0 - 0.75 * rainStrength);
 }
 vec3 moonLight(float sunH) {
     return vec3(0.30, 0.46, 0.95) * 0.11 * smoothstep(0.0, -0.12, sunH) * (1.0 - 0.6 * rainStrength);
@@ -78,7 +78,7 @@ vec3 directLight(float sunH) { return sunH > 0.0 ? sunLight(sunH) : moonLight(su
 
 // lumière du ciel (remplissage) : bleu le jour, pêche au couchant, indigo la nuit
 vec3 skyAmbient(float sunH) {
-    vec3 c = mix(vec3(0.024, 0.044, 0.090), vec3(0.30, 0.37, 0.48), dayF(sunH));
+    vec3 c = mix(vec3(0.024, 0.044, 0.090), vec3(0.32, 0.37, 0.42), dayF(sunH));
     c = mix(c, vec3(0.75, 0.46, 0.12), goldenF(sunH) * 0.9);
     return mix(c, vec3(luma(c)) * 0.75, rainStrength * 0.6);
 }
