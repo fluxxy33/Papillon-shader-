@@ -49,8 +49,9 @@ void main() {
     col = mix(vec3(l), col, SATURATION);
     float day = dayF(sunH);
     // doré franc au couchant, à peine marqué à midi (herbe pas jaunie)
-    vec3 gold = mix(vec3(1.05, 1.0, 0.90), vec3(1.08, 1.0, 0.84), goldenF(sunH));
-    vec3 warm = mix(vec3(1.0), gold, smoothstep(0.08, 0.6, l) * day * GOLDEN_TINT); // tons moyens (herbe) réchauffés aussi
+    vec3 gold = mix(vec3(1.12, 1.0, 0.84), vec3(1.04, 1.0, 0.92), goldenF(sunH));
+    // tons moyens en linéaire (herbe ~0.1) ; seulement les surfaces nettement chaudes : ciel, eau et nuages blancs épargnés
+    vec3 warm = mix(vec3(1.0), gold, smoothstep(0.01, 0.3, l) * smoothstep(0.3, 0.6, (col.r - col.b) / (col.r + 1e-3)) * day * GOLDEN_TINT);
     col *= warm;
     col += vec3(0.0, 0.006, 0.012) * (1.0 - smoothstep(0.0, 0.3, l)) * (1.0 - goldenF(sunH));
     vec2 vc = texcoord - 0.5;
