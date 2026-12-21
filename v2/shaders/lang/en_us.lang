@@ -37,3 +37,5 @@ option.CLOUD_LIGHT_STEPS=Cloud shading
 option.CLOUD_LIGHT_STEPS.comment=Precision of clouds' self-shadowing.
 option.SHADOW_SAMPLES=Shadow smoothness
 option.SHADOW_SAMPLES.comment=More samples = smoother penumbra, fewer fps.
+option.CLOUD_SHADOWS=Cloud shadows
+option.CLOUD_SHADOWS.comment=Clouds darken the ground as they pass.

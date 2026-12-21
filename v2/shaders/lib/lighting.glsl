@@ -2,6 +2,7 @@
 #ifndef LIGHTING_GLSL
 #define LIGHTING_GLSL
 #include "/lib/common.glsl"
+#include "/lib/vclouds.glsl"
 
 // #ifdef simple : Iris ne reconnaît l'option du menu que sous cette forme
 #ifdef SHADOWS
@@ -110,6 +111,9 @@ vec3 shade(vec3 albedo, vec3 playerPos, vec3 worldN, vec2 lm, float sss, float e
         vec3 sh = shadowAt(playerPos, worldN, max(NdotL, 0.0));
         // grottes : pas de fuite de lumière
         sh *= smoothstep(0.02, 0.25, lm.y);
+#if defined VOLUMETRIC_CLOUDS && defined CLOUD_SHADOWS
+        sh *= cloudShadow(playerPos + cameraPosition, Lw);
+#endif
         direct = directLight(sunH) * diff * sh * mix(1.0, 0.95, smoothstep(0.2, 0.6, sunH)); // midi : herbe pas brûlée, couchant intact
         // feuillage en contre-jour : la lumière traverse et prend la couleur de la feuille
         if (sss > 0.0) {

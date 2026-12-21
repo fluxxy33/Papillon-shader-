@@ -37,3 +37,5 @@ option.CLOUD_LIGHT_STEPS=Ombrage des nuages
 option.CLOUD_LIGHT_STEPS.comment=Précision de l'ombre propre des nuages.
 option.SHADOW_SAMPLES=Douceur des ombres
 option.SHADOW_SAMPLES.comment=Plus d'échantillons = pénombre plus lisse, moins de fps.
+option.CLOUD_SHADOWS=Ombre des nuages
+option.CLOUD_SHADOWS.comment=Les nuages assombrissent le sol en passant.

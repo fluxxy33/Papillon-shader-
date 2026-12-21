@@ -76,7 +76,15 @@ vec3 waterShade(vec2 suv, float depth, vec3 viewPos, vec3 playerPos, vec3 N, vec
     // reflet : ciel + nuages, puis écran par-dessus
     vec3 R = reflect(V, N);
     vec3 Rw = R; Rw.y = abs(Rw.y);
+#ifdef VOLUMETRIC_CLOUDS
+#ifdef FSH
+    vec4 cl = volumetricClouds(Rw, sunW, hash12(gl_FragCoord.xy)); // vrais nuages reflétés
+#else
+    vec4 cl = vec4(0.0);
+#endif
+#else
     vec4 cl = cloudLayer(Rw, sunW, true);
+#endif
     float skyVis = smoothstep(0.3, 0.9, max(lm.y, float(eyeBrightnessSmooth.y) / 240.0)); // marqueur seul pas fiable en jeu
     vec3 Rh = normalize(vec3(Rw.x, Rw.y * 0.1, Rw.z)); // ciel reflété ramené vers l'horizon : miroir clair, pas bleu nuit
     vec3 refl = mix(skyGradient(Rh, sunW), cl.rgb, cl.a) * skyVis;

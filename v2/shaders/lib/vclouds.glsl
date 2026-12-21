@@ -38,6 +38,17 @@ float vcDensity(vec3 p, bool detail) {
         return saturate(shape * 10.0);
 }
 
+// ombre des nuages au sol : densité traversée par le rayon vers le soleil (2 hauteurs)
+float cloudShadow(vec3 wp, vec3 Lw) {
+    if (Lw.y < 0.05) return 1.0;
+    float od = 0.0;
+    for (int i = 0; i < 2; i++) {
+        float y = mix(VC_BOTTOM + 40.0, VC_TOP - 120.0, float(i));
+        od += vcDensity(wp + Lw * ((y - wp.y) / Lw.y), false);
+    }
+    return mix(1.0, exp(-od * 2.2), 0.85 * smoothstep(0.05, 0.25, Lw.y));
+}
+
 // rend les nuages pour un rayon de ciel ; rgb = lumière, a = opacité
 vec4 volumetricClouds(vec3 dir, vec3 sunW, float dither) {
     if (dir.y < 0.01) return vec4(0.0);
