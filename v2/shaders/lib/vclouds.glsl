@@ -20,6 +20,9 @@ float vnoise3(vec3 p) {
                    mix(hash13(i + vec3(0, 1, 1)), hash13(i + vec3(1, 1, 1)), f.x), f.y), f.z);
 }
 
+// bruit incliné : la verticale suit la diagonale de sa grille, donc pas de doigts verticaux
+const mat3 VC_TILT = mat3(0.789, -0.577, -0.211, 0.577, 0.577, 0.577, -0.211, -0.577, 0.789);
+
 // densité en un point du monde (y absolu)
 float vcDensity(vec3 p, bool detail) {
     float h = (p.y - VC_BOTTOM) / (VC_TOP - VC_BOTTOM);
@@ -30,20 +33,21 @@ float vcDensity(vec3 p, bool detail) {
     float base = fbm(q.xz * 2.2, 3);
     float cov = CLOUD_COVERAGE + rainStrength * 0.3;
     // profil cumulus : base plate, dôme (plus on monte, plus il faut de matière)
-    float shape = base + 0.13 - (1.0 - cov) - h * h * 0.22 - (1.0 - smoothstep(0.0, 0.06, h)) * 0.2;
+    float shape = base + 0.13 - (1.0 - cov) - h * h * 0.30 - (1.0 - smoothstep(0.0, 0.06, h)) * 0.2;
     if (shape <= 0.0) return 0.0;
     // bourgeonnement 3D : choux-fleurs sur les flancs et les sommets
-    float b = vnoise3(q * 3.0) * 0.5 + vnoise3(q * 7.0) * 0.3 + vnoise3(q * 15.0) * 0.2;
-    shape -= (1.0 - b) * 0.38 * (0.45 + h);
+    q = VC_TILT * q;
+    float b = vnoise3(q * 3.0) * 0.55 + vnoise3(q * 7.0) * 0.3 + vnoise3(q * 15.0) * 0.15;
+    shape -= (1.0 - b) * 0.36 * (0.52 + 0.5 * h);
     // détail fin sur les bords : volutes nettes au lieu d'un flou lisse
     if (detail && shape > 0.0 && shape < 0.35) {
         vec3 w = vec3(0.0, frameTimeCounter * 0.02, 0.0);
         // au loin le détail passe sous la taille des pas : on le fond dans sa moyenne
-        float lod = exp(-distance(p, cameraPosition) * 0.0009);
+        float lod = exp(-distance(p, cameraPosition) * 0.0006);
         float d = abs(vnoise3(q * 22.0 + w) * 2.0 - 1.0) * 0.5 + mix(0.4, abs(vnoise3(q * 47.0 + w) * 2.0 - 1.0), min(lod * 2.0, 1.0)) * 0.3
                 + mix(0.4, abs(vnoise3(q * 103.0) * 2.0 - 1.0), lod) * 0.2;
         shape -= (1.0 - d) * 0.15 * mix(0.7, 1.0, lod) - 0.03;
-        return saturate(shape * mix(18.0, 30.0, lod));
+        return saturate(shape * 16.0); // montée douce : frange duveteuse et translucide
     }
     return saturate(shape * 18.0);
 }
@@ -120,9 +124,9 @@ vec4 volumetricClouds(vec3 dir, vec3 sunW, float dither, int STEPS, float maxDis
             float h = (p.y - VC_BOTTOM) / (VC_TOP - VC_BOTTOM);
             float beer = max(exp(-od * 0.9), 0.55 * exp(-od * 0.25)); // + diffusion multiple : coeurs pas noirs
             float powder = 1.0 - exp(-d * 4.0);
-            vec3 S = (L * beer * phase * mix(0.6, 1.0, powder) * 1.6
+            vec3 S = (L * beer * phase * mix(0.6, 1.0, powder) * 1.95 * vec3(1.0, 0.97, 0.92)
                    + vec3(1.0, 0.25, 0.06) * goldenF(sunH) * beer * 1.2) // embrasement du couchant
-                   + amb * mix(0.7, 1.5, h) // dessous gris-bleu, sommets clairs
+                   + amb * vec3(1.06, 0.96, 1.04) * mix(0.6, 1.15, h) // dessous gris lavande, sommets clairs
                    + vec3(0.9, 0.32, 0.38) * goldenF(sunH) * (1.0 - h) * 0.7; // bases rosées au couchant
             float a = 1.0 - exp(-d * fineDt * 0.11);
             lit += T * S * a;

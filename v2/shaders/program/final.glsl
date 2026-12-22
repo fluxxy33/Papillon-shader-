@@ -60,7 +60,11 @@ void main() {
     // tons moyens en linéaire (herbe ~0.1) ; seulement les surfaces nettement chaudes : ciel, eau et nuages blancs épargnés
     vec3 warm = mix(vec3(1.0), gold, smoothstep(0.005, 0.06, l) * smoothstep(0.3, 0.6, (col.r - col.b) / (col.r + 1e-3)) * day * GOLDEN_TINT);
     col *= warm;
+#ifdef NETHER
+    col += vec3(0.003, 0.002, 0.005) * (1.0 - smoothstep(0.0, 0.3, l)); // ombres prune : pas de bleu-vert dans le Nether
+#else
     col += vec3(0.0, 0.006, 0.012) * (1.0 - smoothstep(0.0, 0.3, l)) * (1.0 - goldenF(sunH));
+#endif
     // plein jour : neige et nuages au soleil plus lumineux, le reste ne bouge pas
     col *= 1.0 + 0.3 * smoothstep(0.35, 0.8, l) * day * (1.0 - goldenF(sunH)) * (1.0 - rainStrength);
     vec2 vc = texcoord - 0.5;

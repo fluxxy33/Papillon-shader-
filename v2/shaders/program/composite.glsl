@@ -79,11 +79,29 @@ void main() {
         vec3 wcol = vec3(0.02, 0.17, 0.22) * (skyAmbient(sunH) * 1.6 + directLight(sunH) * 0.2) * (0.3 + 0.7 * eyeSky);
         float d = min(dist, 64.0);
         col = col * exp(-d * vec3(0.30, 0.09, 0.07)) + wcol * (1.0 - exp(-d * 0.09));
+#if defined GODRAYS && defined USE_SHADOWS
+        // rais de lumière : larges faisceaux qui descendent de la surface en suivant le soleil, coupés par les ombres
+        vec3 Lw = lightDirW();
+        mat4 m = shadowProjection * shadowModelView;
+        float len = min(dist, 24.0), n = cloudDither(), s = 0.0;
+        for (int i = 0; i < 10; i++) {
+            float t = (float(i) + n) / 10.0 * len;
+            vec3 p = gbufferModelViewInverse[3].xyz + dirW * t;
+            float vis = texture(shadowtex1, distortShadow((m * vec4(p, 1.0)).xyz) * 0.5 + 0.5);
+            p += cameraPosition;
+            vec2 q = p.xz - Lw.xz / max(Lw.y, 0.2) * p.y; // constant le long d'un rayon de soleil
+            float a = vnoise(q * 0.55 + frameTimeCounter * 0.12) * 0.65 + vnoise(q * 1.4 - frameTimeCounter * 0.17) * 0.35;
+            s += vis * smoothstep(0.52, 0.8, a) * exp(-t * 0.07);
+        }
+        col += directLight(sunH) * vec3(0.10, 0.55, 0.60) * s * len * 0.0045 * (1.0 + 2.0 * pow(max(dot(dirW, Lw), 0.0), 3.0)) * GODRAY_STRENGTH * eyeSky * dayF(sunH);
+#endif
     } else if (isEyeInWater == 2) {
         col = mix(col, vec3(1.0, 0.3, 0.05) * 2.0, 1.0 - exp(-dist * 0.8));
     } else {
 #if defined NETHER
         vec3 fc = toLinear(fogColor) * 0.6;
+        // l'air rougeoie vers la mer de lave
+        fc = mix(fc, vec3(0.55, 0.13, 0.05) * (0.15 + luma(fc)), 0.45 * smoothstep(70.0, 28.0, cameraPosition.y + dirW.y * min(dist, 56.0)));
         float f = 1.0 - exp(-dist * 0.012 * FOG_DENSITY);
         f = max(f, smoothstep(far * 0.5, far, dist));
         if (!sky) col = mix(col, fc, f);
