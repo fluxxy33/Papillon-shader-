@@ -79,8 +79,9 @@ vec4 volumetricClouds(vec3 dir, vec3 sunW, float dither, int STEPS, float maxDis
     // à l'horizon tout se fond dans la brume, sauf les nuages juste à côté
     float edge = max(smoothstep(0.01, 0.08, abs(dir.y)), exp(-t0 * 0.02));
     if (t1 <= t0 || edge * exp(-t0 * 0.0006) < 0.004) return vec4(0.0); // hors couche, ou invisible dans la brume
-    // vers le haut ou le bas la couche est mince : inutile de faire des petits pas sous 5,4 blocs, le plus petit détail en fait 6
-    float dt = max((t1 - t0) / float(STEPS), 20.0);
+    // vers le haut ou le bas la couche est mince : pas fins d'au moins 3,5 blocs (au-delà, grain sur les lambeaux) ;
+    // après 700 blocs le détail est fondu, le pas grandit avec la distance
+    float dt = max((t1 - t0) / float(STEPS), 13.0 + clamp(t0 - 700.0, 0.0, 2300.0) * 0.045);
 
     float sunH = sunW.y;
     vec3 Lw = sunH > 0.0 ? sunW : -sunW;
