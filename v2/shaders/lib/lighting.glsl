@@ -81,16 +81,8 @@ vec3 shadowAt(vec3 playerPos, vec3 worldN, float NdotL) {
     // fondu au bord de la distance des ombres
     return mix(vis, vec3(1.0), smoothstep(shadowDistance * 0.8, shadowDistance * 0.97, dist));
 }
-// lumière qui traverse le feuillage : on regarde si le soleil revient en ignorant 1, 2,5 puis 5 blocs de feuilles
-float leafLight(vec3 playerPos) {
-    if (length(playerPos) > shadowDistance * 0.9) return 0.0;
-    vec3 p = distortShadow((shadowProjection * (shadowModelView * vec4(playerPos, 1.0))).xyz) * 0.5 + 0.5;
-    float zb = abs(shadowProjection[2][2]) * 0.125;
-    return dot(vec3(texture(shadowtex1, p - vec3(0.0, 0.0, zb)), texture(shadowtex1, p - vec3(0.0, 0.0, zb * 2.5)), texture(shadowtex1, p - vec3(0.0, 0.0, zb * 5.0))), vec3(0.5, 0.3, 0.2));
-}
 #else
 vec3 shadowAt(vec3 playerPos, vec3 worldN, float NdotL) { return vec3(1.0); }
-float leafLight(vec3 playerPos) { return 0.0; }
 #endif
 
 // albedo linéaire, normale monde, lumières (bloc, ciel), sss = feuillage (0..1)
@@ -153,8 +145,8 @@ vec3 shade(vec3 albedo, vec3 playerPos, vec3 worldN, vec2 lm, float sss, float e
         if (sss > 0.0) {
             float back = pow(max(dot(normalize(playerPos), Lw), 0.0), 4.0);
             direct += directLight(sunH) * back * sh * sss * 0.55 * (albedo + 0.05);
-            // arbres à l'ombre d'eux-mêmes : un peu de soleil vert-doré filtre, plus au bord qu'au coeur
-            direct += directLight(sunH) * vec3(0.85, 1.0, 0.45) * leafLight(playerPos) * filtered * (0.17 + 0.3 * back) * smoothstep(0.3, 0.8, lm.y);
+            // arbres à l'ombre d'eux-mêmes : un peu de soleil vert-doré filtre entre les feuilles
+            direct += directLight(sunH) * vec3(0.85, 1.0, 0.45) * filtered * (0.13 + 0.15 * back) * smoothstep(0.3, 0.8, lm.y);
         }
     }
     vec3 minLight = vec3(0.012, 0.014, 0.02) * (1.0 + nightVision * 20.0);
