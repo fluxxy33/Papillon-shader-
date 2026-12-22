@@ -111,7 +111,8 @@ void main() {
 #endif
     outColor = vec4(col, 1.0);
     float wet = 0.0;
-#ifdef WET_GROUND // seul sur sa ligne : Iris n'affiche l'option dans le menu qu'à cette condition
+    // #ifdef seul sur sa ligne, sans commentaire derrière : sinon Iris ne reconnaît pas l'option
+#ifdef WET_GROUND
 #if defined TERRAIN && !defined NETHER && !defined END
     // flaques : creux d'un bruit large ; seulement à ciel ouvert, sur le dessus des blocs
     if (rainStrength * rainBiome > 0.0 && sss == 0.0 && emissive == 0.0) {

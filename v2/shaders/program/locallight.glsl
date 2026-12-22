@@ -16,7 +16,9 @@ vec3 viewAt(ivec2 q) {
 void main() {
     outLight = vec4(0.0, 0.0, 0.0, 1.0);
 #if defined SSAO || defined SSGI
-    ivec2 px = ivec2(gl_FragCoord.xy), hi = ivec2(viewWidth, viewHeight) - 1;
+    // demi-résolution, rangée dans le coin bas gauche de la texture : lumière très douce, 4 fois moins de pixels
+    ivec2 px = ivec2(gl_FragCoord.xy) * 2, hi = ivec2(viewWidth, viewHeight) - 1;
+    if (px.x > hi.x || px.y > hi.y) return;
     float depth = texelFetch(depthtex0, px, 0).r;
     if (depth <= 0.57 || depth >= 1.0) return; // main et ciel
     vec3 P = viewAt(px);
