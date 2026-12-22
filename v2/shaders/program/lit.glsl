@@ -54,8 +54,8 @@ void main() {
 #endif
 #ifdef TERRAIN
     // AO vanilla séparée (separateAo) : douce, pour garder le relief des coins
-    tex.rgb *= tint.rgb * mix(1.0, tint.a, 0.85);
-    tex.a *= 1.0;
+    // feuilles : plus légère de jour, sinon elle s'ajoute aux ombres et l'arbre devient noir
+    tex.rgb *= tint.rgb * mix(1.0, tint.a, blockId == 10004.0 ? mix(0.85, 0.4, dayF(sunDirW().y)) : 0.85);
 #else
     tex *= tint;
 #endif
