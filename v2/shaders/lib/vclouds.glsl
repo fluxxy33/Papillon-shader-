@@ -36,11 +36,16 @@ float vcDensity(vec3 p, bool detail) {
     float b = vnoise3(q * 3.0) * 0.5 + vnoise3(q * 7.0) * 0.3 + vnoise3(q * 15.0) * 0.2;
     shape -= (1.0 - b) * 0.38 * (0.45 + h);
     // détail fin sur les bords : volutes nettes au lieu d'un flou lisse
-    if (detail && shape > 0.0 && shape < 0.3) {
-        float d = vnoise3(q * 28.0 + vec3(0.0, frameTimeCounter * 0.02, 0.0)) * 0.65 + vnoise3(q * 61.0) * 0.35;
-        shape -= (1.0 - d) * 0.12;
+    if (detail && shape > 0.0 && shape < 0.35) {
+        vec3 w = vec3(0.0, frameTimeCounter * 0.02, 0.0);
+        // au loin le détail passe sous la taille des pas : on le fond dans sa moyenne
+        float lod = exp(-distance(p, cameraPosition) * 0.0009);
+        float d = abs(vnoise3(q * 22.0 + w) * 2.0 - 1.0) * 0.5 + mix(0.4, abs(vnoise3(q * 47.0 + w) * 2.0 - 1.0), min(lod * 2.0, 1.0)) * 0.3
+                + mix(0.4, abs(vnoise3(q * 103.0) * 2.0 - 1.0), lod) * 0.2;
+        shape -= (1.0 - d) * 0.15 * mix(0.7, 1.0, lod) - 0.03;
+        return saturate(shape * mix(18.0, 30.0, lod));
     }
-    return saturate(shape * 18.0); // bords nets
+    return saturate(shape * 18.0);
 }
 
 // ombre des nuages au sol : densité traversée par le rayon vers le soleil (2 hauteurs)
@@ -78,14 +83,30 @@ vec4 volumetricClouds(vec3 dir, vec3 sunW, float dither, int STEPS) {
 
     vec3 lit = vec3(0.0);
     float T = 1.0;
-    for (int i = 0; i < STEPS; i++) {
-        float t = t0 + (float(i) + dither) * dt;
+    // grands pas dans le vide, petits pas dans la matière : bords nets, sans pointillé
+    float fineDt = dt * 0.27; // 3,7 x STEPS suffit pour tout traverser : la boucle (x4) ne s'épuise jamais
+    float t = t0 + dither * dt;
+    int miss = 99; // petits pas vides d'affilée ; au-delà de 6 on repart en grands pas
+    bool jumped = false;
+    for (int i = 0; i < STEPS * 4; i++) {
+        if (t > t1 || T < 0.03) break;
         vec3 p = cameraPosition + dir * t;
+        if (miss > 6) {
+            if (vcDensity(p, false) > 0.0) { miss = 0; if (jumped) t -= dt * 0.8; jumped = false; }
+            else { t += dt; jumped = true; }
+            continue;
+        }
         float d = vcDensity(p, true);
         if (d > 0.01) {
-            // ombre propre : quelques pas vers la lumière
-            float od = 0.0;
-            for (int j = 1; j <= CLOUD_LIGHT_STEPS; j++) od += vcDensity(p + Lw * float(j * j) * 66.0 / float(CLOUD_LIGHT_STEPS * CLOUD_LIGHT_STEPS / 3 + 1), false) * 3.0 / float(CLOUD_LIGHT_STEPS);
+            miss = 0;
+            // ombre propre : pas de plus en plus longs vers la lumière, pesés par leur longueur
+            float od = 0.0, s0 = 0.0;
+            for (int j = 1; j <= CLOUD_LIGHT_STEPS; j++) {
+                float s1 = float(j) / float(CLOUD_LIGHT_STEPS);
+                s1 *= s1 * 180.0;
+                od += vcDensity(p + Lw * mix(s0, s1, 0.7), j <= 2) * (s1 - s0) * 0.035;
+                s0 = s1;
+            }
             float h = (p.y - VC_BOTTOM) / (VC_TOP - VC_BOTTOM);
             float beer = max(exp(-od * 0.9), 0.55 * exp(-od * 0.25)); // + diffusion multiple : coeurs pas noirs
             float powder = 1.0 - exp(-d * 4.0);
@@ -93,11 +114,11 @@ vec4 volumetricClouds(vec3 dir, vec3 sunW, float dither, int STEPS) {
                    + vec3(1.0, 0.25, 0.06) * goldenF(sunH) * beer * 1.2) // embrasement du couchant
                    + amb * mix(0.7, 1.5, h) // dessous gris-bleu, sommets clairs
                    + vec3(0.9, 0.32, 0.38) * goldenF(sunH) * (1.0 - h) * 0.7; // bases rosées au couchant
-            float a = 1.0 - exp(-d * dt * 0.06);
+            float a = 1.0 - exp(-d * fineDt * 0.11);
             lit += T * S * a;
             T *= 1.0 - a;
-            if (T < 0.03) break;
-        }
+        } else miss++;
+        t += fineDt;
     }
     // brume : les nuages lointains se fondent dans l'horizon
     float fade = exp(-t0 * 0.0006) * smoothstep(0.01, 0.08, dir.y);
