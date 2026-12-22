@@ -3,8 +3,11 @@
 #include "/lib/vclouds.glsl"
 /*
 const int colortex0Format = RGBA16F;
+const int colortex1Format = RGBA8;
+const vec4 colortex1ClearColor = vec4(0.0, 0.0, 0.0, 0.0);
 const int colortex3Format = RGBA16F;
 const int colortex4Format = RGBA16F;
+const int colortex5Format = RGBA16F;
 const bool colortex4Clear = false;
 const bool colortex3Clear = true;
 const vec4 colortex3ClearColor = vec4(0.0, 0.0, 0.0, 0.0);
@@ -17,19 +20,38 @@ void main() { gl_Position = ftransform(); texcoord = gl_MultiTexCoord0.xy; }
 
 #ifdef FSH
 uniform sampler2D colortex0;
+uniform sampler2D colortex1;
 uniform sampler2D depthtex0;
 in vec2 texcoord;
 /* RENDERTARGETS: 0 */
 layout(location = 0) out vec4 outColor;
+
+// étoiles rondes, de tailles et de teintes variées ; rare = part des cases vides
+vec3 stars(vec3 dir, float rare) {
+    const float S = 150.0;
+    vec3 id = floor(dir * S);
+    float h = hash13(id + 7.0);
+    if (h < rare) return vec3(0.0);
+    vec3 c = normalize(id + 0.5 + (vec3(hash13(id + 31.0), hash13(id + 57.0), hash13(id + 83.0)) - 0.5) * 0.3);
+    if (floor(c * S) != id) return vec3(0.0); // l'étoile tomberait à cheval sur deux cases
+    float m = (h - rare) / (1.0 - rare); // éclat : beaucoup de petites, peu de grosses
+    float r = mix(0.0011, 0.0021, m * m * m), d = length(cross(dir, c));
+    float tw = 0.75 + 0.25 * sin(frameTimeCounter * 2.0 + m * 90.0);
+    return mix(vec3(0.65, 0.8, 1.0), vec3(1.0, 0.88, 0.75), hash13(id + 11.0) * 0.8) * exp(-d * d / (r * r)) * (0.35 + 1.6 * m * m * m) * tw;
+}
 
 vec3 renderSky(vec3 dir) {
 #if defined NETHER
     return toLinear(fogColor) * 0.6;
 #elif defined END
     vec3 c = vec3(0.025, 0.012, 0.04) + vec3(0.06, 0.03, 0.1) * pow(1.0 - abs(dir.y), 3.0);
-    vec2 cell = floor(dir.xz / (abs(dir.y) + 0.6) * 220.0);
-    float st = step(0.996, hash12(cell + floor(dir.y * 50.0)));
-    return c + st * vec3(0.8, 0.7, 1.0) * 0.6;
+    // voiles de nébuleuse, dans les mêmes violets
+    vec3 q = dir * 2.2;
+    q += (vnoise3(q * 1.7) - 0.5) * 1.4;
+    float neb = vnoise3(q * 1.6) * 0.55 + vnoise3(q * 3.7) * 0.3 + vnoise3(q * 8.1) * 0.15;
+    c *= 0.65 + 1.3 * smoothstep(0.35, 0.8, neb);
+    c += vec3(0.05, 0.012, 0.05) * pow(smoothstep(0.5, 0.85, neb), 2.0);
+    return c + stars(dir, 0.985) * vec3(0.9, 0.75, 1.0) * 0.8;
 #else
     vec3 sunW = sunDirW();
     float sunH = sunW.y;
@@ -37,11 +59,7 @@ vec3 renderSky(vec3 dir) {
     // étoiles (nuit claire), scintillement lent
     float n = nightF(sunH) * (1.0 - rainStrength) * smoothstep(0.0, 0.25, dir.y);
     if (n > 0.0) {
-        vec3 q = dir * 260.0;
-        vec2 cell = floor(q.xz / (abs(q.y) * 0.004 + 1.0) + floor(q.y) * 13.7);
-        float h = hash12(cell);
-        float tw = 0.6 + 0.4 * sin(frameTimeCounter * 2.0 + h * 40.0);
-        col += vec3(0.75, 0.85, 1.0) * step(0.9975, h) * tw * 0.22 * n;
+        col += stars(dir, 0.985) * 0.5 * n;
         col += aurora(dir, sunH);
     }
     // soleil et lune
@@ -68,32 +86,28 @@ vec3 renderSky(vec3 dir) {
 #endif
 }
 
-#ifdef SSAO
-vec3 viewAt(ivec2 q) {
-    q = clamp(q, ivec2(0), ivec2(viewWidth, viewHeight) - 1);
-    return screenToView((vec2(q) + 0.5) / vec2(viewWidth, viewHeight), texelFetch(depthtex0, q, 0).r);
-}
-// occlusion ambiante : creux, coins, pieds des plantes et dessous des feuillages
-float ambientOcclusion(float depth) {
-    const float R = 1.3; // rayon en blocs
-    ivec2 px = ivec2(gl_FragCoord.xy);
-    vec3 P = viewAt(px);
-    float fade = smoothstep(110.0, 60.0, -P.z);
-    if (fade <= 0.0) return 1.0;
-    // normale d'après la profondeur : du côté le plus proche, pour ne pas déborder des arêtes
-    vec3 l = P - viewAt(px - ivec2(1, 0)), r = viewAt(px + ivec2(1, 0)) - P;
-    vec3 d = P - viewAt(px - ivec2(0, 1)), u = viewAt(px + ivec2(0, 1)) - P;
-    vec3 N = normalize(cross(abs(l.z) < abs(r.z) ? l : r, abs(d.z) < abs(u.z) ? d : u));
-    float rad = min(R * gbufferProjection[1][1] * 0.5 * viewHeight / -P.z, viewHeight * 0.3);
-    float ign = temporal(fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))));
-    float s = 0.0;
-    for (int i = 0; i < 16; i++) {
-        float f = (float(i) + ign) / 16.0, a = float(i) * 2.39996 + ign * 6.2832;
-        vec3 v = viewAt(px + ivec2(vec2(cos(a), sin(a)) * (f * rad + 1.0))) - P;
-        float d2 = dot(v, v), k = saturate(1.0 - d2 / (R * R));
-        s += max(dot(v, N) - 0.02 - 0.0015 * -P.z, 0.0) / sqrt(d2 + 1e-4) * k;
+#if defined SSAO || defined SSGI
+uniform sampler2D colortex5; // lumière rebondie (rgb) et occlusion (a), encore tramées
+// moyenne 4x4 : exactement la taille du motif de tramage, sans déborder d'une surface à l'autre
+vec3 applyLocalLight(vec3 col, float depth) {
+    ivec2 px = ivec2(gl_FragCoord.xy), hi = ivec2(viewWidth, viewHeight) - 1;
+    float z = linearDepth(depth), wsum = 0.0;
+    // pente du sol vue de biais : la profondeur change vite d'un pixel à l'autre sans changer de surface
+    float slope = max(abs(dFdx(z)), abs(dFdy(z)));
+    vec4 s = vec4(0.0);
+    for (int y = -2; y < 2; y++) for (int x = -2; x < 2; x++) {
+        ivec2 q = clamp(px + ivec2(x, y), ivec2(0), hi);
+        float w = exp(-abs(linearDepth(texelFetch(depthtex0, q, 0).r) - z) / (0.03 + 0.01 * z + 2.0 * min(slope, 0.05 * z))) + 1e-4;
+        s += texelFetch(colortex5, q, 0) * w; wsum += w;
     }
-    return mix(1.0, saturate(1.0 - s / 16.0 * 2.2), fade);
+    s /= wsum;
+#ifdef SSAO
+    col *= mix(1.0, s.a, 0.8 * SSAO_STRENGTH * (1.0 - smoothstep(3.0, 8.0, luma(col))));
+#endif
+#ifdef SSGI
+    col += texelFetch(colortex1, px, 0).rgb * s.rgb * SSGI_STRENGTH;
+#endif
+    return col;
 }
 #endif
 
@@ -105,8 +119,8 @@ void main() {
         vec3 dir = normalize(mat3(gbufferModelViewInverse) * screenToView(texcoord - taaJitter() * 0.5, 1.0));
         col = renderSky(dir);
     }
-#ifdef SSAO
-    else if (depth > 0.57) col *= mix(1.0, ambientOcclusion(depth), 0.8 * SSAO_STRENGTH * (1.0 - smoothstep(3.0, 8.0, luma(col))));
+#if defined SSAO || defined SSGI
+    else if (depth > 0.57) col = applyLocalLight(col, depth);
 #endif
     outColor = vec4(col, 1.0);
 }

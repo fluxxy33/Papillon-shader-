@@ -26,6 +26,9 @@ const float ambientOcclusionLevel = 1.0;
 #define TAA
 #define SSAO
 #define SSAO_STRENGTH 1.0 // [0.5 0.75 1.0 1.25 1.5]
+#define SSGI
+#define SSGI_STRENGTH 1.0 // [0.5 0.75 1.0 1.25 1.5]
+#define WET_GROUND
 #define FOG_DENSITY 1.0 // [0.0 0.5 1.0 1.5 2.0 3.0]
 #define BLOOM
 #define BLOOM_STRENGTH 1.0 // [0.0 0.5 1.0 1.5 2.0]

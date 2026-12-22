@@ -6,6 +6,7 @@ void main() { gl_Position = ftransform(); texcoord = gl_MultiTexCoord0.xy; }
 #endif
 
 #ifdef FSH
+uniform sampler2D colortex1;
 uniform sampler2D depthtex0;
 in vec2 texcoord;
 /* RENDERTARGETS: 0 */
@@ -30,6 +31,22 @@ void main() {
         vec3 playerPos = mat3(gbufferModelViewInverse) * viewPos + gbufferModelViewInverse[3].xyz;
         col = waterShade(texcoord, depth, viewPos, playerPos, normalize(wn), vec2(0.0, wsky));
     }
+
+#if defined WET_GROUND && !defined NETHER && !defined END
+    // sol mouillé : reflet du décor et du ciel, plus fort en vue rasante, troublé par les gouttes
+    else if (rainStrength * rainBiome > 0.0 && !sky && isEyeInWater == 0 && texelFetch(depthtex1, px, 0).r == depth) {
+        float a = texelFetch(colortex1, px, 0).a, wet = a > 0.4 ? saturate((1.0 - a) * 2.0) : 0.0;
+        if (wet > 0.01) {
+            vec3 wp = mat3(gbufferModelViewInverse) * viewPos + gbufferModelViewInverse[3].xyz + cameraPosition;
+            vec3 N = normalize(vec3(0.0, 1.0, 0.0) + vec3(rainRipples(wp.xz), 0.0).xzy * 0.1 * smoothstep(40.0, 10.0, dist));
+            vec3 R = reflect(dirW, N); R.y = abs(R.y);
+            vec3 refl = skyGradient(R, sunDirW());
+            vec4 sr = ssr(viewPos + mat3(gbufferModelView) * N * 0.05, normalize(mat3(gbufferModelView) * R));
+            refl = mix(refl, sr.rgb, sr.a);
+            col = mix(col, refl, wet * wet * (0.15 + 0.8 * pow(1.0 - max(dot(-dirW, N), 0.0), 2.5)));
+        }
+    }
+#endif
 
     if (isEyeInWater == 1) {
         // sous l'eau : absorption turquoise

@@ -16,6 +16,7 @@ uniform vec3 fogColor;
 uniform float frameTimeCounter;
 uniform int frameCounter;
 uniform float rainStrength;
+uniform float rainBiome; // 1 il pleut ici, 0 il neige ou biome sec (défini dans shaders.properties)
 uniform float viewWidth;
 uniform float viewHeight;
 uniform float near;
@@ -100,7 +101,7 @@ vec3 directLight(float sunH) { return sunH > 0.0 ? sunLight(sunH) : moonLight(su
 vec3 skyAmbient(float sunH) {
     vec3 c = mix(vec3(0.024, 0.044, 0.090), vec3(0.33, 0.37, 0.29), dayF(sunH));
     c = mix(c, vec3(0.75, 0.46, 0.12), goldenF(sunH) * 0.9);
-    return mix(c, vec3(luma(c)) * 0.75, rainStrength * 0.6);
+    return mix(c, vec3(luma(c)) * mix(0.75, 1.5, dayF(sunH)), rainStrength * 0.8); // couvert : lumière grise venue de tout le ciel
 }
 
 // Ciel : dégradé pastel analytique, halo doré autour du soleil
@@ -121,7 +122,7 @@ vec3 skyGradient(vec3 dir, vec3 sunW) {
     col += vec3(1.0, 0.55, 0.28) * halo * smoothstep(-0.12, 0.02, sunH) * (1.0 - 0.8 * rainStrength);
     // halo lunaire bleuté
     col += vec3(0.25, 0.4, 0.8) * pow(max(dot(dir, -sunW), 0.0), 24.0) * 0.08 * nightF(sunH);
-    return mix(col, vec3(luma(col)) * 0.65, rainStrength * 0.75);
+    return mix(col, vec3(luma(col)) * mix(0.65, 0.95, d), rainStrength * 0.75);
 }
 
 // Nuages peints : cumulus (épaisseur déduite du bruit, ombre propre vers le soleil, bords argentés)

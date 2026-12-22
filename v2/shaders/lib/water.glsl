@@ -12,6 +12,19 @@ float waveH(vec2 p) {
          + vnoise(p * 1.7 + t * vec2(0.6, 0.4)) * 0.35 + vnoise(p * 4.3 - t * vec2(0.9, 1.2)) * 0.03;
 }
 
+// ronds des gouttes de pluie : pente de la surface, une goutte par case, relancée sans cesse
+vec2 rainRipples(vec2 p) {
+    vec2 n = vec2(0.0);
+    for (int i = 0; i < 2; i++) {
+        vec2 q = p * (1.6 + float(i) * 0.9) + float(i) * 17.3, id = floor(q);
+        float h = hash12(id), ti = frameTimeCounter * 1.3 + h * 7.0, t = fract(ti);
+        vec2 f = q - id - 0.5 - (vec2(hash12(id + floor(ti)), hash12(id - floor(ti) + 9.1)) - 0.5) * 0.4;
+        float r = length(f), w = r - t * 0.32;
+        n += f / max(r, 1e-3) * sin(w * 60.0) * smoothstep(0.07, 0.0, abs(w)) * (1.0 - t);
+    }
+    return n * rainStrength * rainBiome;
+}
+
 vec3 viewToScreen(vec3 v) {
     vec4 c = gbufferProjection * vec4(v, 1.0);
     return c.xyz / c.w * 0.5 + 0.5;
@@ -28,7 +41,10 @@ vec4 ssr(vec3 viewPos, vec3 R) {
         vec3 prev = p;
         p += R * stepL;
         vec3 s = viewToScreen(p);
-        if (any(lessThan(s.xy, vec2(0.0))) || any(greaterThan(s.xy, vec2(1.0))) || s.z > 1.0) break;
+        // hors de l'écran sur les côtés : on prolonge le bord, sinon le reflet s'arrête net sur du ciel
+        float side = max(-s.x, s.x - 1.0);
+        if (s.y < 0.0 || s.y > 1.0 || s.z > 1.0 || side > 0.35) break;
+        s.x = clamp(s.x, 0.002, 0.998);
         float diff = -p.z - linearDepth(texture(depthtex1, s.xy).r);
         if (diff > 0.0) {
             // impact entre prev et p : 5 dichotomies
@@ -36,14 +52,18 @@ vec4 ssr(vec3 viewPos, vec3 R) {
             for (int j = 0; j < 5; j++) {
                 vec3 m = (a + b) * 0.5;
                 vec3 ms = viewToScreen(m);
+                ms.x = clamp(ms.x, 0.002, 0.998);
                 if (-m.z > linearDepth(texture(depthtex1, ms.xy).r)) b = m; else a = m;
             }
             s = viewToScreen(b);
+            s.x = clamp(s.x, 0.002, 0.998);
             float d = -b.z - linearDepth(texture(depthtex1, s.xy).r);
             // trop loin derrière la surface touchée : faux impact (objet fin au premier plan)
-            if (d > 0.25 + 0.03 * -b.z) break;
-            vec2 e = smoothstep(vec2(0.0), vec2(0.08), s.xy) * smoothstep(vec2(1.0), vec2(0.92), s.xy);
-            return vec4(texture(colortex0, s.xy).rgb, e.x * e.y * fade);
+            if (d < 1.0 + 0.05 * -b.z) { // assez large pour les berges basses vues de biais
+                float e = smoothstep(0.0, 0.08, s.y) * smoothstep(1.0, 0.92, s.y) * smoothstep(0.35, 0.1, side);
+                return vec4(texture(colortex0, s.xy).rgb, e * fade);
+            }
+            // on continue derrière l'objet fin
         }
         stepL *= 1.3;
     }
@@ -60,6 +80,7 @@ vec3 waterShade(vec2 suv, float depth, vec3 viewPos, vec3 playerPos, vec3 N, vec
     float h0 = waveH(wp), hx = waveH(wp + vec2(0.08, 0.0)), hz = waveH(wp + vec2(0.0, 0.08));
     float k = N.y > 0.5 ? 0.2 : 0.25;
     N = normalize(N + vec3(h0 - hx, 0.0, h0 - hz) * k * 2.0);
+    if (rainStrength > 0.0 && lm.y > 0.8 && worldN.y > 0.5) N = normalize(N + vec3(rainRipples(wp), 0.0).xzy * 0.12);
     vec3 Nv = mat3(gbufferModelView) * N;
 
     // réfraction + absorption selon l'épaisseur d'eau
