@@ -22,7 +22,7 @@ float caustics(vec3 worldPos, vec3 Lw) {
     float b = vnoise(q * 1.3 - vec2(t * 0.8, -t));
     return 0.35 + 2.2 * pow(1.0 - abs(a - b), 7.0);
 }
-// 4 lectures avec comparaison matérielle (chacune filtrée 2x2) : pénombre douce pour un coût minime
+// ombre nette au contact, plus douce quand l'objet est loin (lectures à comparaison matérielle, filtrées 2x2)
 // renvoie une visibilité colorée : verre teinté = ombre colorée, eau = caustiques
 vec3 shadowAt(vec3 playerPos, vec3 worldN, float NdotL) {
     float dist = length(playerPos);
@@ -35,18 +35,36 @@ vec3 shadowAt(vec3 playerPos, vec3 worldN, float NdotL) {
     float r = (2.0 / 2048.0) * SHADOW_SOFTNESS * 1.2; // même pénombre quelle que soit la résolution
     // disque de Vogel tourné par pixel : pénombre lisse, sans motif
     #ifdef FSH
-    float rot = hash12(gl_FragCoord.xy) * 6.2832;
+    float rot = temporal(hash12(gl_FragCoord.xy)) * 6.2832;
 #else
     float rot = 0.0;
 #endif
-    float s = 0.0;
-    for (int i = 0; i < SHADOW_SAMPLES; i++) {
-        float fi = float(i) + 0.5;
-        float a = fi * 2.39996 + rot;
-        vec2 o = vec2(cos(a), sin(a)) * sqrt(fi / float(SHADOW_SAMPLES)) * r;
-        s += texture(shadowtex1, p + vec3(o, 0.0));
+    // distance de l'objet qui fait l'ombre : on compte ce qui cache encore 1, 3 puis 8 blocs plus haut
+    float zb = abs(shadowProjection[2][2]) * 0.125; // un bloc, en profondeur de carte
+    vec3 far3 = vec3(0.0);
+    float occ = 0.0, s = 1.0;
+    for (int i = 0; i < 6; i++) {
+        float a = (float(i) + 0.5) * 2.39996 + rot;
+        vec2 o = vec2(cos(a), sin(a)) * sqrt((float(i) + 0.5) / 6.0) * r * 2.0;
+        float c = 1.0 - texture(shadowtex1, p + vec3(o, 0.0));
+        if (c > 0.0) {
+            occ += c;
+            far3 += 1.0 - vec3(texture(shadowtex1, p + vec3(o, -zb)), texture(shadowtex1, p + vec3(o, -zb * 3.0)), texture(shadowtex1, p + vec3(o, -zb * 8.0)));
+        }
     }
-    s /= float(SHADOW_SAMPLES);
+    if (occ > 0.0) { // plein soleil : rien à filtrer
+        far3 = min(far3 / occ, vec3(1.0));
+        // jamais plus fin que la carte d'ombre, sinon ses pixels se voient
+        r = max(r * (0.45 + far3.x * 0.3 + far3.y * 0.5 + far3.z * 0.9), 1.8 / float(shadowMapResolution));
+        s = 0.0;
+        for (int i = 0; i < SHADOW_SAMPLES; i++) {
+            float fi = float(i) + 0.5;
+            float a = fi * 2.39996 + rot;
+            vec2 o = vec2(cos(a), sin(a)) * sqrt(fi / float(SHADOW_SAMPLES)) * r;
+            s += texture(shadowtex1, p + vec3(o, 0.0));
+        }
+        s /= float(SHADOW_SAMPLES);
+    }
     vec3 vis = vec3(s);
     if (s > 0.0) {
         // derrière un translucide (vu du soleil) ?

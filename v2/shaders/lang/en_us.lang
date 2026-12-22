@@ -39,3 +39,8 @@ option.SHADOW_SAMPLES=Shadow smoothness
 option.SHADOW_SAMPLES.comment=More samples = smoother penumbra, fewer fps.
 option.CLOUD_SHADOWS=Cloud shadows
 option.CLOUD_SHADOWS.comment=Clouds darken the ground as they pass.
+option.TAA=Smooth edges (TAA)
+option.TAA.comment=Removes jagged edges and grain. Almost free.
+option.SSAO=Ambient occlusion
+option.SSAO.comment=Soft shadows in corners and creases.
+option.SSAO_STRENGTH=Occlusion strength

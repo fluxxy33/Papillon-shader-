@@ -2,7 +2,7 @@
 #include "/lib/common.glsl"
 #ifdef VSH
 out vec4 tint;
-void main() { tint = gl_Color; gl_Position = ftransform(); }
+void main() { tint = gl_Color; gl_Position = ftransform(); gl_Position.xy += taaJitter() * gl_Position.w; }
 #endif
 #ifdef FSH
 in vec4 tint;

@@ -18,6 +18,13 @@ vec3 tonemap(vec3 x) {
 
 void main() {
     vec3 col = texture(colortex0, texcoord).rgb;
+#ifdef TAA
+    // netteté : rend le piqué que le lissage enlève, sans halo (borné par les voisins)
+    vec2 e = 1.0 / vec2(viewWidth, viewHeight);
+    vec3 n1 = textureLod(colortex0, texcoord + vec2(e.x, 0.0), 0.0).rgb, n2 = textureLod(colortex0, texcoord - vec2(e.x, 0.0), 0.0).rgb;
+    vec3 n3 = textureLod(colortex0, texcoord + vec2(0.0, e.y), 0.0).rgb, n4 = textureLod(colortex0, texcoord - vec2(0.0, e.y), 0.0).rgb;
+    col = clamp(col + (col - (n1 + n2 + n3 + n4) * 0.25) * 0.45, min(col, min(min(n1, n2), min(n3, n4))), max(col, max(max(n1, n2), max(n3, n4))));
+#endif
 #ifdef BLOOM
     vec2 px = 1.0 / vec2(viewWidth, viewHeight);
     vec3 b = vec3(0.0);

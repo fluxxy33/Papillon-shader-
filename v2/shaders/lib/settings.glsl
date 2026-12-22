@@ -23,6 +23,9 @@ const float ambientOcclusionLevel = 1.0;
 #define AURORA_STRENGTH 1.0 // [0.0 0.5 1.0 1.5 2.0]
 #define WATER_REFLECTIONS
 #define SSR_STEPS 32 // [8 12 16 24 32 48]
+#define TAA
+#define SSAO
+#define SSAO_STRENGTH 1.0 // [0.5 0.75 1.0 1.25 1.5]
 #define FOG_DENSITY 1.0 // [0.0 0.5 1.0 1.5 2.0 3.0]
 #define BLOOM
 #define BLOOM_STRENGTH 1.0 // [0.0 0.5 1.0 1.5 2.0]

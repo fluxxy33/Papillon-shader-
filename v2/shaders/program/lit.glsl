@@ -27,7 +27,7 @@ void main() {
 #else
     blockId = 0.0;
 #endif
-    gl_Position = gl_ProjectionMatrix * viewPos;
+    gl_Position = gl_ProjectionMatrix * viewPos; gl_Position.xy += taaJitter() * gl_Position.w;
 }
 #endif
 
@@ -46,7 +46,11 @@ flat in float blockId;
 /* RENDERTARGETS: 0 */
 layout(location = 0) out vec4 outColor;
 void main() {
+#ifdef TAA
+    vec4 tex = texture(gtexture, uv, -0.5); // le TAA lisse : on peut garder des textures plus nettes
+#else
     vec4 tex = texture(gtexture, uv);
+#endif
 #ifdef TERRAIN
     // AO vanilla séparée (separateAo) : douce, pour garder le relief des coins
     tex.rgb *= tint.rgb * mix(1.0, tint.a, 0.85);

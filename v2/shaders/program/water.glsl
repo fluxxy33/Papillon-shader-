@@ -17,7 +17,7 @@ void main() {
     playerPos = (gbufferModelViewInverse * viewPos).xyz;
     worldN = normalize(mat3(gbufferModelViewInverse) * (gl_NormalMatrix * gl_Normal));
     isWater = mc_Entity.x == 10010.0 ? 1.0 : 0.0;
-    gl_Position = gl_ProjectionMatrix * viewPos;
+    gl_Position = gl_ProjectionMatrix * viewPos; gl_Position.xy += taaJitter() * gl_Position.w;
 }
 #endif
 

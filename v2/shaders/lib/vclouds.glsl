@@ -64,13 +64,21 @@ float cloudShadow(vec3 wp, vec3 Lw) {
 float bayer2(vec2 a) { a = floor(a); return fract(dot(a, vec2(0.5, a.y * 0.75))); }
 float bayer8(vec2 a) { return bayer2(0.25 * a) * 0.0625 + bayer2(0.5 * a) * 0.25 + bayer2(a); }
 
-vec4 volumetricClouds(vec3 dir, vec3 sunW, float dither, int STEPS) {
-    if (dir.y < 0.01) return vec4(0.0);
+#ifdef FSH
+float cloudDither() { return temporal(bayer8(gl_FragCoord.xy)); }
+#endif
+
+// maxDist : distance du premier obstacle (terrain), pour les nuages traversés ou vus d'en haut
+vec4 volumetricClouds(vec3 dir, vec3 sunW, float dither, int STEPS, float maxDist) {
     float cy = cameraPosition.y;
-    float t0 = max((VC_BOTTOM - cy) / dir.y, 0.0);
-    float t1 = (VC_TOP - cy) / dir.y;
-    if (t1 <= 0.0) return vec4(0.0);
-    t1 = min(t1, t0 + 1400.0); // trajet borné : pas de grain à l'horizon
+    float dy = abs(dir.y) < 1e-4 ? 1e-4 : dir.y;
+    float ta = (VC_BOTTOM - cy) / dy, tb = (VC_TOP - cy) / dy;
+    float t0 = max(min(ta, tb), 0.0);
+    // trajet borné : pas de grain à l'horizon
+    float t1 = min(min(max(ta, tb), t0 + 1400.0), maxDist);
+    // à l'horizon tout se fond dans la brume, sauf les nuages juste à côté
+    float edge = max(smoothstep(0.01, 0.08, abs(dir.y)), exp(-t0 * 0.02));
+    if (t1 <= t0 || edge <= 0.0) return vec4(0.0);
     float dt = (t1 - t0) / float(STEPS);
 
     float sunH = sunW.y;
@@ -82,7 +90,7 @@ vec4 volumetricClouds(vec3 dir, vec3 sunW, float dither, int STEPS) {
     float phase = pow(max(mu, 0.0), 6.0) * 1.5 + 0.45;
 
     vec3 lit = vec3(0.0);
-    float T = 1.0;
+    float T = 1.0, tSum = 0.0;
     // grands pas dans le vide, petits pas dans la matière : bords nets, sans pointillé
     float fineDt = dt * 0.27; // 3,7 x STEPS suffit pour tout traverser : la boucle (x4) ne s'épuise jamais
     float t = t0 + dither * dt;
@@ -96,7 +104,7 @@ vec4 volumetricClouds(vec3 dir, vec3 sunW, float dither, int STEPS) {
             else { t += dt; jumped = true; }
             continue;
         }
-        float d = vcDensity(p, true);
+        float d = vcDensity(p, true) * smoothstep(1400.0, 1100.0, t - t0);
         if (d > 0.01) {
             miss = 0;
             // ombre propre : pas de plus en plus longs vers la lumière, pesés par leur longueur
@@ -116,12 +124,14 @@ vec4 volumetricClouds(vec3 dir, vec3 sunW, float dither, int STEPS) {
                    + vec3(0.9, 0.32, 0.38) * goldenF(sunH) * (1.0 - h) * 0.7; // bases rosées au couchant
             float a = 1.0 - exp(-d * fineDt * 0.11);
             lit += T * S * a;
+            tSum += T * a * t;
             T *= 1.0 - a;
         } else miss++;
         t += fineDt;
     }
     // brume : les nuages lointains se fondent dans l'horizon
-    float fade = exp(-t0 * 0.0006) * smoothstep(0.01, 0.08, dir.y);
+    float td = mix(t0, tSum / max(1.0 - T, 1e-4), smoothstep(VC_BOTTOM - 60.0, VC_BOTTOM, cy));
+    float fade = exp(-td * 0.0006) * edge;
     float alpha = (1.0 - T) * fade;
     lit *= mix(0.45, 1.0, dayF(sunH));
     return vec4(alpha > 0.0 ? lit / max(1.0 - T, 1e-4) : vec3(0.0), alpha);

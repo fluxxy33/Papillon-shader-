@@ -63,6 +63,13 @@ void main() {
             col = mix(col, fc, f);
             // bord de la distance de rendu : fondu vers le ciel exact de ce pixel (pas de silhouettes pâles sous l'horizon)
             col = mix(col, skyGradient(dirW, sunW), smoothstep(far * 0.72, far, dist));
+#ifdef VOLUMETRIC_CLOUDS
+            // sommets dans les nuages, ou vue d'en haut : les nuages passent devant le terrain
+            if (max(cameraPosition.y, cameraPosition.y + dirW.y * dist) > VC_BOTTOM) {
+                vec4 vc = volumetricClouds(dirW, sunW, cloudDither(), CLOUD_STEPS, dist);
+                col = mix(col, vc.rgb, vc.a);
+            }
+#endif
         }
 #ifdef GODRAYS
         // rayons : on remonte vers le soleil à l'écran en comptant le ciel visible
@@ -73,7 +80,7 @@ void main() {
             float facing = pow(max(dot(dirW, Lw), 0.0), 8.0);
             if (facing > 0.002) {
                 vec2 dlt = (sp - texcoord) / 14.0;
-                vec2 p = texcoord + dlt * fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
+                vec2 p = texcoord + dlt * temporal(hash12(gl_FragCoord.xy));
                 float vis = 0.0;
                 for (int i = 0; i < 14; i++) {
                     vec2 q = clamp(p, vec2(0.001), vec2(0.999));

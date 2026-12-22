@@ -39,3 +39,8 @@ option.SHADOW_SAMPLES=Douceur des ombres
 option.SHADOW_SAMPLES.comment=Plus d'échantillons = pénombre plus lisse, moins de fps.
 option.CLOUD_SHADOWS=Ombre des nuages
 option.CLOUD_SHADOWS.comment=Les nuages assombrissent le sol en passant.
+option.TAA=Lissage des contours (TAA)
+option.TAA.comment=Supprime les escaliers et le grain. Presque gratuit.
+option.SSAO=Occlusion ambiante
+option.SSAO.comment=Ombres douces dans les creux et les coins.
+option.SSAO_STRENGTH=Intensité de l'occlusion

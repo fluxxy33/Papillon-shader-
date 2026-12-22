@@ -14,6 +14,7 @@ uniform vec3 shadowLightPosition;
 uniform vec3 cameraPosition;
 uniform vec3 fogColor;
 uniform float frameTimeCounter;
+uniform int frameCounter;
 uniform float rainStrength;
 uniform float viewWidth;
 uniform float viewHeight;
@@ -53,6 +54,25 @@ float fbm(vec2 p, int oct) {
         a *= 0.5;
     }
     return s;
+}
+
+// décalage de l'image d'une fraction de pixel, différent à chaque image (suite de Halton 2,3) : le TAA en fait la moyenne
+vec2 taaJitter() {
+#ifdef TAA
+    const vec2 h[8] = vec2[8](vec2(0.5, 0.333), vec2(0.25, 0.667), vec2(0.75, 0.111), vec2(0.125, 0.444),
+                              vec2(0.625, 0.778), vec2(0.375, 0.222), vec2(0.875, 0.556), vec2(0.0625, 0.889));
+    return (h[frameCounter % 8] - 0.5) * 2.0 / vec2(viewWidth, viewHeight);
+#else
+    return vec2(0.0);
+#endif
+}
+// bruit qui change à chaque image seulement si le TAA le moyenne
+float temporal(float n) {
+#ifdef TAA
+    return fract(n + float(frameCounter % 64) * 0.61803399);
+#else
+    return n;
+#endif
 }
 
 vec3 sunDirW() { return normalize(mat3(gbufferModelViewInverse) * sunPosition); }
