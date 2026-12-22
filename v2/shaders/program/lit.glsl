@@ -111,13 +111,15 @@ void main() {
 #endif
     outColor = vec4(col, 1.0);
     float wet = 0.0;
-#if defined TERRAIN && defined WET_GROUND && !defined NETHER && !defined END
+#ifdef WET_GROUND // seul sur sa ligne : Iris n'affiche l'option dans le menu qu'à cette condition
+#if defined TERRAIN && !defined NETHER && !defined END
     // flaques : creux d'un bruit large ; seulement à ciel ouvert, sur le dessus des blocs
     if (rainStrength * rainBiome > 0.0 && sss == 0.0 && emissive == 0.0) {
         vec2 wp = playerPos.xz + cameraPosition.xz;
         wet = rainStrength * rainBiome * smoothstep(0.9, 1.0, worldN.y) * smoothstep(0.88, 0.97, lm.y) * (0.25 + 0.75 * smoothstep(0.48, 0.58, vnoise(wp * 0.35) * 0.7 + vnoise(wp * 1.1) * 0.3));
         outColor.rgb *= 1.0 - 0.35 * wet; // la matière mouillée fonce
     }
+#endif
 #endif
     outAlbedo = vec4(albedo, 1.0 - 0.5 * wet);
 }
