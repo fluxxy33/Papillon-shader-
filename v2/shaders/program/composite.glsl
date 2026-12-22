@@ -12,6 +12,31 @@ in vec2 texcoord;
 /* RENDERTARGETS: 0 */
 layout(location = 0) out vec4 outColor;
 
+#ifdef GODRAYS
+#if !defined NETHER && !defined END
+// rayons en volume : l'air est éclairé là où la carte d'ombre voit le soleil (juste même soleil hors de l'écran)
+vec3 sunShafts(vec3 dirW, float dist, float sunH) {
+    vec3 L = sunH > 0.0 ? sunLight(sunH) : moonLight(sunH) * 0.15; // la nuit reste sombre
+    float len = min(dist, 110.0), vis = 1.0, mu = max(dot(dirW, lightDirW()), 0.0);
+#ifdef USE_SHADOWS
+    // la projection est linéaire : départ et direction calculés une seule fois
+    mat4 m = shadowProjection * shadowModelView;
+    vec3 a = (m * vec4(gbufferModelViewInverse[3].xyz, 1.0)).xyz, b = mat3(m) * dirW;
+    float n = cloudDither();
+    vis = 0.0;
+    for (int i = 0; i < 12; i++) {
+        float t = (float(i) + n) / 12.0 * len;
+        vis += t > shadowDistance * 0.95 ? 1.0 : texture(shadowtex1, distortShadow(a + b * t) * 0.5 + 0.5);
+    }
+    vis /= 12.0;
+#endif
+    float phase = 0.03 * dayF(sunH) + 0.45 * pow(mu, 4.0) + 0.8 * pow(mu, 24.0);
+    float dens = mix(0.0035, 0.0055, goldenF(sunH));
+    return L * vis * phase * (1.0 - exp(-len * dens)) * GODRAY_STRENGTH;
+}
+#endif
+#endif
+
 void main() {
     ivec2 px = ivec2(gl_FragCoord.xy);
     vec3 col = texelFetch(colortex0, px, 0).rgb;
@@ -89,26 +114,7 @@ void main() {
 #endif
         }
 #ifdef GODRAYS
-        // rayons : on remonte vers le soleil à l'écran en comptant le ciel visible
-        vec3 Lw = sunH > 0.0 ? sunW : -sunW;
-        vec4 sc = gbufferProjection * vec4(mat3(gbufferModelView) * Lw * 100.0, 1.0);
-        if (sc.w > 0.0) {
-            vec2 sp = sc.xy / sc.w * 0.5 + 0.5;
-            float facing = pow(max(dot(dirW, Lw), 0.0), 8.0);
-            if (facing > 0.002) {
-                vec2 dlt = (sp - texcoord) / 14.0;
-                vec2 p = texcoord + dlt * temporal(hash12(gl_FragCoord.xy));
-                float vis = 0.0;
-                for (int i = 0; i < 14; i++) {
-                    vec2 q = clamp(p, vec2(0.001), vec2(0.999));
-                    vis += step(1.0, texture(depthtex0, q).r);
-                    p += dlt;
-                }
-                vis /= 14.0;
-                vec3 rc = sunH > 0.0 ? sunLight(sunH) * mix(0.10, 0.18, goldenF(sunH)) : moonLight(sunH) * 0.6;
-                col += rc * vis * facing * GODRAY_STRENGTH * eyeSky;
-            }
-        }
+        col += sunShafts(dirW, dist, sunH) * eyeSky;
 #endif
 #endif
     }

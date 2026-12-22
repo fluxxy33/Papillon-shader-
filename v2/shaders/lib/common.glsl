@@ -99,7 +99,7 @@ vec3 directLight(float sunH) { return sunH > 0.0 ? sunLight(sunH) : moonLight(su
 
 // lumière du ciel (remplissage) : bleu le jour, pêche au couchant, indigo la nuit
 vec3 skyAmbient(float sunH) {
-    vec3 c = mix(vec3(0.024, 0.044, 0.090), vec3(0.33, 0.37, 0.29), dayF(sunH));
+    vec3 c = mix(vec3(0.024, 0.044, 0.090), vec3(0.30, 0.365, 0.43), dayF(sunH)); // même clarté, ombres bleu doux
     c = mix(c, vec3(0.75, 0.46, 0.12), goldenF(sunH) * 0.9);
     return mix(c, vec3(luma(c)) * mix(0.75, 1.5, dayF(sunH)), rainStrength * 0.8); // couvert : lumière grise venue de tout le ciel
 }
@@ -119,7 +119,7 @@ vec3 skyGradient(vec3 dir, vec3 sunW) {
     // halo : large et chaud au couchant, serré à midi
     float mu = max(dot(dir, sunW), 0.0);
     float halo = pow(mu, 6.0) * (0.25 + 1.4 * g) + pow(mu, 48.0) * 0.8;
-    col += vec3(1.0, 0.55, 0.28) * halo * smoothstep(-0.12, 0.02, sunH) * (1.0 - 0.8 * rainStrength);
+    col += mix(vec3(0.95, 0.82, 0.62), vec3(1.0, 0.55, 0.28), g) * halo * smoothstep(-0.12, 0.02, sunH) * (1.0 - 0.8 * rainStrength);
     // halo lunaire bleuté
     col += vec3(0.25, 0.4, 0.8) * pow(max(dot(dir, -sunW), 0.0), 24.0) * 0.08 * nightF(sunH);
     return mix(col, vec3(luma(col)) * mix(0.65, 0.95, d), rainStrength * 0.75);
@@ -130,6 +130,9 @@ vec3 skyGradient(vec3 dir, vec3 sunW) {
 // cheap : reflets (moins d'octaves, pas de cirrus ; flous par les vagues de toute façon)
 vec4 cloudLayer(vec3 dir, vec3 sunW, bool cheap) {
 #ifdef CLOUDS
+#ifdef VOLUMETRIC_CLOUDS
+    if (!cheap) return vec4(0.0); // le ciel n'a que ses vrais nuages en volume, aucun voile plat
+#endif
     if (dir.y < 0.015) return vec4(0.0);
     float sunH = sunW.y;
     vec3 L = sunLight(sunH) + moonLight(sunH) * 1.2;
@@ -149,9 +152,6 @@ vec4 cloudLayer(vec3 dir, vec3 sunW, bool cheap) {
     // cumulus
     vec2 uv = dir.xz / (dir.y + 0.08) * 1.6 + cameraPosition.xz * 0.0004 + wind;
     float cov = CLOUD_COVERAGE + rainStrength * 0.3;
-#ifdef VOLUMETRIC_CLOUDS
-    if (!cheap) return res; // le ciel a ses vrais nuages en volume
-#endif
     float n = fbm(uv, cheap ? 3 : 5);
     float dens = smoothstep(1.0 - cov, 1.0 - cov + 0.16, n);
     if (dens > 0.0) {

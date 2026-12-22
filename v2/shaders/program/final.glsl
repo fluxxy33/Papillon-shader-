@@ -61,6 +61,8 @@ void main() {
     vec3 warm = mix(vec3(1.0), gold, smoothstep(0.005, 0.06, l) * smoothstep(0.3, 0.6, (col.r - col.b) / (col.r + 1e-3)) * day * GOLDEN_TINT);
     col *= warm;
     col += vec3(0.0, 0.006, 0.012) * (1.0 - smoothstep(0.0, 0.3, l)) * (1.0 - goldenF(sunH));
+    // plein jour : neige et nuages au soleil plus lumineux, le reste ne bouge pas
+    col *= 1.0 + 0.3 * smoothstep(0.35, 0.8, l) * day * (1.0 - goldenF(sunH)) * (1.0 - rainStrength);
     vec2 vc = texcoord - 0.5;
     col *= 1.0 - VIGNETTE * smoothstep(0.2, 0.9, dot(vc, vc) * 2.0);
     col = pow(saturate(col), vec3(1.0 / 2.2));
