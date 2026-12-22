@@ -130,17 +130,20 @@ vec3 shade(vec3 albedo, vec3 playerPos, vec3 worldN, vec2 lm, float sss, float e
 #else
     float sky = lm.y * lm.y;
     // ciel : un peu plus fort sur les faces tournées vers le haut
-    vec3 amb = skyAmbient(sunH) * sky * (0.7 + 0.3 * worldN.y);
+    // feuillage : de jour la lumière rebondit entre les feuilles, le dessous n'est pas noir
+    vec3 amb = skyAmbient(sunH) * sky * mix(0.7 + 0.3 * worldN.y, 1.9, sss * dayF(sunH));
     float diff = sss > 0.0 ? mix(max(NdotL, 0.0), 0.6 + 0.4 * abs(NdotL), sss) : max(NdotL, 0.0);
     vec3 direct = vec3(0.0);
     if (diff > 0.0 && lm.y > 0.02) {
         vec3 sh = shadowAt(playerPos, worldN, max(NdotL, 0.0));
         // grottes : pas de fuite de lumière
         sh *= smoothstep(0.02, 0.25, lm.y);
+        float filtered = 1.0 - luma(sh);
 #ifdef CLOUD_SHADOWS
 #ifdef VOLUMETRIC_CLOUDS
         float cs = cloudShadow(playerPos + cameraPosition, Lw);
         sh *= cs;
+        filtered *= cs;
         // sous un nuage : la lumière du soleil diffusée par le nuage reste (gris doux, pas bleuté)
         amb = amb * mix(vec3(1.0), vec3(1.0, 1.0, 0.8), 1.0 - cs) + directLight(sunH) * (1.0 - cs) * 0.12 * smoothstep(0.25, 0.8, lm.y);
 #endif
@@ -151,7 +154,7 @@ vec3 shade(vec3 albedo, vec3 playerPos, vec3 worldN, vec2 lm, float sss, float e
             float back = pow(max(dot(normalize(playerPos), Lw), 0.0), 4.0);
             direct += directLight(sunH) * back * sh * sss * 0.55 * (albedo + 0.05);
             // arbres à l'ombre d'eux-mêmes : un peu de soleil vert-doré filtre, plus au bord qu'au coeur
-            direct += directLight(sunH) * vec3(0.85, 1.0, 0.45) * leafLight(playerPos) * (1.0 - luma(sh)) * (0.17 + 0.3 * back) * smoothstep(0.3, 0.8, lm.y);
+            direct += directLight(sunH) * vec3(0.85, 1.0, 0.45) * leafLight(playerPos) * filtered * (0.17 + 0.3 * back) * smoothstep(0.3, 0.8, lm.y);
         }
     }
     vec3 minLight = vec3(0.012, 0.014, 0.02) * (1.0 + nightVision * 20.0);

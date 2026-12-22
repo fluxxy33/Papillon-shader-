@@ -99,9 +99,7 @@ void main() {
         col = mix(col, vec3(1.0, 0.3, 0.05) * 2.0, 1.0 - exp(-dist * 0.8));
     } else {
 #if defined NETHER
-        vec3 fc = toLinear(fogColor) * 0.6;
-        // l'air rougeoie vers la mer de lave
-        fc = mix(fc, vec3(0.55, 0.13, 0.05) * (0.15 + luma(fc)), 0.45 * smoothstep(70.0, 28.0, cameraPosition.y + dirW.y * min(dist, 56.0)));
+        vec3 fc = netherFog(dirW, dist);
         float f = 1.0 - exp(-dist * 0.012 * FOG_DENSITY);
         f = max(f, smoothstep(far * 0.5, far, dist));
         if (!sky) col = mix(col, fc, f);

@@ -97,6 +97,15 @@ vec3 moonLight(float sunH) {
 }
 vec3 directLight(float sunH) { return sunH > 0.0 ? sunLight(sunH) : moonLight(sunH); }
 
+#ifdef NETHER
+// brume du Nether, commune au terrain et au fond : l'air rougeoie vers la mer de lave, sauf dans les biomes bleus ou gris
+vec3 netherFog(vec3 dir, float dist) {
+    vec3 fc = toLinear(fogColor) * 0.6;
+    float red = smoothstep(0.0, 0.5, (fogColor.r - max(fogColor.g, fogColor.b)) / max(fogColor.r, 1e-3));
+    return mix(fc, vec3(0.55, 0.13, 0.05) * (0.15 + luma(fc)), 0.45 * red * smoothstep(70.0, 28.0, cameraPosition.y + dir.y * min(dist, 56.0)));
+}
+#endif
+
 // lumière du ciel (remplissage) : bleu le jour, pêche au couchant, indigo la nuit
 vec3 skyAmbient(float sunH) {
     vec3 c = mix(vec3(0.024, 0.044, 0.090), vec3(0.30, 0.365, 0.43), dayF(sunH)); // même clarté, ombres bleu doux

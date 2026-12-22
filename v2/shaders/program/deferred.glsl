@@ -42,7 +42,7 @@ vec3 stars(vec3 dir, float rare) {
 
 vec3 renderSky(vec3 dir) {
 #if defined NETHER
-    return toLinear(fogColor) * 0.6;
+    return netherFog(dir, 56.0);
 #elif defined END
     vec3 c = vec3(0.025, 0.012, 0.04) + vec3(0.06, 0.03, 0.1) * pow(1.0 - abs(dir.y), 3.0);
     // voiles de nébuleuse, dans les mêmes violets
