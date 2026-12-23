@@ -139,7 +139,7 @@ vec3 skyGradient(vec3 dir, vec3 sunW) {
 vec3 skyHaze(vec3 dir, vec3 sunW) {
     float sunH = sunW.y, toSun = 0.5 + 0.5 * dot(dir, sunW);
     float w = 0.75 * exp(-max(dir.y, 0.0) * 11.0) * smoothstep(-0.5, 0.0, dir.y) * dayF(sunH) * (1.0 - goldenF(sunH)) * (1.0 - rainStrength);
-    return mix(skyGradient(dir, sunW), mix(vec3(0.88, 1.0, 1.13), vec3(1.70, 1.55, 1.37), toSun * toSun * toSun), w);
+    return mix(skyGradient(dir, sunW), mix(vec3(0.80, 0.98, 1.18), vec3(1.78, 1.55, 1.28), toSun * toSun * toSun), w);
 }
 
 // Nuages peints : cumulus (épaisseur déduite du bruit, ombre propre vers le soleil, bords argentés)

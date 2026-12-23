@@ -115,7 +115,9 @@ void main() {
             float dens = (0.0025 + 0.0012 * goldenF(sunH) + 0.008 * rainStrength) * exp(-max(y - 63.0, 0.0) / 55.0) * FOG_DENSITY;
             float f = 1.0 - exp(-dist * dens);
             // fondu vers le ciel au bord de la distance de rendu
-            vec3 fc = skyHaze(normalize(vec3(dirW.x, max(dirW.y, 0.0) * 0.5 + 0.02, dirW.z)), sunW);
+            // bleue à moyenne distance, couleur de l'horizon tout au loin : la mer ne vire pas au gris
+            vec3 fd = normalize(vec3(dirW.x, max(dirW.y, 0.0) * 0.5 + 0.02, dirW.z));
+            vec3 fc = mix(skyGradient(fd, sunW), skyHaze(fd, sunW), f * f);
             fc *= mix(0.15, 1.0, eyeSky);
             fc *= mix(vec3(1.0), vec3(1.05, 0.95, 0.55), goldenF(sunH)); // brume du couchant dorée, pas grise
             col = mix(col, fc, f);
