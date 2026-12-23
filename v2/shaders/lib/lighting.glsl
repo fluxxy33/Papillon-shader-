@@ -42,14 +42,19 @@ vec3 shadowAt(vec3 playerPos, vec3 worldN, float NdotL) {
     // distance de l'objet qui fait l'ombre : on compte ce qui cache encore 1, 3 puis 8 blocs plus haut
     float zb = abs(shadowProjection[2][2]) * 0.125; // un bloc, en profondeur de carte
     vec3 far3 = vec3(0.0);
-    float occ = 0.0, occH = 0.0, s = 1.0;
+    float c6[6], occ = 0.0, occH = 0.0, s = 1.0;
     for (int i = 0; i < 6; i++) {
         float a = (float(i) + 0.5) * 2.39996 + rot;
         vec2 o = vec2(cos(a), sin(a)) * sqrt((float(i) + 0.5) / 6.0) * r * 2.0;
-        float c = 1.0 - texture(shadowtex1, p + vec3(o, 0.0));
+        c6[i] = 1.0 - texture(shadowtex1, p + vec3(o, 0.0));
+        occ += c6[i];
+    }
+    if (occ > 5.99) return vec3(smoothstep(shadowDistance * 0.8, shadowDistance * 0.97, dist)); // tout le voisinage est à l'ombre : rien à adoucir
+    if (occ > 0.0) for (int i = 0; i < 6; i += 2) { // une lecture sur deux suffit pour la hauteur : le TAA en fait la moyenne
+        float c = c6[i];
         if (c > 0.0) {
-            occ += c;
-            if ((i & 1) == 1) continue; // une lecture sur deux suffit pour la hauteur : le TAA en fait la moyenne
+            float a = (float(i) + 0.5) * 2.39996 + rot;
+            vec2 o = vec2(cos(a), sin(a)) * sqrt((float(i) + 0.5) / 6.0) * r * 2.0;
             occH += c;
             far3 += 1.0 - vec3(texture(shadowtex1, p + vec3(o, -zb)), texture(shadowtex1, p + vec3(o, -zb * 3.0)), texture(shadowtex1, p + vec3(o, -zb * 8.0)));
         }
@@ -64,7 +69,6 @@ vec3 shadowAt(vec3 playerPos, vec3 worldN, float NdotL) {
             float a = fi * 2.39996 + rot;
             vec2 o = vec2(cos(a), sin(a)) * sqrt(fi / float(SHADOW_SAMPLES)) * r;
             s += texture(shadowtex1, p + vec3(o, 0.0));
-            if (i == 5 && s == 0.0 && occ > 5.99) break; // 12 lectures toutes à l'ombre : inutile de finir
         }
         s /= float(SHADOW_SAMPLES);
     }

@@ -45,27 +45,27 @@ void main() {
 #ifdef SSAO
     const float R = 1.3; // rayon en blocs
     float rad = min(R * pxPerBlock, viewHeight * 0.3), s = 0.0;
-    for (int i = 0; i < 12; i++) {
-        float f = (float(i) + n) / 12.0, a = float(i) * 2.39996 + n * 6.2832;
+    for (int i = 0; i < 8; i++) {
+        float f = (float(i) + n) / 8.0, a = float(i) * 2.39996 + n * 6.2832;
         vec3 v = viewAt(clamp(px + ivec2(vec2(cos(a), sin(a)) * (f * rad + 1.0)), ivec2(0), hi)) - P;
         float d2 = dot(v, v);
         s += max(dot(v, N) - 0.02 - 0.0015 * -P.z, 0.0) / sqrt(d2 + 1e-4) * saturate(1.0 - d2 / (R * R));
     }
-    outLight.a = mix(1.0, saturate(1.0 - s / 12.0 * 2.2), fade);
+    outLight.a = mix(1.0, saturate(1.0 - s / 8.0 * 2.2), fade);
 #endif
 #ifdef SSGI
     const float G = 6.0;
     float radG = min(G * pxPerBlock, viewHeight * 0.45);
     vec3 gi = vec3(0.0);
-    for (int i = 0; i < 16; i++) {
-        float f = (float(i) + n) / 16.0, a = float(i) * 2.39996 + n * 6.2832 + 1.0;
+    for (int i = 0; i < 10; i++) {
+        float f = (float(i) + n) / 10.0, a = float(i) * 2.39996 + n * 6.2832 + 1.0;
         ivec2 q = px + ivec2(vec2(cos(a), sin(a)) * (f * f * radG + 1.5));
         if (q != clamp(q, ivec2(0), hi)) continue;
         vec3 v = viewAt(q) - P;
         float d2 = dot(v, v), k = saturate(1.0 - d2 / (G * G)); // ciel et lointain : k = 0
         gi += min(texelFetch(colortex0, q, 0).rgb, vec3(4.0)) * max(dot(v, N) / sqrt(d2 + 1e-4) - 0.05, 0.0) * k;
     }
-    outLight.rgb = gi / 16.0 * 4.0 * fade;
+    outLight.rgb = gi / 10.0 * 4.0 * fade;
 #endif
 #endif
 }
