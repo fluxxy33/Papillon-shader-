@@ -124,6 +124,8 @@ vec3 shade(vec3 albedo, vec3 playerPos, vec3 worldN, vec2 lm, float sss, float e
     // ciel : un peu plus fort sur les faces tournées vers le haut
     // feuillage : de jour la lumière rebondit entre les feuilles, le dessous n'est pas noir
     vec3 amb = skyAmbient(sunH) * sky * mix(0.7 + 0.3 * worldN.y, 1.9, sss * dayF(sunH));
+    // plein jour : soleil renvoyé par le sol, l'ombre reste lisible (surtout les côtés et les dessous)
+    amb += directLight(sunH) * vec3(1.0, 0.95, 0.8) * (0.075 - 0.052 * worldN.y) * sky * (1.0 - sss) * dayF(sunH) * (1.0 - rainStrength);
     float diff = sss > 0.0 ? mix(max(NdotL, 0.0), 0.6 + 0.4 * abs(NdotL), sss) : max(NdotL, 0.0);
     vec3 direct = vec3(0.0);
     if (diff > 0.0 && lm.y > 0.02) {
