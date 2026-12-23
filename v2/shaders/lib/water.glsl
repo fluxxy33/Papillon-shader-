@@ -143,11 +143,12 @@ vec3 waterShade(vec2 suv, float depth, vec3 viewPos, vec3 playerPos, vec3 N, vec
     vec2 wp = (playerPos + cameraPosition).xz;
     float h0, window;
     N = waterNormal(worldN, wp, lm.y, h0);
-    vec3 Nv = mat3(gbufferModelView) * N;
 
     // réfraction + absorption selon l'épaisseur d'eau
-    vec2 ruv = clamp(suv + Nv.xy * 0.035, 0.002, 0.998);
-    if (texture(depthtex1, ruv).r < depth) ruv = suv;
+    // seules les vagues décalent l'image du fond ; la surface plate ne la déplace pas, sinon la berge apparaît dans l'eau
+    vec2 ruv = clamp(suv + (mat3(gbufferModelView) * (N - worldN)).xy * 0.035, 0.002, 0.998);
+    vec2 rm = texelFetch(colortex3, ivec2(ruv * vec2(viewWidth, viewHeight)), 0).rg;
+    if (rm.r + rm.g < 0.1 || texture(depthtex1, ruv).r < depth) ruv = suv; // hors de l'eau ou devant elle : ce n'est pas le fond
     float depthBehind = linearDepth(texture(depthtex1, ruv).r) - linearDepth(depth);
     if (isEyeInWater == 1) depthBehind = 0.0;
     vec3 behind = texture(colortex0, ruv).rgb;

@@ -24,11 +24,11 @@ vec3 sunShafts(vec3 dirW, float dist, float sunH) {
     vec3 a = (m * vec4(gbufferModelViewInverse[3].xyz, 1.0)).xyz, b = mat3(m) * dirW;
     float n = cloudDither();
     vis = 0.0;
-    for (int i = 0; i < 12; i++) {
-        float t = (float(i) + n) / 12.0 * len;
+    for (int i = 0; i < 8; i++) {
+        float t = (float(i) + n) / 8.0 * len;
         vis += t > shadowDistance * 0.95 ? 1.0 : texture(shadowtex1, distortShadow(a + b * t) * 0.5 + 0.5);
     }
-    vis /= 12.0;
+    vis /= 8.0;
 #endif
     float phase = 0.03 * dayF(sunH) + 0.45 * pow(mu, 4.0) + 0.8 * pow(mu, 24.0);
     float dens = mix(0.0035, 0.0055, goldenF(sunH));
