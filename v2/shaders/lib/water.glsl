@@ -109,7 +109,7 @@ vec4 waterSsr(vec3 viewPos, vec3 V, vec3 N, vec3 worldN) {
 // lit le marqueur d'eau : false = pas d'eau (verre devant, ou rien) ; N.x = N.z = -1 est impossible pour une normale
 bool waterAt(ivec2 px, out vec3 wn, out float wsky) {
     vec4 wd = texelFetch(colortex3, px, 0);
-    vec2 nxz = wd.rg * 2.0 - 1.0;
+    vec2 nxz = wd.rg * (1023.0 / 511.0) - 1.0;
     float upper = step(0.5, wd.b);
     wsky = saturate((wd.b - 0.5 * upper) / 0.49);
     wn = normalize(vec3(nxz.x, sqrt(saturate(1.0 - dot(nxz, nxz))) * (upper * 2.0 - 1.0), nxz.y));
@@ -119,7 +119,7 @@ bool waterAt(ivec2 px, out vec3 wn, out float wsky) {
 #if defined FSH && defined VOLUMETRIC_CLOUDS
 uniform sampler2D colortex5; // nuages reflétés, un pixel sur 4 (reflets.glsl) ; alpha -1 : pas calculé ici
 vec4 waterClouds(vec3 dir, vec3 sunW) {
-    ivec2 px = ivec2(gl_FragCoord.xy) - cloudOffset(), hi = (ivec2(viewWidth, viewHeight) - 1) / 2;
+    ivec2 px = ivec2(gl_FragCoord.xy) - cloudOffset(), hi = ivec2(viewWidth, viewHeight) / 2 - 1;
     vec2 f = vec2(px & 1) * 0.5;
     vec4 s = vec4(0.0);
     float wsum = 0.0;

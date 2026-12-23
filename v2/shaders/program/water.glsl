@@ -31,14 +31,14 @@ in vec3 worldN;
 flat in float isWater;
 /* RENDERTARGETS: 0,3 */
 layout(location = 0) out vec4 outColor;
-layout(location = 1) out vec4 outWater; // eau : (N.x, N.z, ciel + signe de N.y) dans [0,1] (tient en 8 bits) ; alpha 1 = remplace
+layout(location = 1) out vec4 outWater; // eau : (N.x, N.z, ciel + signe de N.y) dans [0,1] (10 bits : 511 = 0 exact, une eau plate reste plate) ; alpha 1 = remplace
 
 void main() {
     if (isWater > 0.5) {
         // alpha 0 : l'image dessous reste intacte, composite fait réfraction et reflets
         outColor = vec4(0.0);
         vec3 n = normalize(worldN);
-        outWater = vec4(n.x * 0.5 + 0.5, n.z * 0.5 + 0.5, lm.y * 0.49 + (n.y >= 0.0 ? 0.5 : 0.0), 1.0);
+        outWater = vec4(n.xz * (511.0 / 1023.0) + 511.0 / 1023.0, lm.y * 0.49 + (n.y >= 0.0 ? 0.5 : 0.0), 1.0);
         return;
     }
     // verres, glace : teinte + reflet discret du ciel ; efface le marqueur d'eau derrière

@@ -59,7 +59,9 @@ void main() {
 #else
     tex *= tint;
 #endif
-    if (tex.a < 0.1) discard;
+#ifndef SOLID
+    if (tex.a < 0.1) discard; // blocs pleins : pas de test, la carte graphique écarte les pixels cachés avant de les calculer
+#endif
 #ifdef ENTITIES
     tex.rgb = mix(tex.rgb, entityColor.rgb, entityColor.a);
 #endif

@@ -5,7 +5,7 @@
 const int colortex0Format = RGBA16F;
 const int colortex1Format = RGBA8;
 const vec4 colortex1ClearColor = vec4(0.0, 0.0, 0.0, 0.0);
-const int colortex3Format = RGBA16F;
+const int colortex3Format = RGB10_A2;
 const int colortex4Format = RGBA16F;
 const int colortex5Format = RGBA16F;
 const bool colortex4Clear = false;
@@ -44,7 +44,7 @@ vec3 stars(vec3 dir, float rare) {
 #if defined VOLUMETRIC_CLOUDS && !defined NETHER && !defined END
 // nuages de la passe précédente (un pixel sur 4), remis à pleine résolution ; rgb prémultiplié
 vec4 skyClouds(vec3 dir, vec3 sunW) {
-    ivec2 px = ivec2(gl_FragCoord.xy) - cloudOffset(), hi = (ivec2(viewWidth, viewHeight) - 1) / 2;
+    ivec2 px = ivec2(gl_FragCoord.xy) - cloudOffset(), hi = ivec2(viewWidth, viewHeight) / 2 - 1;
     ivec2 q0 = px >> 1;
     vec2 f = vec2(px & 1) * 0.5;
     vec4 s = vec4(0.0);
@@ -110,13 +110,13 @@ vec3 renderSky(vec3 dir) {
 #if defined SSAO || defined SSGI
 // moyenne 4x4 : exactement la taille du motif de tramage, sans déborder d'une surface à l'autre ; un point de colortex5 = 2x2 pixels
 vec3 applyLocalLight(vec3 col, float depth) {
-    ivec2 px = ivec2(gl_FragCoord.xy), hi = ivec2(viewWidth, viewHeight) - 1;
+    ivec2 px = ivec2(gl_FragCoord.xy), hi = ivec2(viewWidth, viewHeight) / 2 - 1;
     float z = linearDepth(depth), wsum = 0.0;
     // pente du sol vue de biais : la profondeur change vite d'un pixel à l'autre sans changer de surface
     float slope = max(abs(dFdx(z)), abs(dFdy(z)));
     vec4 s = vec4(0.0);
     for (int y = -2; y < 2; y++) for (int x = -2; x < 2; x++) {
-        ivec2 q = clamp((px + 1) / 2 + ivec2(x, y), ivec2(0), hi / 2);
+        ivec2 q = clamp((px + 1) / 2 + ivec2(x, y), ivec2(0), hi);
         float w = exp(-abs(linearDepth(texelFetch(depthtex0, q * 2, 0).r) - z) / (0.03 + 0.01 * z + 2.0 * min(slope, 0.05 * z))) + 1e-4;
         s += texelFetch(colortex5, q, 0) * w; wsum += w;
     }

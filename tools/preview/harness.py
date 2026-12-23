@@ -53,6 +53,11 @@ def read_scales():
         m=re.match(r'\s*size\.buffer\.colortex(\d+)\s*=\s*([\d.]+)\s+([\d.]+)',line)
         if m: sc[int(m.group(1))]=(float(m.group(2)),float(m.group(3)))
     return sc
+def pass_scale(name):
+    for line in open(PROPS):
+        m=re.match(r'\s*scale\.'+name+r'\s*=\s*([\d.]+)\s*$',line)
+        if m: return float(m.group(1))
+    return 1.0
 def load_custom(ctx):
     tex={}
     for line in open(PROPS):
@@ -149,7 +154,9 @@ class Sim:
         size=s.bufsize(targets[0])
         outs=[s.ctx.texture(size,4,dtype='f4') for _ in targets]
         fbo=s.ctx.framebuffer(color_attachments=outs)
-        fbo.use(); s.ctx.viewport=(0,0)+size; s.ctx.disable(moderngl.DEPTH_TEST)
+        k=pass_scale(name); fbo.use()
+        if k<1: fbo.clear(1e3,1e3,1e3,1e3)  # zone non dessinée : valeurs absurdes, une lecture au mauvais endroit se voit
+        s.ctx.viewport=(0,0,int(size[0]*k),int(size[1]*k)); s.ctx.disable(moderngl.DEPTH_TEST)
         fmt="2f 2f"
         attrs=[a for a in ("h_Vertex","h_UV0") if a in p]
         if "h_Vertex" in p and "h_UV0" in p: vao=s.ctx.vertex_array(p,[(s.quadbuf,"2f 2f","h_Vertex","h_UV0")])
