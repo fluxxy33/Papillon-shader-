@@ -20,7 +20,7 @@ float caustics(vec3 worldPos, vec3 Lw) {
     float t = frameTimeCounter * 0.6;
     float a = vnoise(q * 0.9 + vec2(t, t * 0.7));
     float b = vnoise(q * 1.3 - vec2(t * 0.8, -t));
-    return 0.35 + 2.2 * pow(1.0 - abs(a - b), 7.0);
+    return 0.45 + 1.7 * pow(1.0 - abs(a - b), 7.0);
 }
 // ombre nette au contact, plus douce quand l'objet est loin (lectures à comparaison matérielle, filtrées 2x2)
 // renvoie une visibilité colorée : verre teinté = ombre colorée, eau = caustiques
@@ -42,18 +42,20 @@ vec3 shadowAt(vec3 playerPos, vec3 worldN, float NdotL) {
     // distance de l'objet qui fait l'ombre : on compte ce qui cache encore 1, 3 puis 8 blocs plus haut
     float zb = abs(shadowProjection[2][2]) * 0.125; // un bloc, en profondeur de carte
     vec3 far3 = vec3(0.0);
-    float occ = 0.0, s = 1.0;
+    float occ = 0.0, occH = 0.0, s = 1.0;
     for (int i = 0; i < 6; i++) {
         float a = (float(i) + 0.5) * 2.39996 + rot;
         vec2 o = vec2(cos(a), sin(a)) * sqrt((float(i) + 0.5) / 6.0) * r * 2.0;
         float c = 1.0 - texture(shadowtex1, p + vec3(o, 0.0));
         if (c > 0.0) {
             occ += c;
+            if ((i & 1) == 1) continue; // une lecture sur deux suffit pour la hauteur : le TAA en fait la moyenne
+            occH += c;
             far3 += 1.0 - vec3(texture(shadowtex1, p + vec3(o, -zb)), texture(shadowtex1, p + vec3(o, -zb * 3.0)), texture(shadowtex1, p + vec3(o, -zb * 8.0)));
         }
     }
     if (occ > 0.0) { // plein soleil : rien à filtrer
-        far3 = min(far3 / occ, vec3(1.0));
+        far3 = min(far3 / max(occH, 1e-3), vec3(1.0));
         // jamais plus fin que la carte d'ombre, sinon ses pixels se voient
         r = max(r * (0.45 + far3.x * 0.3 + far3.y * 0.5 + far3.z * 0.9), 1.8 / float(shadowMapResolution));
         s = 0.0;
@@ -62,6 +64,7 @@ vec3 shadowAt(vec3 playerPos, vec3 worldN, float NdotL) {
             float a = fi * 2.39996 + rot;
             vec2 o = vec2(cos(a), sin(a)) * sqrt(fi / float(SHADOW_SAMPLES)) * r;
             s += texture(shadowtex1, p + vec3(o, 0.0));
+            if (i == 5 && s == 0.0 && occ > 5.99) break; // 12 lectures toutes à l'ombre : inutile de finir
         }
         s /= float(SHADOW_SAMPLES);
     }

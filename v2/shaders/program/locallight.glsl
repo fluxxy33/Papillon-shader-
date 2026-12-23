@@ -1,5 +1,6 @@
-// Papillon Shaders 2.0 - lumière locale à l'écran : occlusion des creux et rebond d'une surface à l'autre
+// Papillon Shaders 2.0 - lumière locale à l'écran (occlusion des creux, rebond d'une surface à l'autre) et nuages du ciel, en demi-résolution
 #include "/lib/common.glsl"
+#include "/lib/vclouds.glsl"
 #ifdef VSH
 void main() { gl_Position = ftransform(); }
 #endif
@@ -15,12 +16,21 @@ vec3 viewAt(ivec2 q) {
 
 void main() {
     outLight = vec4(0.0, 0.0, 0.0, 1.0);
-#if defined SSAO || defined SSGI
-    // demi-résolution, rangée dans le coin bas gauche de la texture : lumière très douce, 4 fois moins de pixels
+    // demi-résolution, rangée dans le coin bas gauche de la texture : 4 fois moins de pixels
     ivec2 px = ivec2(gl_FragCoord.xy) * 2, hi = ivec2(viewWidth, viewHeight) - 1;
     if (px.x > hi.x || px.y > hi.y) return;
     float depth = texelFetch(depthtex0, px, 0).r;
+#if defined VOLUMETRIC_CLOUDS && !defined NETHER && !defined END
+    if (depth >= 1.0) {
+        vec2 uv = (vec2(px + cloudOffset()) + 0.5) / vec2(viewWidth, viewHeight);
+        vec3 dir = normalize(mat3(gbufferModelViewInverse) * screenToView(uv - taaJitter() * 0.5, 1.0));
+        outLight = volumetricClouds(dir, sunDirW(), cloudDither(), CLOUD_STEPS, 1e6);
+        outLight.rgb *= outLight.a; // prémultiplié : se mélange sans liseré
+        return;
+    }
+#endif
     if (depth <= 0.57 || depth >= 1.0) return; // main et ciel
+#if defined SSAO || defined SSGI
     vec3 P = viewAt(px);
     float fade = smoothstep(110.0, 60.0, -P.z);
     if (fade <= 0.0) return;

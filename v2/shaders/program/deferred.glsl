@@ -22,6 +22,7 @@ void main() { gl_Position = ftransform(); texcoord = gl_MultiTexCoord0.xy; }
 uniform sampler2D colortex0;
 uniform sampler2D colortex1;
 uniform sampler2D depthtex0;
+uniform sampler2D colortex5; // demi-résolution : lumière rebondie (rgb) et occlusion (a), ou nuages sur le ciel ; encore tramé
 in vec2 texcoord;
 /* RENDERTARGETS: 0 */
 layout(location = 0) out vec4 outColor;
@@ -40,6 +41,26 @@ vec3 stars(vec3 dir, float rare) {
     return mix(vec3(0.65, 0.8, 1.0), vec3(1.0, 0.88, 0.75), hash13(id + 11.0) * 0.8) * exp(-d * d / (r * r)) * (0.35 + 1.6 * m * m * m) * tw;
 }
 
+#if defined VOLUMETRIC_CLOUDS && !defined NETHER && !defined END
+// nuages de la passe précédente (un pixel sur 4), remis à pleine résolution ; rgb prémultiplié
+vec4 skyClouds(vec3 dir, vec3 sunW) {
+    ivec2 px = ivec2(gl_FragCoord.xy) - cloudOffset(), hi = (ivec2(viewWidth, viewHeight) - 1) / 2;
+    ivec2 q0 = px >> 1;
+    vec2 f = vec2(px & 1) * 0.5;
+    vec4 s = vec4(0.0);
+    float wsum = 0.0;
+    for (int i = 0; i < 4; i++) {
+        ivec2 o = ivec2(i & 1, i >> 1), q = clamp(q0 + o, ivec2(0), hi);
+        float w = mix(1.0 - f.x, f.x, float(o.x)) * mix(1.0 - f.y, f.y, float(o.y));
+        if (w > 0.0 && texelFetch(depthtex0, q * 2, 0).r >= 1.0) { s += texelFetch(colortex5, q, 0) * w; wsum += w; }
+    }
+    if (wsum > 0.2) return s / wsum;
+    // trou dans un feuillage : aucun voisin de ciel, calcul direct
+    s = volumetricClouds(dir, sunW, cloudDither(), CLOUD_STEPS, 1e6);
+    return vec4(s.rgb * s.a, s.a);
+}
+#endif
+
 vec3 renderSky(vec3 dir) {
 #if defined NETHER
     return netherFog(dir, 56.0);
@@ -55,7 +76,7 @@ vec3 renderSky(vec3 dir) {
 #else
     vec3 sunW = sunDirW();
     float sunH = sunW.y;
-    vec3 col = skyHaze(dir, sunW);
+    vec3 col = skyHaze(dir, sunW, 1.0);
     // étoiles (nuit claire), scintillement lent
     float n = nightF(sunH) * (1.0 - rainStrength) * smoothstep(0.0, 0.25, dir.y);
     if (n > 0.0) {
@@ -79,15 +100,14 @@ vec3 renderSky(vec3 dir) {
     vec4 cl = cloudLayer(dir, sunW, false);
     col = mix(col, cl.rgb, cl.a);
 #ifdef VOLUMETRIC_CLOUDS
-    vec4 vc = volumetricClouds(dir, sunW, cloudDither(), CLOUD_STEPS, 1e6);
-    col = mix(col, vc.rgb, vc.a);
+    vec4 vc = skyClouds(dir, sunW);
+    col = col * (1.0 - vc.a) + vc.rgb;
 #endif
     return col;
 #endif
 }
 
 #if defined SSAO || defined SSGI
-uniform sampler2D colortex5; // lumière rebondie (rgb) et occlusion (a), encore tramées
 // moyenne 4x4 : exactement la taille du motif de tramage, sans déborder d'une surface à l'autre ; un point de colortex5 = 2x2 pixels
 vec3 applyLocalLight(vec3 col, float depth) {
     ivec2 px = ivec2(gl_FragCoord.xy), hi = ivec2(viewWidth, viewHeight) - 1;

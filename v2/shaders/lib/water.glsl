@@ -59,30 +59,90 @@ vec4 ssr(vec3 viewPos, vec3 R) {
             s.x = clamp(s.x, 0.002, 0.998);
             float ds = texture(depthtex1, s.xy).r, d = -b.z - linearDepth(ds);
             // trop loin derrière la surface touchée : faux impact (objet fin au premier plan)
-            if (d < 1.0 + 0.05 * -b.z) { // assez large pour les berges basses vues de biais
+            // bloc vu à travers l'eau : il est au fond, il ne peut pas se refléter à la surface
+            vec2 wm = texelFetch(colortex3, ivec2(s.xy * vec2(viewWidth, viewHeight)), 0).rg;
+            if (d < 1.0 + 0.05 * -b.z && (ds >= 1.0 || wm.r + wm.g < 0.1)) { // assez large pour les berges basses vues de biais
                 float e = smoothstep(0.0, 0.08, s.y) * smoothstep(1.0, ds < 1.0 ? 0.92 : 0.78, s.y) * smoothstep(0.35, 0.1, side);
-                // ciel rasant : moitié ciel bleu de l'appelant, sinon la mer au loin prend le gris de la brume
-                if (ds >= 1.0) e *= mix(0.45, 1.0, smoothstep(0.02, 0.2, dot(R, gbufferModelView[1].xyz)));
-                return vec4(texture(colortex0, s.xy).rgb, e * fade);
+                vec3 c = texture(colortex0, s.xy).rgb;
+                if (ds >= 1.0) {
+                    // ciel rasant : moitié ciel bleu sans brume, sinon la mer au loin prend le gris de l'horizon
+                    vec3 w = mat3(gbufferModelViewInverse) * R;
+                    c = mix(skyGradient(normalize(vec3(w.x, w.y * 0.3, w.z)), sunDirW()), c, mix(0.45, 1.0, smoothstep(0.02, 0.2, w.y)));
+                }
+                return vec4(c, e * fade);
             }
-            // on continue derrière l'objet fin
+            // on continue derrière l'objet fin ou l'eau
         }
         stepL *= 1.3;
     }
     return vec4(0.0);
 }
 
+// normale des vagues (différences finies sur la hauteur) ; h0 : hauteur de la vague
+vec3 waterNormal(vec3 worldN, vec2 wp, float sky, out float h0) {
+    h0 = waveH(wp);
+    float hx = waveH(wp + vec2(0.08, 0.0)), hz = waveH(wp + vec2(0.0, 0.08));
+    float k = worldN.y > 0.5 ? 0.2 : 0.25;
+    vec3 N = normalize(worldN + vec3(h0 - hx, 0.0, h0 - hz) * k * 2.0);
+    if (rainStrength > 0.0 && sky > 0.8 && worldN.y > 0.5) N = normalize(N + vec3(rainRipples(wp), 0.0).xzy * 0.12);
+    return N;
+}
+// direction du ciel vu dans l'eau ; vu de dessous : tout le ciel réfracté dans une fenêtre ronde (window), rien au-delà de l'angle limite
+vec3 waterSkyDir(vec3 V, vec3 N, out float window) {
+    window = 1.0;
+    vec3 Rw = reflect(V, N); Rw.y = abs(Rw.y);
+    if (isEyeInWater == 1) {
+        window = smoothstep(0.66, 0.74, -dot(V, N));
+        if (window > 0.0) Rw = refract(V, N, 1.33);
+    }
+    return Rw;
+}
+// reflet de l'écran ; une vague penchée ne renvoie jamais le rayon sous la surface, sinon il touche le fond
+vec4 waterSsr(vec3 viewPos, vec3 V, vec3 N, vec3 worldN) {
+#ifdef WATER_REFLECTIONS
+    vec3 R = reflect(V, N);
+    if (worldN.y > 0.5) R = normalize(vec3(R.x, max(R.y, 0.02), R.z));
+    if (isEyeInWater != 1) return ssr(viewPos, normalize(mat3(gbufferModelView) * R));
+#endif
+    return vec4(0.0);
+}
+// lit le marqueur d'eau : false = pas d'eau (verre devant, ou rien) ; N.x = N.z = -1 est impossible pour une normale
+bool waterAt(ivec2 px, out vec3 wn, out float wsky) {
+    vec4 wd = texelFetch(colortex3, px, 0);
+    vec2 nxz = wd.rg * 2.0 - 1.0;
+    float upper = step(0.5, wd.b);
+    wsky = saturate((wd.b - 0.5 * upper) / 0.49);
+    wn = normalize(vec3(nxz.x, sqrt(saturate(1.0 - dot(nxz, nxz))) * (upper * 2.0 - 1.0), nxz.y));
+    return wd.r + wd.g > 0.1;
+}
+
+#if defined FSH && defined VOLUMETRIC_CLOUDS
+uniform sampler2D colortex5; // nuages reflétés, un pixel sur 4 (reflets.glsl) ; alpha -1 : pas calculé ici
+vec4 waterClouds(vec3 dir, vec3 sunW) {
+    ivec2 px = ivec2(gl_FragCoord.xy) - cloudOffset(), hi = (ivec2(viewWidth, viewHeight) - 1) / 2;
+    vec2 f = vec2(px & 1) * 0.5;
+    vec4 s = vec4(0.0);
+    float wsum = 0.0;
+    for (int i = 0; i < 4; i++) {
+        ivec2 o = ivec2(i & 1, i >> 1);
+        float w = mix(1.0 - f.x, f.x, float(o.x)) * mix(1.0 - f.y, f.y, float(o.y));
+        vec4 c = texelFetch(colortex5, clamp((px >> 1) + o, ivec2(0), hi), 0);
+        if (w > 0.0 && c.a >= 0.0) { s += c * w; wsum += w; }
+    }
+    s /= max(wsum, 1e-4);
+    if (wsum > 0.2) return vec4(s.rgb / max(s.a, 1e-4), s.a);
+    return volumetricClouds(dir, sunW, cloudDither(), max(CLOUD_STEPS / 3, 8), 1e6); // aucun voisin : calcul direct
+}
+#endif
+
 // col : image derrière l'eau ; playerPos/viewPos : surface ; N : normale géométrique monde
 vec3 waterShade(vec2 suv, float depth, vec3 viewPos, vec3 playerPos, vec3 N, vec2 lm) {
     vec3 worldN = N;
     vec3 V = normalize(playerPos);
     vec3 sunW = sunDirW();
-    // normale des vagues (différences finies sur la hauteur)
     vec2 wp = (playerPos + cameraPosition).xz;
-    float h0 = waveH(wp), hx = waveH(wp + vec2(0.08, 0.0)), hz = waveH(wp + vec2(0.0, 0.08));
-    float k = N.y > 0.5 ? 0.2 : 0.25;
-    N = normalize(N + vec3(h0 - hx, 0.0, h0 - hz) * k * 2.0);
-    if (rainStrength > 0.0 && lm.y > 0.8 && worldN.y > 0.5) N = normalize(N + vec3(rainRipples(wp), 0.0).xzy * 0.12);
+    float h0, window;
+    N = waterNormal(worldN, wp, lm.y, h0);
     vec3 Nv = mat3(gbufferModelView) * N;
 
     // réfraction + absorption selon l'épaisseur d'eau
@@ -99,14 +159,11 @@ vec3 waterShade(vec2 suv, float depth, vec3 viewPos, vec3 playerPos, vec3 N, vec
     // reflet : ciel + nuages, puis écran par-dessus
     bool under = isEyeInWater == 1;
     if (under && dot(V, N) > 0.0) N = -N;
-    vec3 R = reflect(V, N);
-    vec3 Rw = R; Rw.y = abs(Rw.y);
-    // vu de dessous : tout le ciel réfracté dans une fenêtre ronde, miroir du fond autour (au-delà de l'angle limite)
-    float window = smoothstep(0.66, 0.74, -dot(V, N));
-    if (under && window > 0.0) Rw = refract(V, N, 1.33);
+    vec3 R = reflect(V, N), Rw = waterSkyDir(V, N, window);
+    vec4 sr = waterSsr(viewPos, V, N, worldN); // écran d'abord : les nuages ne servent que là où il n'a pas la réponse
 #ifdef VOLUMETRIC_CLOUDS
 #ifdef FSH
-    vec4 cl = under && window <= 0.0 ? vec4(0.0) : volumetricClouds(Rw, sunW, cloudDither(), max(CLOUD_STEPS / 3, 8), 1e6); // vrais nuages reflétés (les vagues floutent : moins de pas)
+    vec4 cl = window <= 0.0 || sr.a > 0.98 ? vec4(0.0) : waterClouds(Rw, sunW);
 #else
     vec4 cl = vec4(0.0);
 #endif
@@ -120,22 +177,14 @@ vec3 waterShade(vec2 suv, float depth, vec3 viewPos, vec3 playerPos, vec3 N, vec
         vec3 up = texture(depthtex1, ruv).r < 1.0 ? behind : refl + directLight(sunH) * pow(max(dot(Rw, lightDirW()), 0.0), 900.0) * 12.0 * (1.0 - cl.a);
         up = mix(up, behind, nightF(sunH)); // étoiles et aurores : seulement dans l'image du ciel
         vec3 mirror = vec3(0.03, 0.26, 0.32) * (1.0 + 0.7 * dayF(sunH)) * (skyAmbient(sunH) * 1.6 + directLight(sunH) * 0.2) * skyVis * (0.7 + h0);
-#ifdef WATER_REFLECTIONS
-        vec4 bottom = ssr(viewPos, normalize(mat3(gbufferModelView) * R));
-        mirror = mix(mirror, bottom.rgb, bottom.a * 0.4);
-#endif
         return mix(mirror, up, window);
     }
-#ifdef WATER_REFLECTIONS
-    vec4 sr = ssr(viewPos, normalize(mat3(gbufferModelView) * R));
     refl = mix(refl, sr.rgb, sr.a);
-#endif
-    float fres = 0.6 + 0.4 * pow(1.0 - max(dot(-V, N), 0.0), 2.5); // miroir clair : beaucoup de ciel
+    float fres = 0.30 + 0.15 * goldenF(sunH) + 0.45 * pow(1.0 - max(dot(-V, N), 0.0), 3.0); // on voit l'eau de près, le ciel se reflète au loin
     vec3 col = mix(refr, refl, fres);
     // reflet du soleil (doré au couchant), éteint dans l'ombre
-    float sh = luma(shadowAt(playerPos, worldN, 1.0)) * smoothstep(0.3, 0.8, lm.y);
-    float spec = pow(max(dot(R, lightDirW()), 0.0), 380.0) * 18.0 + pow(max(dot(R, lightDirW()), 0.0), 40.0) * 0.4;
-    col += directLight(sunH) * spec * sh;
+    float spec = pow(max(dot(R, lightDirW()), 0.0), 380.0) * 10.0 + pow(max(dot(R, lightDirW()), 0.0), 40.0) * 0.25;
+    if (spec > 0.002) col += directLight(sunH) * spec * luma(shadowAt(playerPos, worldN, 1.0)) * smoothstep(0.3, 0.8, lm.y);
     // nuit : scintillements bioluminescents bleu papillon à la surface
     float nf = nightF(sunH) * lm.y;
     if (nf > 0.0 && isEyeInWater == 0) {

@@ -62,7 +62,9 @@ def load_custom(ctx):
         path=os.path.join(ROOT,parts[0])
         if len(parts)>1 and parts[1]=="TEXTURE_3D":
             w,h,d=int(parts[3]),int(parts[4]),int(parts[5])
-            t=ctx.texture3d((w,h,d),4,open(path,'rb').read())
+            t=ctx.texture3d((w,h,d),1 if parts[2]=="R8" else 4,open(path,'rb').read())
+        elif len(parts)>1 and parts[1]=="TEXTURE_2D":
+            t=ctx.texture((int(parts[3]),int(parts[4])),1,open(path,'rb').read(),dtype='nu2')
         else:
             img=Image.open(path).convert("RGBA")
             t=ctx.texture(img.size,4,img.tobytes())

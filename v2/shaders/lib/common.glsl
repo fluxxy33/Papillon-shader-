@@ -136,9 +136,9 @@ vec3 skyGradient(vec3 dir, vec3 sunW) {
 
 // ciel vu en direct et brume : bande lumineuse au ras de l'horizon, de jour et par beau temps,
 // crème vers le soleil, bleu doux à l'opposé. Les reflets gardent skyGradient : l'eau reste bleue.
-vec3 skyHaze(vec3 dir, vec3 sunW) {
+vec3 skyHaze(vec3 dir, vec3 sunW, float k) { // k : part de la bande lumineuse
     float sunH = sunW.y, toSun = 0.5 + 0.5 * dot(dir, sunW);
-    float w = 0.75 * exp(-max(dir.y, 0.0) * 11.0) * smoothstep(-0.5, 0.0, dir.y) * dayF(sunH) * (1.0 - goldenF(sunH)) * (1.0 - rainStrength);
+    float w = k * 0.75 * exp(-max(dir.y, 0.0) * 11.0) * smoothstep(-0.5, 0.0, dir.y) * dayF(sunH) * (1.0 - goldenF(sunH)) * (1.0 - rainStrength);
     return mix(skyGradient(dir, sunW), mix(vec3(0.80, 0.98, 1.18), vec3(1.78, 1.55, 1.28), toSun * toSun * toSun), w);
 }
 

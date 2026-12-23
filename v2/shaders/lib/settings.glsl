@@ -1,6 +1,6 @@
 // Papillon Shaders 2.0 - réglages (menu Iris)
 #define SHADOWS
-const int shadowMapResolution = 4096; // [1024 1536 2048 3072 4096]
+const int shadowMapResolution = 3072; // [1024 1536 2048 3072 4096]
 const float shadowDistance = 192.0; // [64.0 96.0 128.0 160.0 192.0 224.0]
 const bool shadowHardwareFiltering = true;
 const float shadowDistanceRenderMul = 1.0;
@@ -8,7 +8,7 @@ const float sunPathRotation = -28.0; // [-40.0 -28.0 -15.0 0.0 15.0 28.0 40.0]
 const float ambientOcclusionLevel = 1.0;
 
 #define SHADOW_SOFTNESS 1.0 // [0.5 1.0 1.5 2.0]
-#define SHADOW_SAMPLES 16 // [4 8 16 24]
+#define SHADOW_SAMPLES 8 // [4 8 16 24]
 #define WAVING_PLANTS
 #define PBR // packs de textures LabPBR (normal map, spéculaire)
 #define GODRAYS

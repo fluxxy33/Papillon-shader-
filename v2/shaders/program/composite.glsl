@@ -46,15 +46,11 @@ void main() {
     vec3 dirW = normalize(mat3(gbufferModelViewInverse) * viewPos);
     float dist = sky ? far * 2.0 : length(viewPos);
     float eyeSky = float(eyeBrightnessSmooth.y) / 240.0;
-    vec4 wd = texelFetch(colortex3, px, 0);
-    // r = g = 0 : pas d'eau (verre devant, ou rien) ; N.x = N.z = -1 est impossible pour une normale
-    if (wd.r + wd.g > 0.1 && !sky) {
-        vec2 nxz = wd.rg * 2.0 - 1.0;
-        float upper = step(0.5, wd.b);
-        float wsky = saturate((wd.b - 0.5 * upper) / 0.49);
-        vec3 wn = vec3(nxz.x, sqrt(saturate(1.0 - dot(nxz, nxz))) * (upper * 2.0 - 1.0), nxz.y);
+    vec3 wn;
+    float wsky;
+    if (waterAt(px, wn, wsky) && !sky) {
         vec3 playerPos = mat3(gbufferModelViewInverse) * viewPos + gbufferModelViewInverse[3].xyz;
-        col = waterShade(texcoord, depth, viewPos, playerPos, normalize(wn), vec2(0.0, wsky));
+        col = waterShade(texcoord, depth, viewPos, playerPos, wn, vec2(0.0, wsky));
     }
 
 #if defined WET_GROUND && !defined NETHER && !defined END
@@ -117,12 +113,12 @@ void main() {
             // fondu vers le ciel au bord de la distance de rendu
             // bleue à moyenne distance, couleur de l'horizon tout au loin : la mer ne vire pas au gris
             vec3 fd = normalize(vec3(dirW.x, max(dirW.y, 0.0) * 0.5 + 0.02, dirW.z));
-            vec3 fc = mix(skyGradient(fd, sunW), skyHaze(fd, sunW), f * f);
+            vec3 fc = skyHaze(fd, sunW, f * f);
             fc *= mix(0.15, 1.0, eyeSky);
             fc *= mix(vec3(1.0), vec3(1.05, 0.95, 0.55), goldenF(sunH)); // brume du couchant dorée, pas grise
             col = mix(col, fc, f);
             // bord de la distance de rendu : fondu vers le ciel exact de ce pixel (pas de silhouettes pâles sous l'horizon)
-            col = mix(col, skyHaze(dirW, sunW), smoothstep(far * 0.72, far, dist));
+            if (dist > far * 0.72) col = mix(col, skyHaze(dirW, sunW, 1.0), smoothstep(far * 0.72, far, dist));
 #ifdef VOLUMETRIC_CLOUDS
             // sommets dans les nuages, ou vue d'en haut : les nuages passent devant le terrain
             if (max(cameraPosition.y, cameraPosition.y + dirW.y * dist) > VC_BOTTOM) {

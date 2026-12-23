@@ -11,36 +11,39 @@ float hash13(vec3 p) {
     p += dot(p, p.zyx + 31.32);
     return fract((p.x + p.y) * p.z);
 }
+// bruits préparés par tools/gen_noise2.py : une lecture filtrée au lieu de 8 à 24 hachages.
+// Les bords des textures se répètent, donc aucune couture même sans bouclage.
+uniform sampler3D cloudNoise; // valeurs au hasard, 60 cases
+uniform sampler3D cloudShape; // bosses : 2 couches déjà superposées
+uniform sampler2D cloudBase;  // où sont les nuages : 3 couches déjà superposées
 float vnoise3(vec3 p) {
-    vec3 i = floor(p), f = fract(p);
+    vec3 i = floor(p), f = p - i;
     f = f * f * (3.0 - 2.0 * f);
-    return mix(mix(mix(hash13(i), hash13(i + vec3(1, 0, 0)), f.x),
-                   mix(hash13(i + vec3(0, 1, 0)), hash13(i + vec3(1, 1, 0)), f.x), f.y),
-               mix(mix(hash13(i + vec3(0, 0, 1)), hash13(i + vec3(1, 0, 1)), f.x),
-                   mix(hash13(i + vec3(0, 1, 1)), hash13(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+    return textureLod(cloudNoise, (i - 60.0 * floor(i / 60.0) + f + 0.5) / 64.0, 0.0).r;
 }
 
 // bruit incliné : la verticale suit la diagonale de sa grille, donc pas de doigts verticaux
 const mat3 VC_TILT = mat3(0.789, -0.577, -0.211, 0.577, 0.577, 0.577, -0.211, -0.577, 0.789);
 
 // densité en un point du monde (y absolu)
-float vcDensity(vec3 p, bool detail) {
+// fin : 0 grandes masses (lumière, ombre au sol), 1 forme exacte, 2 avec les volutes des bords
+float vcDensity(vec3 p, int fin) {
     float h = (p.y - VC_BOTTOM) / (VC_TOP - VC_BOTTOM);
     if (h <= 0.0 || h >= 1.0) return 0.0;
     vec3 wind = vec3(frameTimeCounter * 3.0, 0.0, frameTimeCounter * 1.0);
     vec3 q = (p + wind) * 0.0016;
     // forme : grandes masses en 2D (où sont les nuages) + bosses en 3D (choux-fleurs)
-    float base = fbm(q.xz * 2.2, 3);
+    float base = textureLod(cloudBase, (fract(q.xz * (2.2 / 32.0)) * 508.0 + 0.5) / 512.0, 0.0).r;
     float cov = CLOUD_COVERAGE + rainStrength * 0.3;
     // profil cumulus : base plate, dôme (plus on monte, plus il faut de matière)
     float shape = base + 0.13 - (1.0 - cov) - h * h * 0.30 - (1.0 - smoothstep(0.0, 0.06, h)) * 0.2;
     if (shape <= 0.0) return 0.0;
     // bourgeonnement 3D : choux-fleurs sur les flancs et les sommets
     q = VC_TILT * q;
-    float b = vnoise3(q * 3.0) * 0.55 + vnoise3(q * 7.0) * 0.3 + vnoise3(q * 15.0) * 0.15;
+    float b = textureLod(cloudShape, (fract(q * 0.25) * 124.0 + 0.5) / 128.0, 0.0).r + (fin > 0 ? vnoise3(q * 15.0) : 0.5) * 0.15;
     shape -= (1.0 - b) * 0.36 * (0.52 + 0.5 * h);
     // détail fin sur les bords : volutes nettes au lieu d'un flou lisse
-    if (detail && shape > 0.0 && shape < 0.35) {
+    if (fin > 1 && shape > 0.0 && shape < 0.35) {
         vec3 w = vec3(0.0, frameTimeCounter * 0.02, 0.0);
         // au loin le détail passe sous la taille des pas : on le fond dans sa moyenne
         float lod = exp(-distance(p, cameraPosition) * 0.0006);
@@ -58,7 +61,7 @@ float cloudShadow(vec3 wp, vec3 Lw) {
     float od = 0.0;
     for (int i = 0; i < 2; i++) {
         float y = mix(VC_BOTTOM + 40.0, VC_TOP - 120.0, float(i));
-        od += vcDensity(wp + Lw * ((y - wp.y) / Lw.y), false);
+        od += vcDensity(wp + Lw * ((y - wp.y) / Lw.y), 0);
     }
     return mix(1.0, exp(-od * 2.2), 0.85 * smoothstep(0.05, 0.25, Lw.y));
 }
@@ -71,6 +74,17 @@ float bayer8(vec2 a) { return bayer2(0.25 * a) * 0.0625 + bayer2(0.5 * a) * 0.25
 #ifdef FSH
 float cloudDither() { return temporal(bayer8(gl_FragCoord.xy)); }
 #endif
+
+// nuages du ciel calculés sur un pixel sur 4 (deferred), un coin différent du carré 2x2 à chaque image :
+// le TAA retrouve l'image complète en 4 images, pour 4 fois moins de calcul
+ivec2 cloudOffset() {
+#ifdef TAA
+    int k = frameCounter % 4;
+    return ivec2(k == 1 || k == 2 ? 1 : 0, k == 1 || k == 3 ? 1 : 0);
+#else
+    return ivec2(0);
+#endif
+}
 
 // maxDist : distance du premier obstacle (terrain), pour les nuages traversés ou vus d'en haut
 vec4 volumetricClouds(vec3 dir, vec3 sunW, float dither, int STEPS, float maxDist) {
@@ -106,11 +120,11 @@ vec4 volumetricClouds(vec3 dir, vec3 sunW, float dither, int STEPS, float maxDis
         if (t > t1 || T < 0.03) break;
         vec3 p = cameraPosition + dir * t;
         if (miss > 6) {
-            if (vcDensity(p, false) > 0.0) { miss = 0; if (jumped) t -= dt * 0.8; jumped = false; }
+            if (vcDensity(p, 1) > 0.0) { miss = 0; if (jumped) t -= dt * 0.8; jumped = false; }
             else { t += dt; jumped = true; }
             continue;
         }
-        float d = vcDensity(p, true) * smoothstep(1400.0, 1100.0, t - t0);
+        float d = vcDensity(p, 2) * smoothstep(1400.0, 1100.0, t - t0);
         if (d > 0.01) {
             miss = 0;
             // ombre propre : pas de plus en plus longs vers la lumière, pesés par leur longueur
@@ -118,7 +132,7 @@ vec4 volumetricClouds(vec3 dir, vec3 sunW, float dither, int STEPS, float maxDis
             for (int j = 1; j <= CLOUD_LIGHT_STEPS; j++) {
                 float s1 = float(j) / float(CLOUD_LIGHT_STEPS);
                 s1 *= s1 * 180.0;
-                od += vcDensity(p + Lw * mix(s0, s1, 0.7), j <= 2) * (s1 - s0) * 0.035;
+                od += vcDensity(p + Lw * mix(s0, s1, 0.7), j <= 2 ? 2 : 0) * (s1 - s0) * 0.035;
                 s0 = s1;
             }
             float h = (p.y - VC_BOTTOM) / (VC_TOP - VC_BOTTOM);
