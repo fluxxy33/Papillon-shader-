@@ -36,8 +36,8 @@ vec4 ssr(vec3 viewPos, vec3 R) {
     float fade = smoothstep(0.15, -0.05, R.z);
     if (fade <= 0.0) return vec4(0.0);
     vec3 p = viewPos;
-    float stepL = 0.4;
-    for (int i = 0; i < SSR_STEPS; i++) {
+    float stepL = 0.05; // 3 petits pas d'abord : sinon le reflet se détache d'un bloc qui affleure
+    for (int i = 0; i < SSR_STEPS + 3; i++) {
         vec3 prev = p;
         p += R * stepL;
         vec3 s = viewToScreen(p);
@@ -73,7 +73,7 @@ vec4 ssr(vec3 viewPos, vec3 R) {
             }
             // on continue derrière l'objet fin ou l'eau
         }
-        stepL *= 1.3;
+        stepL *= i < 3 ? 2.0 : 1.3;
     }
     return vec4(0.0);
 }
