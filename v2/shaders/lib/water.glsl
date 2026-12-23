@@ -57,10 +57,12 @@ vec4 ssr(vec3 viewPos, vec3 R) {
             }
             s = viewToScreen(b);
             s.x = clamp(s.x, 0.002, 0.998);
-            float d = -b.z - linearDepth(texture(depthtex1, s.xy).r);
+            float ds = texture(depthtex1, s.xy).r, d = -b.z - linearDepth(ds);
             // trop loin derrière la surface touchée : faux impact (objet fin au premier plan)
             if (d < 1.0 + 0.05 * -b.z) { // assez large pour les berges basses vues de biais
-                float e = smoothstep(0.0, 0.08, s.y) * smoothstep(1.0, 0.92, s.y) * smoothstep(0.35, 0.1, side);
+                float e = smoothstep(0.0, 0.08, s.y) * smoothstep(1.0, ds < 1.0 ? 0.92 : 0.78, s.y) * smoothstep(0.35, 0.1, side);
+                // ciel rasant : moitié ciel bleu de l'appelant, sinon la mer au loin prend le gris de la brume
+                if (ds >= 1.0) e *= mix(0.45, 1.0, smoothstep(0.02, 0.2, dot(R, gbufferModelView[1].xyz)));
                 return vec4(texture(colortex0, s.xy).rgb, e * fade);
             }
             // on continue derrière l'objet fin
@@ -84,7 +86,7 @@ vec3 waterShade(vec2 suv, float depth, vec3 viewPos, vec3 playerPos, vec3 N, vec
     vec3 Nv = mat3(gbufferModelView) * N;
 
     // réfraction + absorption selon l'épaisseur d'eau
-    vec2 ruv = suv + Nv.xy * 0.035;
+    vec2 ruv = clamp(suv + Nv.xy * 0.035, 0.002, 0.998);
     if (texture(depthtex1, ruv).r < depth) ruv = suv;
     float depthBehind = linearDepth(texture(depthtex1, ruv).r) - linearDepth(depth);
     if (isEyeInWater == 1) depthBehind = 0.0;
@@ -95,11 +97,16 @@ vec3 waterShade(vec2 suv, float depth, vec3 viewPos, vec3 playerPos, vec3 N, vec
     vec3 refr = behind * absorb + scatterCol * (1.0 - exp(-max(depthBehind, 0.0) * 0.25));
 
     // reflet : ciel + nuages, puis écran par-dessus
+    bool under = isEyeInWater == 1;
+    if (under && dot(V, N) > 0.0) N = -N;
     vec3 R = reflect(V, N);
     vec3 Rw = R; Rw.y = abs(Rw.y);
+    // vu de dessous : tout le ciel réfracté dans une fenêtre ronde, miroir du fond autour (au-delà de l'angle limite)
+    float window = smoothstep(0.66, 0.74, -dot(V, N));
+    if (under && window > 0.0) Rw = refract(V, N, 1.33);
 #ifdef VOLUMETRIC_CLOUDS
 #ifdef FSH
-    vec4 cl = volumetricClouds(Rw, sunW, cloudDither(), max(CLOUD_STEPS / 3, 8), 1e6); // vrais nuages reflétés (les vagues floutent : moins de pas)
+    vec4 cl = under && window <= 0.0 ? vec4(0.0) : volumetricClouds(Rw, sunW, cloudDither(), max(CLOUD_STEPS / 3, 8), 1e6); // vrais nuages reflétés (les vagues floutent : moins de pas)
 #else
     vec4 cl = vec4(0.0);
 #endif
@@ -107,14 +114,23 @@ vec3 waterShade(vec2 suv, float depth, vec3 viewPos, vec3 playerPos, vec3 N, vec
     vec4 cl = cloudLayer(Rw, sunW, true);
 #endif
     float skyVis = smoothstep(0.3, 0.9, max(lm.y, float(eyeBrightnessSmooth.y) / 240.0)); // marqueur seul pas fiable en jeu
-    vec3 Rh = normalize(vec3(Rw.x, Rw.y * 0.1, Rw.z)); // ciel reflété ramené vers l'horizon : miroir clair, pas bleu nuit
+    vec3 Rh = normalize(vec3(Rw.x, Rw.y * (under ? 1.0 : 0.3), Rw.z)); // ciel reflété ramené vers l'horizon : miroir clair, pas bleu nuit
     vec3 refl = mix(skyGradient(Rh, sunW), cl.rgb, cl.a) * skyVis;
+    if (under) {
+        vec3 up = texture(depthtex1, ruv).r < 1.0 ? behind : refl + directLight(sunH) * pow(max(dot(Rw, lightDirW()), 0.0), 900.0) * 12.0 * (1.0 - cl.a);
+        up = mix(up, behind, nightF(sunH)); // étoiles et aurores : seulement dans l'image du ciel
+        vec3 mirror = vec3(0.03, 0.26, 0.32) * (1.0 + 0.7 * dayF(sunH)) * (skyAmbient(sunH) * 1.6 + directLight(sunH) * 0.2) * skyVis * (0.7 + h0);
+#ifdef WATER_REFLECTIONS
+        vec4 bottom = ssr(viewPos, normalize(mat3(gbufferModelView) * R));
+        mirror = mix(mirror, bottom.rgb, bottom.a * 0.4);
+#endif
+        return mix(mirror, up, window);
+    }
 #ifdef WATER_REFLECTIONS
     vec4 sr = ssr(viewPos, normalize(mat3(gbufferModelView) * R));
     refl = mix(refl, sr.rgb, sr.a);
 #endif
     float fres = 0.6 + 0.4 * pow(1.0 - max(dot(-V, N), 0.0), 2.5); // miroir clair : beaucoup de ciel
-    if (isEyeInWater == 1) fres *= 0.3;
     vec3 col = mix(refr, refl, fres);
     // reflet du soleil (doré au couchant), éteint dans l'ombre
     float sh = luma(shadowAt(playerPos, worldN, 1.0)) * smoothstep(0.3, 0.8, lm.y);
