@@ -18,6 +18,8 @@ layout(location = 0) out vec4 outColor;
 vec3 sunShafts(vec3 dirW, float dist, float sunH) {
     vec3 L = sunH > 0.0 ? sunLight(sunH) : moonLight(sunH) * 0.15; // la nuit reste sombre
     float len = min(dist, 110.0), vis = 1.0, mu = max(dot(dirW, lightDirW()), 0.0);
+    float phase = 0.03 * dayF(sunH) + 0.45 * pow(mu, 4.0) + 0.8 * pow(mu, 24.0);
+    if (L.b * phase < 1e-5) return vec3(0.0); // nuit, dos à la lune : rien à voir, pas de lecture d'ombre
 #ifdef USE_SHADOWS
     // la projection est linéaire : départ et direction calculés une seule fois
     mat4 m = shadowProjection * shadowModelView;
@@ -30,7 +32,6 @@ vec3 sunShafts(vec3 dirW, float dist, float sunH) {
     }
     vis /= 8.0;
 #endif
-    float phase = 0.03 * dayF(sunH) + 0.45 * pow(mu, 4.0) + 0.8 * pow(mu, 24.0);
     float dens = mix(0.0035, 0.0055, goldenF(sunH));
     return L * vis * phase * (1.0 - exp(-len * dens)) * GODRAY_STRENGTH;
 }
@@ -77,6 +78,7 @@ void main() {
         col = col * exp(-d * vec3(0.30, 0.09, 0.07)) + wcol * (1.0 - exp(-d * 0.09));
 #if defined GODRAYS && defined USE_SHADOWS
         // rais de lumière : larges faisceaux qui descendent de la surface en suivant le soleil, coupés par les ombres
+        if (eyeSky * dayF(sunH) > 0.0) {
         vec3 Lw = lightDirW();
         mat4 m = shadowProjection * shadowModelView;
         float len = min(dist, 24.0), n = cloudDither(), s = 0.0;
@@ -90,6 +92,7 @@ void main() {
             s += vis * smoothstep(0.52, 0.8, a) * exp(-t * 0.07);
         }
         col += directLight(sunH) * vec3(0.10, 0.55, 0.60) * s * len * 0.0045 * (1.0 + 2.0 * pow(max(dot(dirW, Lw), 0.0), 3.0)) * GODRAY_STRENGTH * eyeSky * dayF(sunH);
+        }
 #endif
     } else if (isEyeInWater == 2) {
         col = mix(col, vec3(1.0, 0.3, 0.05) * 2.0, 1.0 - exp(-dist * 0.8));
@@ -128,7 +131,7 @@ void main() {
 #endif
         }
 #ifdef GODRAYS
-        col += sunShafts(dirW, dist, sunH) * eyeSky;
+        if (eyeSky > 0.0) col += sunShafts(dirW, dist, sunH) * eyeSky;
 #endif
 #endif
     }

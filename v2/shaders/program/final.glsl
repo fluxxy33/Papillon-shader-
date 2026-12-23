@@ -12,7 +12,7 @@ layout(location = 0) out vec4 fragColor;
 
 vec3 tonemap(vec3 x) {
     // courbe filmique douce (épaule longue : ciels et soleils sans aplats blancs)
-    x *= 0.9;
+    x *= 0.85;
     return saturate((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14));
 }
 
@@ -53,7 +53,9 @@ void main() {
 
     // étalonnage maison : ombres légèrement bleu-sarcelle, lumières dorées
     float l = luma(col);
-    col = mix(vec3(l), col, SATURATION);
+    // teintes ternes un peu ravivées ; celles déjà vives (herbe au soleil) ne bougent pas, sinon elles virent au fluo
+    float hiC = max(col.r, max(col.g, col.b)), dull = min(col.r, min(col.g, col.b)) / max(hiC, 1e-4);
+    col = mix(vec3(l), col, SATURATION + 0.22 * dull);
     float day = dayF(sunH);
     // doré franc au couchant, à peine marqué à midi (herbe pas jaunie)
     vec3 gold = mix(vec3(1.19, 1.0, 0.82), vec3(1.04, 1.0, 0.92), goldenF(sunH));

@@ -112,6 +112,7 @@ vec3 renderSky(vec3 dir) {
 vec3 applyLocalLight(vec3 col, float depth) {
     ivec2 px = ivec2(gl_FragCoord.xy), hi = ivec2(viewWidth, viewHeight) / 2 - 1;
     float z = linearDepth(depth), wsum = 0.0;
+    if (z > 125.0) return col; // locallight s'éteint à 110 blocs
     // pente du sol vue de biais : la profondeur change vite d'un pixel à l'autre sans changer de surface
     float slope = max(abs(dFdx(z)), abs(dFdy(z)));
     vec4 s = vec4(0.0);
