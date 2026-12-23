@@ -55,7 +55,7 @@ vec3 renderSky(vec3 dir) {
 #else
     vec3 sunW = sunDirW();
     float sunH = sunW.y;
-    vec3 col = skyGradient(dir, sunW);
+    vec3 col = skyHaze(dir, sunW);
     // étoiles (nuit claire), scintillement lent
     float n = nightF(sunH) * (1.0 - rainStrength) * smoothstep(0.0, 0.25, dir.y);
     if (n > 0.0) {
