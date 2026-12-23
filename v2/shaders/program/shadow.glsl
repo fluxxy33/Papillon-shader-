@@ -4,9 +4,11 @@ uniform mat4 shadowModelViewInverse;
 #ifdef VSH
 in vec4 mc_Entity;
 in vec2 mc_midTexCoord;
+#ifndef SOLID
 out vec2 uv;
 out vec4 tint;
 flat out float isWater;
+#endif
 void main() {
     vec4 sv = gl_ModelViewMatrix * gl_Vertex;
 #ifndef SOLID
@@ -20,9 +22,11 @@ void main() {
 #endif
 #ifdef FSH
 uniform sampler2D gtexture;
+#ifndef SOLID
 in vec2 uv;
 in vec4 tint;
 flat in float isWater;
+#endif
 layout(location = 0) out vec4 outColor;
 #ifdef MC_RENDER_STAGE_CLOUDS
 uniform int renderStage;
