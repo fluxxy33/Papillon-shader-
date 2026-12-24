@@ -7,6 +7,7 @@ Grosse mise à jour : moteur réécrit de zéro (dossier `v2/`, la 1.0 reste dan
 - Nuages : cumulus en 3D éclairés par le soleil, avec leur ombre au sol et leur reflet dans l'eau
 - Eau : transparence turquoise, vagues, réfraction, reflets du décor, caustiques, lueurs bleues la nuit
 - Lumière : ombres douces, ombres colorées à travers le verre teinté, rayons de soleil, lumière qui rebondit, occlusion ambiante
+- Torche, lanterne ou bloc lumineux tenu en main : éclaire autour du joueur
 - Pluie : sol mouillé et flaques qui reflètent le décor
 - Lissage temporel (TAA), halo lumineux, prise en charge LabPBR
 - Ambiances refaites pour le Nether et l'End

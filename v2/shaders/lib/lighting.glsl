@@ -92,6 +92,12 @@ vec3 shadowAt(vec3 playerPos, vec3 worldN, float NdotL) {
 vec3 shadowAt(vec3 playerPos, vec3 worldN, float NdotL) { return vec3(1.0); }
 #endif
 
+uniform int heldBlockLightValue;  // lumière de l'objet tenu, main droite puis main gauche
+uniform int heldBlockLightValue2;
+uniform vec3 relativeEyePosition; // caméra - yeux du joueur : nul en vue normale, pas en F5
+// force de la lumière des blocs selon leur niveau (0..1) : montée douce, s'éteint loin des sources
+float blockGlow(float l) { return (pow(l, 4.0) * 5.0 + pow(l, 10.0) * 4.0) * smoothstep(0.45, 0.8, l); }
+
 // albedo linéaire, normale monde, lumières (bloc, ciel), sss = feuillage (0..1)
 vec3 shade(vec3 albedo, vec3 playerPos, vec3 worldN, vec2 lm, float sss, float emissive) {
     float sunH = sunDirW().y;
@@ -112,7 +118,15 @@ vec3 shade(vec3 albedo, vec3 playerPos, vec3 worldN, vec2 lm, float sss, float e
 #else
     float ecB = mix(0.6, ec, dayF(sunDirW().y));
 #endif
-    vec3 block = vec3(1.0, 0.42, 0.13) * (pow(lm.x, 4.0) * 5.0 + pow(lm.x, 10.0) * 4.0) * smoothstep(0.45, 0.8, lm.x) * flick * ecB; // s'éteint loin des sources
+    float glow = blockGlow(lm.x);
+    int held = max(heldBlockLightValue, heldBlockLightValue2);
+    if (held > 0) { // torche en main : éclaire comme une torche posée ; les faces tournées vers elle un peu plus (relief)
+        vec3 d = playerPos + relativeEyePosition;
+        float dl = sqrt(dot(d, d) + 2.0); // + 2 : la main elle-même n'est pas brûlée
+        float h = blockGlow(saturate((float(held) - dl) / 15.0)) * (0.5 + 0.3 * max(-dot(worldN, d) / dl, 0.0));
+        glow = sqrt(glow * glow + h * h); // s'ajoute aux torches posées sans double éclat
+    }
+    vec3 block = vec3(1.0, 0.42, 0.13) * glow * flick * ecB;
 #if !defined NETHER && !defined END
     float skyLit = lm.y * lm.y * smoothstep(-0.1, 0.1, sunDirW().y);
     // sous un ciel clair : lueur discrète à midi, halo doré (pas orange) au couchant

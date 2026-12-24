@@ -12,7 +12,7 @@ dorées, couchers de soleil roses, nuits bleu papillon avec aurores boréales.
 
 ## Effets
 - **Ciel** : cumulus en 3D éclairés par le soleil et qui font de l'ombre au sol, étoiles, phases de la lune, aurores boréales
-- **Lumière** : ombres douces, ombres colorées à travers le verre teinté, rayons de soleil, lumière qui rebondit d'une surface à l'autre, creux ombrés
+- **Lumière** : ombres douces, ombres colorées à travers le verre teinté, rayons de soleil, lumière qui rebondit d'une surface à l'autre, creux ombrés, torche en main qui éclaire
 - **Eau** : vagues, transparence turquoise, reflets du décor et des nuages, caustiques au fond, lueurs bleues la nuit
 - **Nature** : herbe et feuilles qui ondulent, feuillage traversé par le soleil, flaques sous la pluie
 - **Nether et End** : ambiances propres à chaque dimension
