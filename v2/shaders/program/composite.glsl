@@ -1,4 +1,4 @@
-// Papillon Shaders 2.0 - brume colorée par le ciel, rayons de soleil en espace écran, sous l'eau
+// Papillon Shaders - brume colorée par le ciel, rayons de soleil en espace écran, sous l'eau
 #include "/lib/water.glsl"
 #ifdef VSH
 out vec2 texcoord;

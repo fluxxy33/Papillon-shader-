@@ -1,4 +1,4 @@
-// Papillon Shaders 2.0 - ciel complet (dégradé, soleil, lune, étoiles, nuages peints, aurore)
+// Papillon Shaders - ciel complet (dégradé, soleil, lune, étoiles, nuages peints, aurore)
 #include "/lib/common.glsl"
 #include "/lib/vclouds.glsl"
 /*

@@ -1,4 +1,4 @@
-// Papillon Shaders 2.0 - nuages reflétés dans l'eau, un pixel sur 4 (rangés dans le coin bas gauche de colortex5)
+// Papillon Shaders - nuages reflétés dans l'eau, un pixel sur 4 (rangés dans le coin bas gauche de colortex5)
 #include "/lib/water.glsl"
 #ifdef VSH
 void main() { gl_Position = ftransform(); }

@@ -1,4 +1,4 @@
-// Papillon Shaders 2.0 - bloom (niveaux de réduction), exposition, tonemap, étalonnage maison
+// Papillon Shaders - bloom (niveaux de réduction), exposition, tonemap, étalonnage maison
 #include "/lib/common.glsl"
 const bool colortex0MipmapEnabled = true;
 #ifdef VSH

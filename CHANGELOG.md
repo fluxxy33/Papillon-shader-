@@ -1,14 +1,15 @@
 # Changelog
 
-## 2.0 — en préparation
+## 1.1.2
 
-Grosse mise à jour : moteur réécrit de zéro (dossier `v2/`, la 1.0 reste disponible pour l'instant).
-- Éclairage à l'écriture, ombres à filtrage matériel, ciel/nuages/aurore analytiques : ~2,4× plus rapide sur le banc de rendu
-- Nouvelle ambiance : jours pastel dorés, couchers roses, nuits bleu papillon avec aurore boréale
-- Eau : réfraction, absorption turquoise, reflets en espace écran, bioluminescence la nuit, caustiques au fond
-- Ombres colorées à travers le verre teinté
-- Nuages peints volumineux + voile de cirrus
-- Prise en charge LabPBR (normal maps, reflets du ciel et du soleil sur les surfaces lisses et le métal)
+Grosse mise à jour : moteur réécrit de zéro (dossier `v2/`, la 1.0 reste dans `shaders/`).
+- Nouvelle ambiance : journées claires et dorées, couchers roses, nuits bleu papillon avec aurores boréales
+- Nuages : cumulus en 3D éclairés par le soleil, avec leur ombre au sol et leur reflet dans l'eau
+- Eau : transparence turquoise, vagues, réfraction, reflets du décor, caustiques, lueurs bleues la nuit
+- Lumière : ombres douces, ombres colorées à travers le verre teinté, rayons de soleil, lumière qui rebondit, occlusion ambiante
+- Pluie : sol mouillé et flaques qui reflètent le décor
+- Lissage temporel (TAA), halo lumineux, prise en charge LabPBR
+- Ambiances refaites pour le Nether et l'End
 - Profils Rapide / Équilibré / Beau / Sublime
 
 ## 1.0.1 — 12/12/2026

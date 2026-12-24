@@ -1,4 +1,4 @@
-// Papillon Shaders 2.0 - éclairage direct calculé à l'écriture (pas de passe différée : très rapide)
+// Papillon Shaders - éclairage direct calculé à l'écriture (pas de passe différée : très rapide)
 #ifndef LIGHTING_GLSL
 #define LIGHTING_GLSL
 #include "/lib/common.glsl"

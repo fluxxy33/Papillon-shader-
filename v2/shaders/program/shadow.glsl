@@ -1,4 +1,4 @@
-// Papillon Shaders 2.0 - carte d'ombre (distordue), plantes ondulantes comme à l'écran
+// Papillon Shaders - carte d'ombre (distordue), plantes ondulantes comme à l'écran
 #include "/lib/lighting.glsl"
 uniform mat4 shadowModelViewInverse;
 #ifdef VSH

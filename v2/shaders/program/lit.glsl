@@ -1,4 +1,4 @@
-// Papillon Shaders 2.0 - terrain, entités, blocs-entités, main : éclairage direct à l'écriture
+// Papillon Shaders - terrain, entités, blocs-entités, main : éclairage direct à l'écriture
 #include "/lib/lighting.glsl"
 
 #ifdef VSH

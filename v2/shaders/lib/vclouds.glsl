@@ -1,4 +1,4 @@
-// Papillon Shaders 2.0 - vrais nuages en volume (cumulus marchés en 3D, éclairés par le soleil)
+// Papillon Shaders - vrais nuages en volume (cumulus marchés en 3D, éclairés par le soleil)
 // Seulement sur les pixels de ciel : le coût ne touche pas le terrain.
 #ifndef VCLOUDS_GLSL
 #define VCLOUDS_GLSL

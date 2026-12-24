@@ -1,4 +1,4 @@
-// Papillon Shaders 2.0 - surface de l'eau, calculée dans composite (colortex0 y est toujours lisible)
+// Papillon Shaders - surface de l'eau, calculée dans composite (colortex0 y est toujours lisible)
 #ifndef WATER_GLSL
 #define WATER_GLSL
 #include "/lib/lighting.glsl"

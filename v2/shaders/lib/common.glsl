@@ -1,4 +1,4 @@
-// Papillon Shaders 2.0 - uniformes, outils, ciel stylisé (partagé par tous les programmes)
+// Papillon Shaders - uniformes, outils, ciel stylisé (partagé par tous les programmes)
 #ifndef COMMON_GLSL
 #define COMMON_GLSL
 #include "/lib/settings.glsl"

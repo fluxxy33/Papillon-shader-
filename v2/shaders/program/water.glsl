@@ -1,4 +1,4 @@
-// Papillon Shaders 2.0 - eau (marqueur pour composite) et verres
+// Papillon Shaders - eau (marqueur pour composite) et verres
 #include "/lib/lighting.glsl"
 
 #ifdef VSH

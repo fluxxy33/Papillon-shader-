@@ -1,4 +1,4 @@
-// Papillon Shaders 2.0 - lumière locale à l'écran (occlusion des creux, rebond d'une surface à l'autre) et nuages du ciel, en demi-résolution
+// Papillon Shaders - lumière locale à l'écran (occlusion des creux, rebond d'une surface à l'autre) et nuages du ciel, en demi-résolution
 #include "/lib/common.glsl"
 #include "/lib/vclouds.glsl"
 #ifdef VSH

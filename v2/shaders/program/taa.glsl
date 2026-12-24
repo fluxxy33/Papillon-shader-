@@ -1,4 +1,4 @@
-// Papillon Shaders 2.0 - lissage temporel : contours sans escalier, ombres et nuages sans grain
+// Papillon Shaders - lissage temporel : contours sans escalier, ombres et nuages sans grain
 #include "/lib/common.glsl"
 #ifdef VSH
 out vec2 texcoord;
