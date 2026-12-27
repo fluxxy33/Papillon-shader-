@@ -61,18 +61,62 @@ vec4 skyClouds(vec3 dir, vec3 sunW) {
 }
 #endif
 
+#ifdef END
+// aurores de l'End : de vrais rideaux verticaux, traversés de bas en haut ; base bleu-vert nette, sommet violet qui s'éteint
+vec3 endAurora(vec3 dir) {
+#ifdef AURORA
+    float k = smoothstep(0.02, 0.22, dir.y) * AURORA_STRENGTH;
+    if (k <= 0.0) return vec3(0.0);
+    const int N = 20;
+    float t = frameTimeCounter, n = cloudDither();
+    vec2 d = dir.xz / (dir.y + 0.10);
+    vec3 sum = vec3(0.0);
+    for (int i = 0; i < N; i++) {
+        float h = (float(i) + n) / float(N);
+        vec2 p = d * (1.0 + h * 0.75); // point du monde à cette hauteur
+        float zone = smoothstep(0.42, 0.62, endNoise(p * 0.45 + 11.3 - t * 0.004));
+        if (zone <= 0.0) continue; // moitié du ciel sans aurore : une lecture au lieu de quatre
+        float w = endNoise(p * 0.8 + vec2(t * 0.010, 0.0));
+        float band = abs(endNoise(p * vec2(0.55, 1.1) + w * 1.6 + vec2(3.7, t * 0.006)) - 0.5); // les rideaux suivent une ligne de niveau du bruit
+        float curtain = exp(-band * band * 2200.0) * zone;
+        if (curtain < 0.004) continue;
+        float rays = smoothstep(0.25, 0.75, endNoise(p * 13.0 + vec2(t * 0.06, 0.0)));
+        rays = 0.2 + 1.3 * rays * rays;
+        sum += mix(vec3(0.08, 1.0, 0.66), vec3(0.62, 0.16, 1.0), smoothstep(0.05, 0.6, h)) * curtain * rays * smoothstep(0.0, 0.06, h) * exp(-h * 3.0);
+    }
+    return sum / float(N) * 3.6 * k;
+#else
+    return vec3(0.0);
+#endif
+}
+vec3 endSky(vec3 dir) {
+    float t = frameTimeCounter;
+    vec3 q = dir * 1.9 + vec3(0.0, t * 0.003, 0.0);
+    vec3 w = vec3(vnoise3(q * 1.3 + 3.1), vnoise3(q * 1.3 + 17.7), vnoise3(q * 1.3 + 41.3)) - 0.5;
+    vec3 qf = q + w * 0.35; // détail fin peu déformé : filaments, pas de traînées en rond
+    q += w * 0.9;
+    float big = vnoise3(q * 1.7) * 0.6 + vnoise3(q * 3.6 + 9.0) * 0.4;
+    float fine = vnoise3(qf * 7.9) * 0.5 + vnoise3(qf * 16.7) * 0.3 + vnoise3(qf * 35.0) * 0.2;
+    // la nébuleuse forme une arche en travers du ciel, le reste demeure sombre
+    float arch = dot(dir, vec3(0.45, 0.51, -0.73)) + w.x * 0.4;
+    arch = exp(-arch * arch * 9.0);
+    float gas = smoothstep(0.46, 1.05, big * 0.62 + fine * 0.38 + arch * 0.32);
+    float dust = smoothstep(0.45, 0.80, vnoise3(q * 2.9 + 23.0) * 0.6 + fine * 0.4) * arch; // traînées de poussière sombre
+    float veil = 1.0 - abs(fine * 2.0 - 1.0);
+    float teal = smoothstep(0.42, 0.62, vnoise3(q * 1.1 + 57.0));
+    vec3 tint = mix(vec3(0.34, 0.07, 0.62), vec3(0.03, 0.30, 0.44), teal);
+    vec3 neb = tint * gas * (0.35 + 0.65 * veil) * 0.44 + mix(vec3(0.85, 0.22, 0.50), vec3(0.05, 0.42, 0.50), teal) * gas * gas * arch * arch * veil * 0.26;
+    neb *= 1.0 - 0.75 * dust;
+    vec3 c = endHaze(dir) + (neb + stars(dir, mix(0.988, 0.965, arch)) * vec3(0.92, 0.85, 1.0) * (1.0 - 0.7 * dust)) * mix(0.25, 1.0, smoothstep(-0.45, 0.05, dir.y));
+    return c + endAurora(dir);
+}
+#endif
+
 vec3 renderSky(vec3 dir) {
 #if defined NETHER
     return netherFog(dir, 56.0);
 #elif defined END
-    vec3 c = vec3(0.025, 0.012, 0.04) + vec3(0.06, 0.03, 0.1) * pow(1.0 - abs(dir.y), 3.0);
-    // voiles de nébuleuse, dans les mêmes violets
-    vec3 q = dir * 2.2;
-    q += (vnoise3(q * 1.7) - 0.5) * 1.4;
-    float neb = vnoise3(q * 1.6) * 0.55 + vnoise3(q * 3.7) * 0.3 + vnoise3(q * 8.1) * 0.15;
-    c *= 0.65 + 1.3 * smoothstep(0.35, 0.8, neb);
-    c += vec3(0.05, 0.012, 0.05) * pow(smoothstep(0.5, 0.85, neb), 2.0);
-    return c + stars(dir, 0.985) * vec3(0.9, 0.75, 1.0) * 0.8;
+    return endSky(dir);
 #else
     vec3 sunW = sunDirW();
     float sunH = sunW.y;

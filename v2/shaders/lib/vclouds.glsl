@@ -22,6 +22,11 @@ float vnoise3(vec3 p) {
     return textureLod(cloudNoise, (i - 60.0 * floor(i / 60.0) + f + 0.5) / 64.0, 0.0).r;
 }
 
+#ifdef END
+// aurores et leur lueur au sol : le même bruit à 3 couches, sans les nuages
+float endNoise(vec2 p) { return textureLod(cloudBase, (fract(p / 32.0) * 508.0 + 0.5) / 512.0, 0.0).r; }
+#endif
+
 // bruit incliné : la verticale suit la diagonale de sa grille, donc pas de doigts verticaux
 const mat3 VC_TILT = mat3(0.789, -0.577, -0.211, 0.577, 0.577, 0.577, -0.211, -0.577, 0.789);
 

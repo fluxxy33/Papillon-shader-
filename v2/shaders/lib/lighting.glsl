@@ -138,8 +138,13 @@ vec3 shade(vec3 albedo, vec3 playerPos, vec3 worldN, vec2 lm, float sss, float e
     vec3 amb = toLinear(fogColor) * 0.55 + vec3(0.08, 0.04, 0.03);
     return albedo * (amb + block + emissive);
 #elif defined END
-    vec3 amb = vec3(0.10, 0.07, 0.16);
-    return albedo * (amb + block + vec3(0.25, 0.2, 0.35) * max(NdotL, 0.0) + emissive);
+    vec3 amb = mix(vec3(0.105, 0.052, 0.165), vec3(0.082, 0.078, 0.150), worldN.y * 0.5 + 0.5); // lueur des aurores par le haut, violet du vide par le bas
+#ifdef AURORA
+    // la lueur des aurores glisse lentement sur les faces tournées vers le ciel
+    float glint = smoothstep(0.45, 0.72, endNoise((playerPos.xz + cameraPosition.xz) * 0.03 + vec2(frameTimeCounter * 0.02, 0.0)));
+    amb += vec3(0.010, 0.085, 0.070) * glint * max(worldN.y, 0.0) * AURORA_STRENGTH;
+#endif
+    return albedo * (amb + block + vec3(0.16, 0.125, 0.255) * max(NdotL, 0.0) + emissive);
 #else
     float sky = lm.y * lm.y;
     // ciel : un peu plus fort sur les faces tournées vers le haut

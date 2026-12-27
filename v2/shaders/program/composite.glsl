@@ -104,7 +104,8 @@ void main() {
         if (!sky) col = mix(col, fc, f);
 #elif defined END
         float f = 1.0 - exp(-dist * 0.004 * FOG_DENSITY);
-        if (!sky) col = mix(col, vec3(0.03, 0.015, 0.05), f);
+        f = max(f, smoothstep(far * 0.7, far, dist)); // les îles lointaines se fondent dans le ciel
+        if (!sky) col = mix(col, endHaze(dirW), f);
 #else
         vec3 sunW = sunDirW();
         float sunH = sunW.y;

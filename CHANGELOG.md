@@ -10,7 +10,8 @@ Grosse mise à jour : moteur réécrit de zéro (dossier `v2/`, la 1.0 reste dan
 - Torche, lanterne ou bloc lumineux tenu en main : éclaire autour du joueur
 - Pluie : sol mouillé et flaques qui reflètent le décor
 - Lissage temporel (TAA), halo lumineux, prise en charge LabPBR
-- Ambiances refaites pour le Nether et l'End
+- Nether : ambiance refaite
+- End : nouveau ciel avec nébuleuse violette et bleue, rideaux d'aurores, étoiles, et leur lueur sur le sol
 - Profils Rapide / Équilibré / Beau / Sublime
 
 ## 1.0.1 — 12/12/2026

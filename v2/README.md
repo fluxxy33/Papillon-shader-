@@ -15,7 +15,8 @@ dorées, couchers de soleil roses, nuits bleu papillon avec aurores boréales.
 - **Lumière** : ombres douces, ombres colorées à travers le verre teinté, rayons de soleil, lumière qui rebondit d'une surface à l'autre, creux ombrés, torche en main qui éclaire
 - **Eau** : vagues, transparence turquoise, reflets du décor et des nuages, caustiques au fond, lueurs bleues la nuit
 - **Nature** : herbe et feuilles qui ondulent, feuillage traversé par le soleil, flaques sous la pluie
-- **Nether et End** : ambiances propres à chaque dimension
+- **Nether** : ambiance chaude et brumeuse
+- **End** : nébuleuse violette et bleue, rideaux d'aurores, étoiles, lueur sur le sol
 - **Textures LabPBR** : relief et reflets avec un pack de textures compatible
 
 ## Profils

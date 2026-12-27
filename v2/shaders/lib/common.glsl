@@ -106,6 +106,17 @@ vec3 netherFog(vec3 dir, float dist) {
 }
 #endif
 
+#ifdef END
+// lueur de fond de l'End, commune au ciel, à la brume et aux reflets : violette d'un côté, bleu-vert de l'autre, vide presque noir dessous
+vec3 endHaze(vec3 dir) {
+    float side = smoothstep(-0.7, 0.7, dot(dir.xz, vec2(0.8, 0.6)));
+    vec3 hor = mix(vec3(0.115, 0.034, 0.165), vec3(0.022, 0.085, 0.115), side);
+    vec3 c = mix(vec3(0.012, 0.007, 0.030), hor, exp(-max(dir.y, 0.0) * 4.5));
+    // le vide respire lentement
+    return mix(c, vec3(0.016, 0.005, 0.030) * (1.0 + 0.35 * sin(frameTimeCounter * 0.5)), smoothstep(0.0, 0.55, -dir.y));
+}
+#endif
+
 // lumière du ciel (remplissage) : bleu le jour, pêche au couchant, indigo la nuit
 vec3 skyAmbient(float sunH) {
     vec3 c = mix(vec3(0.024, 0.044, 0.090), vec3(0.30, 0.365, 0.43), dayF(sunH)); // même clarté, ombres bleu doux
@@ -115,6 +126,9 @@ vec3 skyAmbient(float sunH) {
 
 // Ciel : dégradé pastel analytique, halo doré autour du soleil
 vec3 skyGradient(vec3 dir, vec3 sunW) {
+#ifdef END
+    return endHaze(dir); // pas de ciel bleu dans les reflets de l'End
+#endif
     float sunH = sunW.y;
     float d = dayF(sunH), g = goldenF(sunH);
     vec3 zen = mix(vec3(0.006, 0.010, 0.030), vec3(0.10, 0.28, 0.78), d);
