@@ -104,8 +104,8 @@ void main() {
         if (!sky) col = mix(col, fc, f);
 #elif defined END
         float f = 1.0 - exp(-dist * 0.004 * FOG_DENSITY);
-        // brume plus sombre que le ciel : les îles gardent leur silhouette, seul le bord du rendu s'y fond
-        if (!sky) col = mix(mix(col, endHaze(dirW) * 0.4, f), endHaze(dirW), smoothstep(far * 0.88, far, dist));
+        // brume plus sombre que le ciel : les îles gardent leur silhouette, seul le bord du rendu s'y fond (distance à plat : vue d'en haut, l'île d'en dessous reste là)
+        if (!sky) col = mix(mix(col, endHaze(dirW) * 0.4, f), endHaze(dirW), smoothstep(far * 0.85, far, dist * length(dirW.xz)));
 #else
         vec3 sunW = sunDirW();
         float sunH = sunW.y;
