@@ -1,4 +1,4 @@
-# Papillon Shaders 1.1.2
+# Papillon Shaders 1.1.3
 
 *(English below)*
 
@@ -7,7 +7,7 @@ dorées, couchers de soleil roses, nuits bleu papillon avec aurores boréales.
 
 ## Installation
 1. Installer [Iris](https://irisshaders.dev) (avec Sodium) pour Minecraft 1.21.11.
-2. Mettre `Papillon-Shaders-1.1.2.zip`, **sans le décompresser**, dans `.minecraft/shaderpacks/`.
+2. Mettre `Papillon-Shaders-1.1.3.zip`, **sans le décompresser**, dans `.minecraft/shaderpacks/`.
 3. En jeu : *Options → Options vidéo → Packs de shaders* → choisir Papillon Shaders.
 
 ## Effets

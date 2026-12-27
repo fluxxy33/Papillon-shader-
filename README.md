@@ -80,11 +80,11 @@ Pipeline de rendu : `shadow` → `prepare` (table du ciel) → gbuffers (G-buffe
 (éclairage, ciel, nuages) → `gbuffers_water` (eau et verre) → `composite` (brouillards, rayons)
 → `composite1` (TAA) → `composite2` (bloom, exposition) → `final` (tonemapping).
 
-## Papillon Shaders 1.1.2
+## Papillon Shaders 1.1.3
 
 Grosse mise à jour : moteur réécrit de zéro dans `v2/` (la 1.0 reste dans `shaders/`), nuages en 3D, eau turquoise
 avec reflets et caustiques, aurores boréales, nouvelle ambiance. Voir `v2/README.md`.
-Paquet : `python3 tools/package.py v2` → `Papillon-Shaders-1.1.2.zip`.
+Paquet : `python3 tools/package.py v2` → `Papillon-Shaders-1.1.3.zip`.
 
 ## Licence
 

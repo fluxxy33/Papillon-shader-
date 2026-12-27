@@ -25,8 +25,7 @@ A colourful, atmospheric shader pack for **Iris** on **Minecraft 1.21.11**: brig
 - **Light**: soft shadows, coloured shadows through stained glass, sun shafts, bounced light, ambient occlusion, handheld torches that light your way
 - **Water**: clear turquoise water with waves, reflections of the scenery and clouds, caustics, and a faint blue glow at night
 - **Nature**: waving grass and leaves, sunlight through foliage, reflective puddles when it rains
-- **Nether**: its own warm, hazy mood
-- **End**: a violet and blue nebula, aurora curtains and stars, with their glow on the ground
+- **Nether and End**: a dedicated mood for each dimension
 - **LabPBR**: relief and reflections with compatible resource packs
 
 ### Performance
@@ -57,8 +56,7 @@ This shader was developed with an AI coding assistant.
 - Torches and other light sources light up your surroundings when held
 - Wet ground and reflective puddles when it rains
 - Temporal anti-aliasing, bloom and LabPBR support
-- New Nether mood
-- New End sky: nebula, aurora curtains and stars
+- New Nether and End moods
 - New profiles: Fast, Balanced, Beautiful, Sublime
 
 Your old settings are not kept: pick a profile again in the shader menu.

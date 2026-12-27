@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.3
+
+- End : nouveau ciel, avec nébuleuse violette et bleue, rideaux d'aurores et étoiles
+- End : la lueur des aurores glisse sur le sol, et les îles au bord de la distance d'affichage se fondent dans le ciel
+- End : obsidienne et ombres violettes
+- Overworld et Nether : aucun changement
+
 ## 1.1.2
 
 Grosse mise à jour : moteur réécrit de zéro (dossier `v2/`, la 1.0 reste dans `shaders/`).
@@ -10,8 +17,7 @@ Grosse mise à jour : moteur réécrit de zéro (dossier `v2/`, la 1.0 reste dan
 - Torche, lanterne ou bloc lumineux tenu en main : éclaire autour du joueur
 - Pluie : sol mouillé et flaques qui reflètent le décor
 - Lissage temporel (TAA), halo lumineux, prise en charge LabPBR
-- Nether : ambiance refaite
-- End : nouveau ciel avec nébuleuse violette et bleue, rideaux d'aurores, étoiles, et leur lueur sur le sol
+- Ambiances refaites pour le Nether et l'End
 - Profils Rapide / Équilibré / Beau / Sublime
 
 ## 1.0.1 — 12/12/2026
