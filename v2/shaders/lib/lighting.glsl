@@ -142,7 +142,8 @@ vec3 shade(vec3 albedo, vec3 playerPos, vec3 worldN, vec2 lm, float sss, float e
 #ifdef AURORA
     // la lueur des aurores glisse lentement sur les faces tournées vers le ciel
     float glint = smoothstep(0.45, 0.72, endNoise((playerPos.xz + cameraPosition.xz) * 0.03 + vec2(frameTimeCounter * 0.02, 0.0)));
-    amb += vec3(0.010, 0.085, 0.070) * glint * max(worldN.y, 0.0) * AURORA_STRENGTH;
+    // plus bleue que l'aurore : sur la pierre jaune de l'End, le vert virait au kaki
+    amb += vec3(0.030, 0.046, 0.085) * glint * max(worldN.y, 0.0) * AURORA_STRENGTH;
 #endif
     return albedo * (amb + block + vec3(0.16, 0.125, 0.255) * max(NdotL, 0.0) + emissive);
 #else
