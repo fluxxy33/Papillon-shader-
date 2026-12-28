@@ -5,7 +5,9 @@
 - End : nouveau ciel, avec nébuleuse violette et bleue, rideaux d'aurores et étoiles
 - End : la lueur des aurores glisse sur le sol, et les îles au bord de la distance d'affichage se fondent dans le ciel
 - End : obsidienne et ombres violettes
-- Overworld et Nether : aucun changement
+- Lave : plaques de croûte sombre qui dérivent, fissures en fusion, coulées qui descendent, sans carreaux répétés
+- Nether : un peu plus lumineux
+- Overworld : aucun changement à part la lave
 
 ## 1.1.2
 

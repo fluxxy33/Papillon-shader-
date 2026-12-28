@@ -42,7 +42,9 @@ void main() {
 #endif
     float sunH = sunDirW().y;
     float eyeSky = float(eyeBrightnessSmooth.y) / 240.0;
-#if defined NETHER || defined END
+#if defined NETHER
+    float expo = 1.65;
+#elif defined END
     float expo = 1.4;
 #else
     // exposition fixe selon l'heure (pas de mesure de l'image : stable et gratuit)

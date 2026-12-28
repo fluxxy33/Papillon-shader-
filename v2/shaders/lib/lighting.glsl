@@ -135,7 +135,7 @@ vec3 shade(vec3 albedo, vec3 playerPos, vec3 worldN, vec2 lm, float sss, float e
 #endif
     emissive *= 2.2 * ec;
 #if defined NETHER
-    vec3 amb = toLinear(fogColor) * 0.55 + vec3(0.08, 0.04, 0.03);
+    vec3 amb = toLinear(fogColor) * 0.65 + vec3(0.112, 0.062, 0.050);
     return albedo * (amb + block + emissive);
 #elif defined END
     vec3 amb = mix(vec3(0.105, 0.052, 0.165), vec3(0.082, 0.078, 0.150), worldN.y * 0.5 + 0.5); // lueur des aurores par le haut, violet du vide par le bas
