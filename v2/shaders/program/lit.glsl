@@ -48,14 +48,15 @@ flat in float blockId;
 // renvoie la chaleur, de 0 (croûte) à 1 (cœur en fusion)
 float lavaHeat(vec3 wp, vec3 n, float grain, float dist) {
     float t = frameTimeCounter;
-    vec3 q = n.y > 0.5 ? vec3(wp.xz * 0.42 + t * vec2(0.020, 0.013), t * 0.035)
-                       : vec3((wp.x + wp.z) * 0.55, wp.y * 0.16 + t * 0.22, 7.0); // chute : longues traînées qui descendent
+    bool fall = n.y <= 0.5;
+    // chute : motif en 3D étiré en hauteur, qui descend ; il tourne autour des coins sans couture ni miroir
+    vec3 q = fall ? vec3(wp.xz * 0.60, wp.y * 0.26 + t * 0.30) : vec3(wp.xz * 0.42 + t * vec2(0.020, 0.013), t * 0.035);
     q.xy += (vec2(vnoise3(q * 0.9 + 5.3), vnoise3(q * 0.9 + 31.7)) - 0.5) * 1.6; // tourbillons lents
     float pools = vnoise3(q * 0.45 + 13.0); // zones entières plus chaudes ou plus froides
     float a = 1.0 - abs(vnoise3(q) * 2.0 - 1.0), b = 1.0 - abs(vnoise3(q * 2.7 + 19.0) * 2.0 - 1.0);
     float heat = a * a * a * 0.75 + b * b * b * 0.35 * exp(-dist * 0.02); // les petites fissures s'effacent au loin : pas de scintillement
     heat += (vnoise3(q * 7.3 + 41.0) - 0.5) * 0.22 * exp(-dist * 0.05); // grain de la croûte, de près seulement
-    return saturate(heat * 0.95 + (pools - 0.54) * 0.62 + (grain - 0.5) * 0.28);
+    return saturate((fall ? 0.10 : 0.0) + heat * 0.95 + (pools - 0.54) * 0.62 + (grain - 0.5) * 0.28);
 }
 #endif
 /* RENDERTARGETS: 0,1 */
