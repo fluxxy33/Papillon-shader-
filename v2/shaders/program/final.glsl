@@ -10,7 +10,6 @@ uniform sampler2D colortex0;
 uniform sampler2D depthtex0;
 uniform float fogStart;
 uniform float fogEnd;
-uniform bool isSpectator;
 in vec2 texcoord;
 layout(location = 0) out vec4 fragColor;
 
@@ -55,7 +54,7 @@ void main() {
     // l'œil ne s'ouvre qu'une fois le soleil couché (couchant pas surexposé)
     float expo = timeExposure(sunH) * mix(2.2, 1.0, eyeSky);
 #endif
-    if (isEyeInWater == 2) expo *= 0.28; // dans la lave tout est éclairé au maximum : sans ça, la vue en spectateur est brûlée
+    if (isEyeInWater == 2) expo *= 0.28; // dans la lave tout est éclairé au maximum : sans ça, ce qu'on voit avec la résistance au feu est brûlé
     col = tonemap(col * expo * EXPOSURE);
 
     // étalonnage maison : ombres légèrement bleu-sarcelle, lumières dorées
@@ -88,9 +87,7 @@ void main() {
     if (isEyeInWater == 2) {
         // tête dans la lave : brouillard du jeu, même couleur et mêmes distances (posé après les réglages d'image, qui le changeraient)
         float d0 = texelFetch(depthtex0, ivec2(gl_FragCoord.xy), 0).r;
-        vec2 r = isSpectator ? vec2(-8.0, far * 0.5)                              // spectateur
-               : fogEnd > 1.5 && fogEnd < 8.0 ? vec2(max(fogStart, 0.0), fogEnd)  // résistance au feu : on voit à 5 blocs
-               : vec2(0.25, 1.0);
+        vec2 r = fogEnd > 1.5 && fogEnd < 8.0 ? vec2(max(fogStart, 0.0), fogEnd) : vec2(0.25, 1.0); // résistance au feu : on voit à 5 blocs
         float dist = d0 >= 1.0 ? far : length(screenToView(texcoord, d0));
         col = mix(col, vec3(0.6, 0.1, 0.0), saturate((dist - r.x) / (r.y - r.x)));
     }
