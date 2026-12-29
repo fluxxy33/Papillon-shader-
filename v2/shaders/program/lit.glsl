@@ -75,7 +75,7 @@ void main() {
         // lave : la texture du jeu, telle quelle ; sa propre lumière de bloc la brûlerait en jaune
         lmL.x = 0.0;
 #if defined NETHER || defined END
-        emissive = 0.55;
+        emissive = 0.46;
 #else
         emissive = mix(1.0, 0.62, dayF(sunDirW().y));
 #endif
@@ -83,7 +83,7 @@ void main() {
         if (worldN.y > 0.5) {
             vec2 p = playerPos.xz + cameraPosition.xz;
             float h = lavaSwell(p), slope = (lavaSwell(p + vec2(0.35, 0.21)) - h) / 0.41;
-            emissive *= max(1.0 + 0.32 * h + 0.75 * slope, 0.35);
+            emissive *= max(1.0 + 0.50 * h + 1.25 * slope, 0.3);
         }
     }
 #endif
