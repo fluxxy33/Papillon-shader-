@@ -7,6 +7,10 @@ void main() { gl_Position = ftransform(); texcoord = gl_MultiTexCoord0.xy; }
 #endif
 #ifdef FSH
 uniform sampler2D colortex0;
+uniform sampler2D depthtex0;
+uniform float fogStart;
+uniform float fogEnd;
+uniform bool isSpectator;
 in vec2 texcoord;
 layout(location = 0) out vec4 fragColor;
 
@@ -80,6 +84,15 @@ void main() {
     vec2 vc = texcoord - 0.5;
     col *= 1.0 - VIGNETTE * smoothstep(0.2, 0.9, dot(vc, vc) * 2.0);
     col = pow(saturate(col), vec3(1.0 / 2.2));
+    if (isEyeInWater == 2) {
+        // tête dans la lave : brouillard du jeu, même couleur et mêmes distances (posé après les réglages d'image, qui le changeraient)
+        float d0 = texelFetch(depthtex0, ivec2(gl_FragCoord.xy), 0).r;
+        vec2 r = isSpectator ? vec2(-8.0, far * 0.5)                              // spectateur
+               : fogEnd > 1.5 && fogEnd < 8.0 ? vec2(max(fogStart, 0.0), fogEnd)  // résistance au feu : on voit à 5 blocs
+               : vec2(0.25, 1.0);
+        float dist = d0 >= 1.0 ? far : length(screenToView(texcoord, d0));
+        col = mix(col, vec3(0.6, 0.1, 0.0), saturate((dist - r.x) / (r.y - r.x)));
+    }
     col += (hash12(gl_FragCoord.xy) - 0.5) / 255.0;
     fragColor = vec4(col, 1.0);
 }

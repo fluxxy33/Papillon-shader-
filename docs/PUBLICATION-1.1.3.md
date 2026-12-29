@@ -56,6 +56,7 @@ This shader was developed with an AI coding assistant.
 - Violet obsidian and shadows in the End
 - The End is a bit heavier than before: turn auroras off in the shader menu if you need more fps
 - Lava now has slow, thick waves, and keeps the true colours of the game texture instead of burning to yellow
+- The view from inside lava now matches the vanilla game
 - The Nether is slightly brighter
 - No change in the Overworld apart from lava
 
@@ -66,5 +67,6 @@ This shader was developed with an AI coding assistant.
 - Obsidienne et ombres violettes dans l'End
 - L'End est un peu plus lourd qu'avant : coupez les aurores dans le menu du shader pour gagner des fps
 - La lave ondule lentement, comme un liquide épais, et garde les vraies couleurs de la texture du jeu au lieu d'être brûlée en jaune
+- Tête dans la lave : même vue que dans le jeu sans shader
 - Nether un peu plus lumineux
 - Aucun changement dans l'Overworld à part la lave

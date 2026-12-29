@@ -6,6 +6,7 @@
 - End : la lueur des aurores glisse sur le sol, et les îles au bord de la distance d'affichage se fondent dans le ciel
 - End : obsidienne et ombres violettes
 - Lave : la surface ondule lentement comme un liquide épais, et la texture du jeu garde ses vraies couleurs au lieu d'être brûlée en jaune
+- Tête dans la lave : même vue que dans le jeu sans shader
 - Nether : un peu plus lumineux
 - Overworld : aucun changement à part la lave
 

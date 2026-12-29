@@ -94,9 +94,7 @@ void main() {
         col += directLight(sunH) * vec3(0.10, 0.55, 0.60) * s * len * 0.0045 * (1.0 + 2.0 * pow(max(dot(dirW, Lw), 0.0), 3.0)) * GODRAY_STRENGTH * eyeSky * dayF(sunH);
         }
 #endif
-    } else if (isEyeInWater == 2) {
-        col = mix(col, vec3(1.0, 0.3, 0.05) * 2.0, 1.0 - exp(-dist * 0.8));
-    } else {
+    } else if (isEyeInWater != 2) { // tête dans la lave : fait dans final.glsl
 #if defined NETHER
         vec3 fc = netherFog(dirW, dist);
         float f = 1.0 - exp(-dist * 0.012 * FOG_DENSITY);
