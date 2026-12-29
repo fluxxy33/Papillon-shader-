@@ -55,6 +55,7 @@ void main() {
     // l'œil ne s'ouvre qu'une fois le soleil couché (couchant pas surexposé)
     float expo = timeExposure(sunH) * mix(2.2, 1.0, eyeSky);
 #endif
+    if (isEyeInWater == 2) expo *= 0.28; // dans la lave tout est éclairé au maximum : sans ça, la vue en spectateur est brûlée
     col = tonemap(col * expo * EXPOSURE);
 
     // étalonnage maison : ombres légèrement bleu-sarcelle, lumières dorées
