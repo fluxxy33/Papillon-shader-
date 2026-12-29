@@ -43,22 +43,6 @@ in vec3 playerPos;
 in vec3 worldN;
 in vec4 worldT;
 flat in float blockId;
-#ifdef TERRAIN
-// lave : plaques de croûte sombre qui dérivent, fissures en fusion entre elles ; motif posé dans le monde, donc aucun carreau d'un bloc à l'autre
-// renvoie la chaleur, de 0 (croûte) à 1 (cœur en fusion)
-float lavaHeat(vec3 wp, vec3 n, float grain, float dist) {
-    float t = frameTimeCounter;
-    bool fall = n.y <= 0.5;
-    // chute : motif en 3D étiré en hauteur, qui descend ; il tourne autour des coins sans couture ni miroir
-    vec3 q = fall ? vec3(wp.xz * 0.60, wp.y * 0.26 + t * 0.30) : vec3(wp.xz * 0.42 + t * vec2(0.020, 0.013), t * 0.035);
-    q.xy += (vec2(vnoise3(q * 0.9 + 5.3), vnoise3(q * 0.9 + 31.7)) - 0.5) * 1.6; // tourbillons lents
-    float pools = vnoise3(q * 0.45 + 13.0); // zones entières plus chaudes ou plus froides
-    float a = 1.0 - abs(vnoise3(q) * 2.0 - 1.0), b = 1.0 - abs(vnoise3(q * 2.7 + 19.0) * 2.0 - 1.0);
-    float heat = a * a * a * 0.75 + b * b * b * 0.35 * exp(-dist * 0.02); // les petites fissures s'effacent au loin : pas de scintillement
-    heat += (vnoise3(q * 7.3 + 41.0) - 0.5) * 0.22 * exp(-dist * 0.05); // grain de la croûte, de près seulement
-    return saturate((fall ? 0.10 : 0.0) + heat * 0.95 + (pools - 0.54) * 0.62 + (grain - 0.5) * 0.28);
-}
-#endif
 /* RENDERTARGETS: 0,1 */
 layout(location = 0) out vec4 outColor;
 layout(location = 1) out vec4 outAlbedo; // couleur propre ; alpha : 1 sec, 0,5 mouillé, 0 rien d'écrit
@@ -84,15 +68,23 @@ void main() {
     vec3 albedo = toLinear(tex.rgb);
     float sss = (blockId == 10001.0 || blockId == 10002.0 || blockId == 10003.0 || blockId == 10004.0 || blockId == 10008.0 || blockId == 10014.0) ? 1.0 : 0.0;
     float emissive = 0.0;
-    vec2 lmL = lm;
     if (blockId >= 10100.0 && blockId < 10130.0) emissive = (smoothstep(0.35, 0.9, luma(tex.rgb)) + 0.15) * 0.55; // glowstone & co : pas de blanc brûlé
+    vec2 lmL = lm;
 #ifdef TERRAIN
     if (blockId == 10007.0) {
-        float heat = lavaHeat(playerPos + cameraPosition, worldN, luma(tex.rgb), length(playerPos));
-        albedo = mix(vec3(0.11, 0.026, 0.017) * luma(tex.rgb), vec3(0.80, 0.075, 0.010), smoothstep(0.02, 0.45, heat));
-        albedo = mix(albedo, vec3(1.0, 0.34, 0.045), smoothstep(0.40, 0.95, heat));
-        emissive = 0.8 + 1.9 * heat * heat;
-        lmL.x = 0.0; // elle brille d'elle-même : sa propre lumière de bloc noierait la croûte
+        // lave : la texture du jeu, telle quelle ; sa propre lumière de bloc la brûlerait en jaune
+        lmL.x = 0.0;
+#if defined NETHER || defined END
+        emissive = 0.55;
+#else
+        emissive = mix(1.0, 0.62, dayF(sunDirW().y));
+#endif
+        // relief de la houle : crêtes et pentes d'un côté plus vives, creux et autre pente plus sombres (mêmes vagues que la géométrie)
+        if (worldN.y > 0.5) {
+            vec2 p = playerPos.xz + cameraPosition.xz;
+            float h = lavaSwell(p), slope = (lavaSwell(p + vec2(0.35, 0.21)) - h) / 0.41;
+            emissive *= max(1.0 + 0.32 * h + 0.75 * slope, 0.35);
+        }
     }
 #endif
     vec3 N = normalize(worldN);

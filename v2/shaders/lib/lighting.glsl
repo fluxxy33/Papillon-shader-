@@ -183,8 +183,19 @@ vec3 shade(vec3 albedo, vec3 playerPos, vec3 worldN, vec2 lm, float sss, float e
 #endif
 }
 
-// ondulation des plantes (identique dans la passe d'ombre)
+// houle de la lave, de -1 à 1 : longues vagues lentes qui se croisent, comme un liquide épais
+float lavaSwell(vec2 p) {
+    float t = frameTimeCounter;
+    return 0.45 * sin(dot(p, vec2(0.55, 0.30)) + t * 0.60) + 0.33 * sin(dot(p, vec2(-0.38, 0.72)) + t * 0.47) + 0.22 * sin(dot(p, vec2(1.15, -0.80)) - t * 0.85);
+}
+
+// ondulation des plantes et de la lave (identique dans la passe d'ombre)
 vec3 wave(vec3 worldPos, float id, bool top) {
+    if (id == 10007.0) {
+        // seule la surface libre bouge : le bas des blocs et les chutes pleines (hauteur entière) restent en place
+        float f = fract(worldPos.y);
+        return vec3(0.0, f > 0.03 && f < 0.97 ? min(0.10, f * 0.5) * lavaSwell(worldPos.xz) : 0.0, 0.0);
+    }
 #ifdef WAVING_PLANTS
     float t = frameTimeCounter;
     float amp = 0.0;
