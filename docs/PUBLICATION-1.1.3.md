@@ -58,6 +58,7 @@ This shader was developed with an AI coding assistant.
 - Lava now has slow, thick waves, and keeps the true colours of the game texture instead of burning to yellow
 - The view from inside lava now matches the vanilla game
 - The Nether is slightly brighter
+- Small optimisations with no visual change
 - No change in the Overworld apart from lava
 
 **Français : un tout nouveau ciel dans l'End et une lave qui bouge.**
@@ -69,4 +70,5 @@ This shader was developed with an AI coding assistant.
 - La lave ondule lentement, comme un liquide épais, et garde les vraies couleurs de la texture du jeu au lieu d'être brûlée en jaune
 - Tête dans la lave : même vue que dans le jeu sans shader
 - Nether un peu plus lumineux
+- Petites optimisations, sans changement visible
 - Aucun changement dans l'Overworld à part la lave

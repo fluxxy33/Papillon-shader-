@@ -41,8 +41,8 @@ vec3 stars(vec3 dir, float rare) {
     return mix(vec3(0.65, 0.8, 1.0), vec3(1.0, 0.88, 0.75), hash13(id + 11.0) * 0.8) * exp(-d * d / (r * r)) * (0.35 + 1.6 * m * m * m) * tw;
 }
 
-#if defined VOLUMETRIC_CLOUDS && !defined NETHER && !defined END
-// nuages de la passe précédente (un pixel sur 4), remis à pleine résolution ; rgb prémultiplié
+#ifndef NETHER
+// nuages, ou aurores de l'End, de la passe précédente (un pixel sur 4), remis à pleine résolution ; rgb prémultiplié
 vec4 skyClouds(vec3 dir, vec3 sunW) {
     ivec2 px = ivec2(gl_FragCoord.xy) - cloudOffset(), hi = ivec2(viewWidth, viewHeight) / 2 - 1;
     ivec2 q0 = px >> 1;
@@ -56,39 +56,15 @@ vec4 skyClouds(vec3 dir, vec3 sunW) {
     }
     if (wsum > 0.2) return s / wsum;
     // trou dans un feuillage : aucun voisin de ciel, calcul direct
+#ifdef END
+    return vec4(endAurora(dir), 1.0);
+#endif
     s = volumetricClouds(dir, sunW, cloudDither(), CLOUD_STEPS, 1e6);
     return vec4(s.rgb * s.a, s.a);
 }
 #endif
 
 #ifdef END
-// aurores de l'End : de vrais rideaux verticaux, traversés de bas en haut ; base bleu-vert nette, sommet violet qui s'éteint
-vec3 endAurora(vec3 dir) {
-#ifdef AURORA
-    float k = smoothstep(0.02, 0.22, dir.y) * AURORA_STRENGTH;
-    if (k <= 0.0) return vec3(0.0);
-    const int N = 20;
-    float t = frameTimeCounter, n = cloudDither();
-    vec2 d = dir.xz / (dir.y + 0.10);
-    vec3 sum = vec3(0.0);
-    for (int i = 0; i < N; i++) {
-        float h = (float(i) + n) / float(N);
-        vec2 p = d * (1.0 + h * 0.75); // point du monde à cette hauteur
-        float zone = smoothstep(0.42, 0.62, endNoise(p * 0.45 + 11.3 - t * 0.004));
-        if (zone <= 0.0) continue; // moitié du ciel sans aurore : une lecture au lieu de quatre
-        float w = endNoise(p * 0.8 + vec2(t * 0.010, 0.0));
-        float band = abs(endNoise(p * vec2(0.55, 1.1) + w * 1.6 + vec2(3.7, t * 0.006)) - 0.5); // les rideaux suivent une ligne de niveau du bruit
-        float curtain = exp(-band * band * 2200.0) * zone;
-        if (curtain < 0.004) continue;
-        float rays = smoothstep(0.25, 0.75, endNoise(p * 13.0 + vec2(t * 0.06, 0.0)));
-        rays = 0.2 + 1.3 * rays * rays;
-        sum += mix(vec3(0.08, 1.0, 0.66), vec3(0.62, 0.16, 1.0), smoothstep(0.05, 0.6, h)) * curtain * rays * smoothstep(0.0, 0.06, h) * exp(-h * 3.0);
-    }
-    return sum / float(N) * 3.6 * k;
-#else
-    return vec3(0.0);
-#endif
-}
 vec3 endSky(vec3 dir) {
     float t = frameTimeCounter;
     vec3 q = dir * 1.9 + vec3(0.0, t * 0.003, 0.0);
@@ -108,7 +84,10 @@ vec3 endSky(vec3 dir) {
     vec3 neb = tint * gas * (0.35 + 0.65 * veil) * 0.44 + mix(vec3(0.85, 0.22, 0.50), vec3(0.05, 0.42, 0.50), teal) * gas * gas * arch * arch * veil * 0.26;
     neb *= 1.0 - 0.75 * dust;
     vec3 c = endHaze(dir) + (neb + stars(dir, mix(0.988, 0.965, arch)) * vec3(0.92, 0.85, 1.0) * (1.0 - 0.7 * dust)) * mix(0.25, 1.0, smoothstep(-0.45, 0.05, dir.y));
-    return c + endAurora(dir);
+#ifdef AURORA
+    c += skyClouds(dir, vec3(0.0)).rgb;
+#endif
+    return c;
 }
 #endif
 

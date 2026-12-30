@@ -91,6 +91,36 @@ ivec2 cloudOffset() {
 #endif
 }
 
+#if defined END && defined FSH
+// aurores de l'End : de vrais rideaux verticaux, traversés de bas en haut ; base bleu-vert nette, sommet violet qui s'éteint
+vec3 endAurora(vec3 dir) {
+#ifdef AURORA
+    float k = smoothstep(0.02, 0.22, dir.y) * AURORA_STRENGTH;
+    if (k <= 0.0) return vec3(0.0);
+    const int N = 36; // calculé sur un pixel sur 4 : plus fin et pourtant moins cher qu'en pleine résolution
+    float t = frameTimeCounter, n = cloudDither();
+    vec2 d = dir.xz / (dir.y + 0.10);
+    vec3 sum = vec3(0.0);
+    for (int i = 0; i < N; i++) {
+        float h = (float(i) + n) / float(N);
+        vec2 p = d * (1.0 + h * 0.75); // point du monde à cette hauteur
+        float zone = smoothstep(0.42, 0.62, endNoise(p * 0.45 + 11.3 - t * 0.004));
+        if (zone <= 0.0) continue; // moitié du ciel sans aurore : une lecture au lieu de quatre
+        float w = endNoise(p * 0.8 + vec2(t * 0.010, 0.0));
+        float band = abs(endNoise(p * vec2(0.55, 1.1) + w * 1.6 + vec2(3.7, t * 0.006)) - 0.5); // les rideaux suivent une ligne de niveau du bruit
+        float curtain = exp(-band * band * 2200.0) * zone;
+        if (curtain < 0.004) continue;
+        float rays = smoothstep(0.25, 0.75, endNoise(p * 13.0 + vec2(t * 0.06, 0.0)));
+        rays = 0.2 + 1.3 * rays * rays;
+        sum += mix(vec3(0.08, 1.0, 0.66), vec3(0.62, 0.16, 1.0), smoothstep(0.05, 0.6, h)) * curtain * rays * smoothstep(0.0, 0.06, h) * exp(-h * 3.0);
+    }
+    return sum / float(N) * 3.6 * k;
+#else
+    return vec3(0.0);
+#endif
+}
+#endif
+
 // maxDist : distance du premier obstacle (terrain), pour les nuages traversés ou vus d'en haut
 vec4 volumetricClouds(vec3 dir, vec3 sunW, float dither, int STEPS, float maxDist) {
     float cy = cameraPosition.y;

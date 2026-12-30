@@ -25,51 +25,52 @@ vec2 rainRipples(vec2 p) {
     return n * rainStrength * rainBiome;
 }
 
-vec3 viewToScreen(vec3 v) {
-    vec4 c = gbufferProjection * vec4(v, 1.0);
-    return c.xyz / c.w * 0.5 + 0.5;
-}
 
 // reflet en espace écran : marche à pas croissants, puis affinage binaire sur l'impact
 vec4 ssr(vec3 viewPos, vec3 R) {
     // rayon qui revient vers la caméra : l'écran n'a pas l'info, on garde le ciel
     float fade = smoothstep(0.15, -0.05, R.z);
     if (fade <= 0.0) return vec4(0.0);
-    vec3 p = viewPos;
+    // la projection est linéaire le long du rayon : on avance le point projeté au lieu de le reprojeter
+    vec4 c0 = gbufferProjection * vec4(viewPos, 1.0), cR = gbufferProjection * vec4(R, 0.0);
+    float t = 0.0; // distance parcourue
     float stepL = 0.05; // 3 petits pas d'abord : sinon le reflet se détache d'un bloc qui affleure
     for (int i = 0; i < SSR_STEPS + 3; i++) {
-        vec3 prev = p;
-        p += R * stepL;
-        vec3 s = viewToScreen(p);
+        float prev = t;
+        t += stepL;
+        vec4 c = c0 + cR * t;
+        vec3 s = c.xyz / c.w * 0.5 + 0.5;
         // hors de l'écran sur les côtés : on prolonge le bord, sinon le reflet s'arrête net sur du ciel
         float side = max(-s.x, s.x - 1.0);
         if (s.y < 0.0 || s.y > 1.0 || s.z > 1.0 || side > 0.35) break;
         s.x = clamp(s.x, 0.002, 0.998);
-        float diff = -p.z - linearDepth(texture(depthtex1, s.xy).r);
+        float diff = -(viewPos.z + R.z * t) - linearDepth(texture(depthtex1, s.xy).r);
         if (diff > 0.0) {
-            // impact entre prev et p : 5 dichotomies
-            vec3 a = prev, b = p;
+            // impact entre prev et t : 5 dichotomies
+            float a = prev, b = t;
             for (int j = 0; j < 5; j++) {
-                vec3 m = (a + b) * 0.5;
-                vec3 ms = viewToScreen(m);
+                float m = (a + b) * 0.5;
+                c = c0 + cR * m;
+                vec2 ms = c.xy / c.w * 0.5 + 0.5;
                 ms.x = clamp(ms.x, 0.002, 0.998);
-                if (-m.z > linearDepth(texture(depthtex1, ms.xy).r)) b = m; else a = m;
+                if (-(viewPos.z + R.z * m) > linearDepth(texture(depthtex1, ms).r)) b = m; else a = m;
             }
-            s = viewToScreen(b);
+            c = c0 + cR * b;
+            s = c.xyz / c.w * 0.5 + 0.5;
             s.x = clamp(s.x, 0.002, 0.998);
-            float ds = texture(depthtex1, s.xy).r, d = -b.z - linearDepth(ds);
+            float ds = texture(depthtex1, s.xy).r, bz = -(viewPos.z + R.z * b), d = bz - linearDepth(ds);
             // trop loin derrière la surface touchée : faux impact (objet fin au premier plan)
             // bloc vu à travers l'eau : il est au fond, il ne peut pas se refléter à la surface
             vec2 wm = texelFetch(colortex3, ivec2(s.xy * vec2(viewWidth, viewHeight)), 0).rg;
-            if (d < 1.0 + 0.05 * -b.z && (ds >= 1.0 || wm.r + wm.g < 0.1)) { // assez large pour les berges basses vues de biais
+            if (d < 1.0 + 0.05 * bz && (ds >= 1.0 || wm.r + wm.g < 0.1)) { // assez large pour les berges basses vues de biais
                 float e = smoothstep(0.0, 0.08, s.y) * smoothstep(1.0, ds < 1.0 ? 0.92 : 0.78, s.y) * smoothstep(0.35, 0.1, side);
-                vec3 c = texture(colortex0, s.xy).rgb;
+                vec3 hit = texture(colortex0, s.xy).rgb;
                 if (ds >= 1.0) {
                     // ciel rasant : moitié ciel bleu sans brume, sinon la mer au loin prend le gris de l'horizon
                     vec3 w = mat3(gbufferModelViewInverse) * R;
-                    c = mix(skyGradient(normalize(vec3(w.x, w.y * 0.3, w.z)), sunDirW()), c, mix(0.45, 1.0, smoothstep(0.02, 0.2, w.y)));
+                    hit = mix(skyGradient(normalize(vec3(w.x, w.y * 0.3, w.z)), sunDirW()), hit, mix(0.45, 1.0, smoothstep(0.02, 0.2, w.y)));
                 }
-                return vec4(c, e * fade);
+                return vec4(hit, e * fade);
             }
             // on continue derrière l'objet fin ou l'eau
         }

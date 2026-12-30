@@ -15,7 +15,8 @@ void main() {
     uv = (gl_TextureMatrix[0] * gl_MultiTexCoord0).xy;
     tint = gl_Color;
     isWater = mc_Entity.x == 10010.0 ? 1.0 : 0.0;
-    sv.xyz += mat3(shadowModelView) * wave((shadowModelViewInverse * sv).xyz + cameraPosition, mc_Entity.x, gl_MultiTexCoord0.t < mc_midTexCoord.t);
+    if (mc_Entity.x >= 10001.0 && mc_Entity.x <= 10007.0) // seules ces plantes et la lave ondulent
+        sv.xyz += mat3(shadowModelView) * wave((shadowModelViewInverse * sv).xyz + cameraPosition, mc_Entity.x, gl_MultiTexCoord0.t < mc_midTexCoord.t);
 #endif
     gl_Position = vec4(distortShadow((gl_ProjectionMatrix * sv).xyz), 1.0);
 }

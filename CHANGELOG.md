@@ -9,6 +9,7 @@
 - Tête dans la lave : même vue que dans le jeu sans shader
 - Nether : un peu plus lumineux
 - Overworld : aucun changement à part la lave
+- Optimisations sans changement visible : aurores de l'End calculées sur un pixel sur 4 (et plus lisses), angles des ombres et de l'occlusion, reflets et rayons de soleil allégés
 
 ## 1.1.2
 

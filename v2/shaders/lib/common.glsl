@@ -76,6 +76,10 @@ float temporal(float n) {
 #endif
 }
 
+// échantillons en spirale (angle d'or), tournés par pixel : l'angle de chaque point est connu à la compilation, un seul sinus par pixel
+mat2 turn(float a) { float c = cos(a), s = sin(a); return mat2(c, s, -s, c); }
+vec2 golden(int i, float a0) { float a = float(i) * 2.39996 + a0; return vec2(cos(a), sin(a)); }
+
 vec3 sunDirW() { return normalize(mat3(gbufferModelViewInverse) * sunPosition); }
 vec3 lightDirW() { return normalize(mat3(gbufferModelViewInverse) * shadowLightPosition); }
 

@@ -2,13 +2,21 @@
 #include "/lib/water.glsl"
 #ifdef VSH
 out vec2 texcoord;
-void main() { gl_Position = ftransform(); texcoord = gl_MultiTexCoord0.xy; }
+flat out vec3 shStart; // rayons de soleil : la projection d'ombre est linéaire, départ et matrice calculés une fois par image
+flat out mat3 shDir;
+void main() {
+    gl_Position = ftransform(); texcoord = gl_MultiTexCoord0.xy;
+    mat4 m = shadowProjection * shadowModelView;
+    shStart = (m * vec4(gbufferModelViewInverse[3].xyz, 1.0)).xyz; shDir = mat3(m);
+}
 #endif
 
 #ifdef FSH
 uniform sampler2D colortex1;
 uniform sampler2D depthtex0;
 in vec2 texcoord;
+flat in vec3 shStart;
+flat in mat3 shDir;
 /* RENDERTARGETS: 0 */
 layout(location = 0) out vec4 outColor;
 
@@ -21,14 +29,12 @@ vec3 sunShafts(vec3 dirW, float dist, float sunH) {
     float phase = 0.03 * dayF(sunH) + 0.45 * pow(mu, 4.0) + 0.8 * pow(mu, 24.0);
     if (L.b * phase < 1e-5) return vec3(0.0); // nuit, dos à la lune : rien à voir, pas de lecture d'ombre
 #ifdef USE_SHADOWS
-    // la projection est linéaire : départ et direction calculés une seule fois
-    mat4 m = shadowProjection * shadowModelView;
-    vec3 a = (m * vec4(gbufferModelViewInverse[3].xyz, 1.0)).xyz, b = mat3(m) * dirW;
+    vec3 b = shDir * dirW;
     float n = cloudDither();
     vis = 0.0;
     for (int i = 0; i < 8; i++) {
         float t = (float(i) + n) / 8.0 * len;
-        vis += t > shadowDistance * 0.95 ? 1.0 : texture(shadowtex1, distortShadow(a + b * t) * 0.5 + 0.5);
+        vis += t > shadowDistance * 0.95 ? 1.0 : texture(shadowtex1, distortShadow(shStart + b * t) * 0.5 + 0.5);
     }
     vis /= 8.0;
 #endif
@@ -79,13 +85,12 @@ void main() {
 #if defined GODRAYS && defined USE_SHADOWS
         // rais de lumière : larges faisceaux qui descendent de la surface en suivant le soleil, coupés par les ombres
         if (eyeSky * dayF(sunH) > 0.0) {
-        vec3 Lw = lightDirW();
-        mat4 m = shadowProjection * shadowModelView;
+        vec3 Lw = lightDirW(), b = shDir * dirW;
         float len = min(dist, 24.0), n = cloudDither(), s = 0.0;
         for (int i = 0; i < 10; i++) {
             float t = (float(i) + n) / 10.0 * len;
             vec3 p = gbufferModelViewInverse[3].xyz + dirW * t;
-            float vis = texture(shadowtex1, distortShadow((m * vec4(p, 1.0)).xyz) * 0.5 + 0.5);
+            float vis = texture(shadowtex1, distortShadow(shStart + b * t) * 0.5 + 0.5);
             p += cameraPosition;
             vec2 q = p.xz - Lw.xz / max(Lw.y, 0.2) * p.y; // constant le long d'un rayon de soleil
             float a = vnoise(q * 0.55 + frameTimeCounter * 0.12) * 0.65 + vnoise(q * 1.4 - frameTimeCounter * 0.17) * 0.35;
